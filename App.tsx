@@ -30,28 +30,32 @@ const DiamondArchiveButton: React.FC<{ onClick: () => void }> = ({ onClick }) =>
 );
 
 const OrgNode: React.FC<{ character: any, label?: string, delay?: number, size?: 'sm' | 'lg', badge?: string }> = ({ character, label, delay = 0, size = 'sm', badge }) => {
-  const [imgSrc, setImgSrc] = useState(character.orgImageUrl);
+  // Add a unique timestamp or ID to the initial URL to bust cache
+  const initialUrl = `${character.orgImageUrl}${character.orgImageUrl.includes('?') ? '&' : '?'}v=${character.id}`;
+  const [imgSrc, setImgSrc] = useState(initialUrl);
   const [retryIdx, setRetryIdx] = useState(0);
 
-  // Improved getBasePath: handle query params and more accurately strip extension
   const getBasePath = (url: string) => {
     const urlWithoutQuery = url.split('?')[0];
     return urlWithoutQuery.replace(/\.[^/.]+$/, "");
   };
 
   useEffect(() => {
-    // Reset state whenever character changes to ensure correct image for ID
-    setImgSrc(character.orgImageUrl);
+    // Completely reset state when character changes
+    const newUrl = `${character.orgImageUrl}${character.orgImageUrl.includes('?') ? '&' : '?'}id=${character.id}`;
+    setImgSrc(newUrl);
     setRetryIdx(0);
   }, [character.id, character.orgImageUrl]);
 
   const handleImgError = () => {
-    const currentExt = '.' + character.orgImageUrl.split('?')[0].split('.').pop()?.toLowerCase();
+    const currentUrlWithoutQuery = character.orgImageUrl.split('?')[0];
+    const currentExt = '.' + currentUrlWithoutQuery.split('.').pop()?.toLowerCase();
     const availableExts = EXTENSIONS.filter(ext => ext.toLowerCase() !== currentExt);
     
     if (retryIdx < availableExts.length) {
-      const nextSrc = `${getBasePath(character.orgImageUrl)}${availableExts[retryIdx]}`;
-      console.log(`[OrgNode] Retrying ${character.name} (${character.id}) with: ${nextSrc}`);
+      // Build next URL with the current ID to maintain context
+      const nextSrc = `${getBasePath(character.orgImageUrl)}${availableExts[retryIdx]}?id=${character.id}&retry=${retryIdx}`;
+      console.log(`[OrgNode] Error loading ${character.id}. Retrying with: ${nextSrc}`);
       setImgSrc(nextSrc);
       setRetryIdx(prev => prev + 1);
     } else if (retryIdx === availableExts.length) {
@@ -86,6 +90,7 @@ const OrgNode: React.FC<{ character: any, label?: string, delay?: number, size?:
             alt={character.name} 
             className="w-full h-full object-cover transition-all duration-1000 scale-105 group-hover:scale-115" 
             onError={handleImgError}
+            crossOrigin="anonymous"
           />
           <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-700" />
         </div>
@@ -119,7 +124,7 @@ const OrgSection: React.FC<{ title: string, icon: any, members: any[], delayStar
     <div className="flex flex-col gap-32 w-full">
       {members.map((member, i) => (
         <OrgNode 
-          key={`org-node-${member.id}`} 
+          key={`org-node-section-${member.id}`} 
           character={member} 
           label={member.role} 
           delay={delayStart + 0.3 + (i * 0.3)} 
@@ -213,10 +218,9 @@ const App: React.FC = () => {
   };
 
   if (showEndScreen) {
-    // Explicitly find Jo Yunsik by ID '13' to ensure correct Hokage mapping
-    const CEO = CHARACTERS.find(c => c.id === '13') || CHARACTERS[0];
+    // Explicitly find Jo Yunsik by ID '13' and fallback to the specific character if not found
+    const CEO = CHARACTERS.find(c => c.id === '13') || CHARACTERS.find(c => c.name === '조윤식') || CHARACTERS[0];
     
-    // Explicit ID mapping for organization groups
     const managementIds = ['10', '7', '14', '12'];
     const financeIds = ['5'];
     const legalIds = ['2', '6'];
@@ -244,7 +248,8 @@ const App: React.FC = () => {
         <div className="relative z-20 w-full max-w-[3200px] flex flex-col items-center">
           <div className="mb-80 relative">
              <div className="absolute top-full left-1/2 -translate-x-1/2 w-1 h-32 bg-gradient-to-b from-brand to-transparent" />
-             <OrgNode key={`hokage-${CEO.id}`} character={CEO} label="중앙 관리 본부" delay={0.2} size="lg" badge="호카게" />
+             {/* Use character ID in the key to force re-render if data changes */}
+             <OrgNode key={`hokage-node-${CEO.id}`} character={CEO} label="중앙 관리 본부" delay={0.2} size="lg" badge="호카게" />
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-3 2xl:grid-cols-6 gap-x-16 gap-y-72 w-full items-start">
@@ -364,7 +369,7 @@ const App: React.FC = () => {
         <div className="flex-grow flex justify-between items-center gap-1.5 h-1.5 pr-48">
             {CHARACTERS.map((_, i) => (
             <button
-                key={`indicator-${i}`}
+                key={`indicator-bar-${i}`}
                 onClick={() => setActiveIndex(i)}
                 className={`flex-grow h-full transition-all duration-700 rounded-full ${
                     isIndicatorActive(i)

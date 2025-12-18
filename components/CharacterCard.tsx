@@ -27,30 +27,37 @@ export const CharacterCard: React.FC<EnhancedCharacterCardProps> = ({
 }) => {
   const [isFlipped, setIsFlipped] = useState(false);
   const [isVideoLoaded, setIsVideoLoaded] = useState(false);
-  const [videoSrc, setVideoSrc] = useState(character.videoUrl);
+  const [videoSrc, setVideoSrc] = useState(`${character.videoUrl}?id=${character.id}`);
   
-  const [previewImg, setPreviewImg] = useState(character.orgImageUrl);
+  // Use character ID to bust cache and ensure correct person's image
+  const initialPreviewUrl = `${character.orgImageUrl}${character.orgImageUrl.includes('?') ? '&' : '?'}v=${character.id}`;
+  const initialBackUrl = `${character.backImageUrl}${character.backImageUrl.includes('?') ? '&' : '?'}v=${character.id}`;
+
+  const [previewImg, setPreviewImg] = useState(initialPreviewUrl);
   const [previewRetryIdx, setPreviewRetryIdx] = useState(0);
   
-  const [backImg, setBackImg] = useState(character.backImageUrl);
+  const [backImg, setBackImg] = useState(initialBackUrl);
   const [backRetryIdx, setBackRetryIdx] = useState(0);
 
   const [loadError, setLoadError] = useState<{type: string, url: string} | null>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
 
-  // Improved getBasePath: Strip extension regardless of query parameters
   const getBasePath = (url: string) => {
     const urlWithoutQuery = url.split('?')[0];
     return urlWithoutQuery.replace(/\.[^/.]+$/, "");
   };
 
   useEffect(() => {
-    // Reset state strictly based on character ID to avoid stale images
-    setPreviewImg(character.orgImageUrl);
+    // Rigidly reset state based on character ID to prevent stale/bleeding images
+    const freshPreview = `${character.orgImageUrl}${character.orgImageUrl.includes('?') ? '&' : '?'}id=${character.id}`;
+    const freshBack = `${character.backImageUrl}${character.backImageUrl.includes('?') ? '&' : '?'}id=${character.id}`;
+    const freshVideo = `${character.videoUrl}${character.videoUrl.includes('?') ? '&' : '?'}id=${character.id}`;
+
+    setPreviewImg(freshPreview);
     setPreviewRetryIdx(0);
-    setBackImg(character.backImageUrl);
+    setBackImg(freshBack);
     setBackRetryIdx(0);
-    setVideoSrc(character.videoUrl);
+    setVideoSrc(freshVideo);
     setLoadError(null);
     setIsFlipped(false);
     setIsVideoLoaded(false);
@@ -88,14 +95,14 @@ export const CharacterCard: React.FC<EnhancedCharacterCardProps> = ({
   };
 
   const handleImageError = (type: 'Preview' | 'Back') => {
-    const currentUrl = type === 'Preview' ? character.orgImageUrl : character.backImageUrl;
-    const urlParts = currentUrl.split('?')[0].split('.');
+    const originalUrl = type === 'Preview' ? character.orgImageUrl : character.backImageUrl;
+    const urlParts = originalUrl.split('?')[0].split('.');
     const currentExt = '.' + urlParts.pop()?.toLowerCase();
     const availableExts = EXTENSIONS.filter(ext => ext.toLowerCase() !== currentExt);
     
     if (type === 'Preview') {
       if (previewRetryIdx < availableExts.length) {
-        const nextPath = `${getBasePath(character.orgImageUrl)}${availableExts[previewRetryIdx]}`;
+        const nextPath = `${getBasePath(originalUrl)}${availableExts[previewRetryIdx]}?id=${character.id}&r=${previewRetryIdx}`;
         console.log(`[Card] Retrying ${character.name} preview: ${nextPath}`);
         setPreviewImg(nextPath);
         setPreviewRetryIdx(prev => prev + 1);
@@ -105,7 +112,7 @@ export const CharacterCard: React.FC<EnhancedCharacterCardProps> = ({
       }
     } else {
       if (backRetryIdx < availableExts.length) {
-        const nextPath = `${getBasePath(character.backImageUrl)}${availableExts[backRetryIdx]}`;
+        const nextPath = `${getBasePath(originalUrl)}${availableExts[backRetryIdx]}?id=${character.id}&r=${backRetryIdx}`;
         console.log(`[Card] Retrying ${character.name} back: ${nextPath}`);
         setBackImg(nextPath);
         setBackRetryIdx(prev => prev + 1);
@@ -169,6 +176,7 @@ export const CharacterCard: React.FC<EnhancedCharacterCardProps> = ({
               alt={character.name}
               onError={() => handleImageError('Preview')}
               className="w-full h-full object-cover opacity-85 group-hover:opacity-100 transition-all duration-700 group-hover:scale-110"
+              crossOrigin="anonymous"
             />
           )}
 
@@ -185,6 +193,7 @@ export const CharacterCard: React.FC<EnhancedCharacterCardProps> = ({
               alt={`${character.name} fashion`} 
               onError={() => handleImageError('Back')}
               className="w-full h-full object-cover" 
+              crossOrigin="anonymous"
             />
             <div className="absolute inset-0 bg-brand/5 opacity-0 hover:opacity-100 transition-opacity duration-300 flex items-center justify-center">
                <div className="w-16 h-16 rounded-full bg-white/10 backdrop-blur-md flex items-center justify-center border border-white/20">
