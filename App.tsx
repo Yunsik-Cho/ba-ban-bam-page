@@ -55,6 +55,7 @@ const OrgNode: React.FC<{ character: any, label?: string, delay?: number, size?:
 
   return (
     <div 
+      key={character.id}
       className="flex flex-col items-center animate-[fadeInUp_0.8s_ease-out_forwards] opacity-0 group"
       style={{ animationDelay: `${delay}s` }}
     >
@@ -206,13 +207,18 @@ const App: React.FC = () => {
   };
 
   if (showEndScreen) {
-    const CEO = CHARACTERS[0];
-    const management = CHARACTERS.slice(1, 5); 
-    const finance = CHARACTERS.slice(5, 6);    
-    const legal = CHARACTERS.slice(6, 8);      
-    const marketing = CHARACTERS.slice(8, 10); 
-    const lifestyle = CHARACTERS.slice(10, 12); 
-    const strategy = CHARACTERS.slice(12, 14);  
+    // Explicitly find Jo Yunsik by ID to avoid index errors
+    const CEO = CHARACTERS.find(c => c.id === '13') || CHARACTERS[0];
+    
+    // Group members by specific ID sets to ensure correct organization mapping
+    const managementIds = ['10', '7', '14', '12'];
+    const financeIds = ['5'];
+    const legalIds = ['2', '6'];
+    const marketingIds = ['3', '8'];
+    const lifestyleIds = ['4', '9'];
+    const strategyIds = ['1', '11'];
+
+    const getMembers = (ids: string[]) => CHARACTERS.filter(c => ids.includes(c.id));
 
     return (
       <div className="min-h-screen bg-neutral-950 text-white relative overflow-x-hidden flex flex-col items-center justify-start py-48 px-16 animate-[fadeIn_1s_ease-out]">
@@ -232,16 +238,16 @@ const App: React.FC = () => {
         <div className="relative z-20 w-full max-w-[3200px] flex flex-col items-center">
           <div className="mb-80 relative">
              <div className="absolute top-full left-1/2 -translate-x-1/2 w-1 h-32 bg-gradient-to-b from-brand to-transparent" />
-             <OrgNode character={CEO} label="중앙 관리 본부" delay={0.2} size="lg" badge="호카게" />
+             <OrgNode key={CEO.id} character={CEO} label="중앙 관리 본부" delay={0.2} size="lg" badge="호카게" />
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-3 2xl:grid-cols-6 gap-x-16 gap-y-72 w-full items-start">
-            <OrgSection title="경영지원" icon={Building2} members={management} delayStart={0.6} />
-            <OrgSection title="재무관리" icon={PieChart} members={finance} delayStart={0.8} />
-            <OrgSection title="법무준법" icon={ShieldCheck} members={legal} delayStart={1.0} />
-            <OrgSection title="글로벌마케팅" icon={Rocket} members={marketing} delayStart={1.2} />
-            <OrgSection title="생활문화" icon={Heart} members={lifestyle} delayStart={1.4} />
-            <OrgSection title="사업전략" icon={Briefcase} members={strategy} delayStart={1.6} />
+            <OrgSection title="경영지원" icon={Building2} members={getMembers(managementIds)} delayStart={0.6} />
+            <OrgSection title="재무관리" icon={PieChart} members={getMembers(financeIds)} delayStart={0.8} />
+            <OrgSection title="법무준법" icon={ShieldCheck} members={getMembers(legalIds)} delayStart={1.0} />
+            <OrgSection title="글로벌마케팅" icon={Rocket} members={getMembers(marketingIds)} delayStart={1.2} />
+            <OrgSection title="생활문화" icon={Heart} members={getMembers(lifestyleIds)} delayStart={1.4} />
+            <OrgSection title="사업전략" icon={Briefcase} members={getMembers(strategyIds)} delayStart={1.6} />
           </div>
         </div>
 
