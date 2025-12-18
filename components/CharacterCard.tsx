@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { Character } from '../types';
+import { Character } from '../types.ts';
 import { RefreshCcw } from 'lucide-react';
 
 interface EnhancedCharacterCardProps {
@@ -31,7 +31,6 @@ export const CharacterCard: React.FC<EnhancedCharacterCardProps> = ({
   const [backImg, setBackImg] = useState(character.backImageUrl);
   const videoRef = useRef<HTMLVideoElement>(null);
 
-  // Restart video and reset flip state whenever navigation occurs while focused
   useEffect(() => {
     if (isFocused && isReady) {
       setIsFlipped(false);
@@ -52,7 +51,6 @@ export const CharacterCard: React.FC<EnhancedCharacterCardProps> = ({
     }
   }, [isFocused, isReady, activeIndex]);
 
-  // Synchronized flip effect from parent
   useEffect(() => {
     if (shouldFlip) {
       setIsFlipped(true);
@@ -99,7 +97,6 @@ export const CharacterCard: React.FC<EnhancedCharacterCardProps> = ({
     >
       <div className={`relative w-full h-full transition-transform duration-1000 transform-style-3d ${isFlipped ? 'rotate-y-180' : ''}`}>
         
-        {/* FRONT SIDE */}
         <div className="absolute inset-0 w-full h-full backface-hidden rounded-3xl overflow-hidden bg-neutral-900 border border-white/10 shadow-2xl">
           {isVideoActive ? (
             <div className="relative w-full h-full bg-black">
@@ -144,7 +141,6 @@ export const CharacterCard: React.FC<EnhancedCharacterCardProps> = ({
           </div>
         </div>
 
-        {/* BACK SIDE (Information) */}
         <div className="absolute inset-0 w-full h-full backface-hidden rotate-y-180 bg-neutral-950 rounded-3xl overflow-hidden border border-brand/30 flex flex-col p-10 md:p-12 shadow-[0_0_80px_rgba(0,0,0,0.9)]">
             <div className="absolute inset-0 opacity-[0.03] pointer-events-none bg-[radial-gradient(#FC6E22_1px,transparent_1px)] [background-size:24px_24px]" />
             

@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
-import { CharacterCard } from './components/CharacterCard';
-import { CHARACTERS } from './constants';
+import { CharacterCard } from './components/CharacterCard.tsx';
+import { CHARACTERS } from './constants.ts';
 import { Sparkles, ChevronLeft, ChevronRight, MousePointer2, RefreshCw, ShieldCheck, PieChart, Briefcase, Heart, Rocket, Building2 } from 'lucide-react';
 
 const SAMPLE_IMAGE = 'https://images.unsplash.com/photo-1539571696357-5a69c17a67c6?q=80&w=1000&auto=format&fit=crop';

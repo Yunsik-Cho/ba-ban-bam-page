@@ -1,4 +1,4 @@
-import { Character } from './types';
+import { Character } from './types.ts';
 
 const BASE_URL = 'https://ba-ban-bam-blob.vercel.app/fashion-king';
 
@@ -12,7 +12,6 @@ export const CHARACTERS: Character[] = [
     backImageUrl: `${BASE_URL}/13/fashion_image.jpg`,
     videoUrl: `${BASE_URL}/13/video.mp4`,
   },
-  // 경영지원본부 (10, 7, 14, 12)
   {
     id: '10',
     name: '신준휘',
@@ -49,7 +48,6 @@ export const CHARACTERS: Character[] = [
     backImageUrl: `${BASE_URL}/12/fashion_image.jpg`,
     videoUrl: `${BASE_URL}/12/video.mp4`,
   },
-  // 재무관리본부 (5)
   {
     id: '5',
     name: '김태훈',
@@ -59,7 +57,6 @@ export const CHARACTERS: Character[] = [
     backImageUrl: `${BASE_URL}/5/fashion_image.jpg`,
     videoUrl: `${BASE_URL}/5/video.mp4`,
   },
-  // 법무·준법본부 (2, 6)
   {
     id: '2',
     name: '김성민',
@@ -78,7 +75,6 @@ export const CHARACTERS: Character[] = [
     backImageUrl: `${BASE_URL}/6/fashion_image.jpg`,
     videoUrl: `${BASE_URL}/6/video.mp4`,
   },
-  // 마케팅본부 (3, 8)
   {
     id: '3',
     name: '김성휘',
@@ -97,7 +93,6 @@ export const CHARACTERS: Character[] = [
     backImageUrl: `${BASE_URL}/8/fashion_image.jpg`,
     videoUrl: `${BASE_URL}/8/video.mp4`,
   },
-  // 생활문화본부 (4, 9)
   {
     id: '4',
     name: '김태호',
@@ -116,7 +111,6 @@ export const CHARACTERS: Character[] = [
     backImageUrl: `${BASE_URL}/9/fashion_image.jpg`,
     videoUrl: `${BASE_URL}/9/video.mp4`,
   },
-  // 사업전략본부 (1, 11)
   {
     id: '1',
     name: '안치훈',
