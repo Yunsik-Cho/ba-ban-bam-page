@@ -4,6 +4,7 @@ import { CHARACTERS } from './constants.ts';
 import { Sparkles, ChevronLeft, ChevronRight, MousePointer2, RefreshCw, ShieldCheck, PieChart, Briefcase, Heart, Rocket, Building2, UserCircle2 } from 'lucide-react';
 
 const SAMPLE_IMAGE = 'https://images.unsplash.com/photo-1539571696357-5a69c17a67c6?q=80&w=1000&auto=format&fit=crop';
+const EXTENSIONS = ['.jpg', '.png', '.jpeg'];
 
 const DiamondArchiveButton: React.FC<{ onClick: () => void }> = ({ onClick }) => (
   <button 
@@ -113,6 +114,19 @@ const App: React.FC = () => {
 
   const OrgNode: React.FC<{ character: any, label?: string, delay?: number, size?: 'sm' | 'lg', badge?: string }> = ({ character, label, delay = 0, size = 'sm', badge }) => {
     const [imgSrc, setImgSrc] = useState(character.orgImageUrl);
+    const [retryIdx, setRetryIdx] = useState(-1);
+
+    const getBasePath = (url: string) => url.replace(/\.(jpg|jpeg|png)$/i, '');
+
+    const handleImgError = () => {
+      const nextIdx = retryIdx + 1;
+      if (nextIdx < EXTENSIONS.length) {
+        setRetryIdx(nextIdx);
+        setImgSrc(`${getBasePath(character.orgImageUrl)}${EXTENSIONS[nextIdx]}`);
+      } else {
+        setImgSrc(SAMPLE_IMAGE);
+      }
+    };
 
     return (
       <div 
@@ -127,11 +141,8 @@ const App: React.FC = () => {
           </div>
         )}
         <div className="relative mb-10">
-          {/* Node Connection Line Glow */}
           <div className="absolute top-[-40px] left-1/2 -translate-x-1/2 w-1 h-10 bg-gradient-to-b from-brand/40 to-transparent" />
-          
           <div className={`absolute inset-0 bg-brand/20 rounded-[2.5rem] md:rounded-[4rem] blur-[60px] scale-0 group-hover:scale-150 transition-transform duration-1000 opacity-0 group-hover:opacity-60`} />
-          
           <div className={`${
             size === 'lg' 
               ? 'w-72 h-[26rem] md:w-96 md:h-[35rem]' 
@@ -142,7 +153,7 @@ const App: React.FC = () => {
               src={imgSrc} 
               alt={character.name} 
               className="w-full h-full object-cover transition-all duration-1000 scale-105 group-hover:scale-115" 
-              onError={() => setImgSrc(SAMPLE_IMAGE)}
+              onError={handleImgError}
             />
             <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-700" />
           </div>
@@ -198,7 +209,6 @@ const App: React.FC = () => {
     return (
       <div className="min-h-screen bg-neutral-950 text-white relative overflow-x-hidden flex flex-col items-center justify-start py-48 px-16 animate-[fadeIn_1s_ease-out]">
         <div className="absolute inset-0 bg-[url('https://grainy-gradients.vercel.app/noise.svg')] opacity-25 mix-blend-overlay pointer-events-none" />
-        
         <div className="fixed top-[-20%] right-[-20%] w-[70%] h-[70%] bg-brand/10 rounded-full blur-[400px] pointer-events-none animate-pulse" />
         <div className="fixed bottom-[-20%] left-[-20%] w-[70%] h-[70%] bg-blue-900/10 rounded-full blur-[400px] pointer-events-none animate-pulse" style={{ animationDelay: '2s' }} />
 
@@ -244,7 +254,6 @@ const App: React.FC = () => {
 
   return (
     <div className="min-h-screen bg-neutral-950 text-white relative overflow-hidden flex flex-col font-sans">
-      
       {showIntro && (
         <div 
           onClick={startShowcase}
@@ -287,7 +296,6 @@ const App: React.FC = () => {
         >
             <ChevronLeft size={44} strokeWidth={3} />
         </button>
-
         <button 
             onClick={nextSlide}
             className="fixed right-2 md:right-6 top-1/2 -translate-y-1/2 z-[300] p-4 rounded-full bg-black/50 hover:bg-brand hover:text-white transition-all hover:scale-110 active:scale-90 border border-white/10 group backdrop-blur-3xl shadow-2xl"
@@ -348,7 +356,6 @@ const App: React.FC = () => {
             />
             ))}
         </div>
-        
         <div className="fixed bottom-10 right-10 z-50">
            <DiamondArchiveButton onClick={() => setShowEndScreen(true)} />
         </div>
@@ -360,7 +367,6 @@ const App: React.FC = () => {
             <span className="font-mono text-[9px] tracking-[0.5em] uppercase text-brand/80">System Online</span>
         </div>
       </div>
-
       <div className="fixed inset-0 pointer-events-none border-[15px] border-white/[0.02] z-10" />
     </div>
   );

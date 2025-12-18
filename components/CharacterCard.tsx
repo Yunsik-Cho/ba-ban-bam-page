@@ -14,6 +14,7 @@ interface EnhancedCharacterCardProps {
 
 const SAMPLE_IMAGE = 'https://images.unsplash.com/photo-1539571696357-5a69c17a67c6?q=80&w=1000&auto=format&fit=crop';
 const SAMPLE_VIDEO = 'https://assets.mixkit.co/videos/preview/mixkit-fashion-model-on-a-yellow-background-34446-large.mp4';
+const EXTENSIONS = ['.jpg', '.png', '.jpeg'];
 
 export const CharacterCard: React.FC<EnhancedCharacterCardProps> = ({ 
   character, 
@@ -27,10 +28,18 @@ export const CharacterCard: React.FC<EnhancedCharacterCardProps> = ({
   const [isFlipped, setIsFlipped] = useState(false);
   const [isVideoLoaded, setIsVideoLoaded] = useState(false);
   const [videoSrc, setVideoSrc] = useState(character.videoUrl);
+  
   const [previewImg, setPreviewImg] = useState(character.orgImageUrl);
+  const [previewRetryIdx, setPreviewRetryIdx] = useState(-1);
+  
   const [backImg, setBackImg] = useState(character.backImageUrl);
+  const [backRetryIdx, setBackRetryIdx] = useState(-1);
+
   const [loadError, setLoadError] = useState<{type: string, url: string} | null>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
+
+  // Helper to get base path without extension
+  const getBasePath = (url: string) => url.replace(/\.(jpg|jpeg|png)$/i, '');
 
   useEffect(() => {
     if (isFocused && isReady) {
@@ -72,9 +81,25 @@ export const CharacterCard: React.FC<EnhancedCharacterCardProps> = ({
     }
   };
 
-  const handleImageError = (type: 'Preview' | 'Back', url: string) => {
-    if (type === 'Preview') setPreviewImg(SAMPLE_IMAGE);
-    else setBackImg(SAMPLE_IMAGE);
+  const handleImageError = (type: 'Preview' | 'Back') => {
+    const extensions = EXTENSIONS;
+    if (type === 'Preview') {
+      const nextIdx = previewRetryIdx + 1;
+      if (nextIdx < extensions.length) {
+        setPreviewRetryIdx(nextIdx);
+        setPreviewImg(`${getBasePath(character.orgImageUrl)}${extensions[nextIdx]}`);
+      } else {
+        setPreviewImg(SAMPLE_IMAGE);
+      }
+    } else {
+      const nextIdx = backRetryIdx + 1;
+      if (nextIdx < extensions.length) {
+        setBackRetryIdx(nextIdx);
+        setBackImg(`${getBasePath(character.backImageUrl)}${extensions[nextIdx]}`);
+      } else {
+        setBackImg(SAMPLE_IMAGE);
+      }
+    }
   };
 
   const handleReplay = () => {
@@ -99,7 +124,6 @@ export const CharacterCard: React.FC<EnhancedCharacterCardProps> = ({
     }
   };
 
-  // isFocused가 true인 카드는 무조건 비디오 영역(검은 배경)을 먼저 보여주어 이미지가 깜빡이는 현상을 방지합니다.
   const isVideoStage = isFocused;
 
   return (
@@ -141,7 +165,7 @@ export const CharacterCard: React.FC<EnhancedCharacterCardProps> = ({
             <img 
               src={previewImg} 
               alt={character.name}
-              onError={() => handleImageError('Preview', previewImg)}
+              onError={() => handleImageError('Preview')}
               className="w-full h-full object-cover opacity-85 group-hover:opacity-100 transition-all duration-700 group-hover:scale-110"
             />
           )}
@@ -158,10 +182,9 @@ export const CharacterCard: React.FC<EnhancedCharacterCardProps> = ({
             <img 
               src={backImg} 
               alt={`${character.name} fashion`} 
-              onError={() => handleImageError('Back', backImg)}
+              onError={() => handleImageError('Back')}
               className="w-full h-full object-cover" 
             />
-            {/* Minimal overlay to indicate it's clickable back */}
             <div className="absolute inset-0 bg-brand/5 opacity-0 hover:opacity-100 transition-opacity duration-300 flex items-center justify-center">
                <div className="w-16 h-16 rounded-full bg-white/10 backdrop-blur-md flex items-center justify-center border border-white/20">
                   <div className="w-8 h-8 border-t-2 border-r-2 border-white rotate-[-135deg] translate-x-1" />
