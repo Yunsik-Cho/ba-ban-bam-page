@@ -29,6 +29,99 @@ const DiamondArchiveButton: React.FC<{ onClick: () => void }> = ({ onClick }) =>
   </button>
 );
 
+const OrgNode: React.FC<{ character: any, label?: string, delay?: number, size?: 'sm' | 'lg', badge?: string }> = ({ character, label, delay = 0, size = 'sm', badge }) => {
+  const [imgSrc, setImgSrc] = useState(character.orgImageUrl);
+  const [retryIdx, setRetryIdx] = useState(0);
+
+  const getBasePath = (url: string) => url.replace(/\.(jpg|jpeg|png)$/i, '');
+
+  useEffect(() => {
+    setImgSrc(character.orgImageUrl);
+    setRetryIdx(0);
+  }, [character.id, character.orgImageUrl]);
+
+  const handleImgError = () => {
+    const currentExt = character.orgImageUrl.split('.').pop()?.toLowerCase();
+    const availableExts = EXTENSIONS.filter(ext => ext !== `.${currentExt}`);
+    
+    if (retryIdx < availableExts.length) {
+      const nextSrc = `${getBasePath(character.orgImageUrl)}${availableExts[retryIdx]}`;
+      setImgSrc(nextSrc);
+      setRetryIdx(prev => prev + 1);
+    } else {
+      setImgSrc(SAMPLE_IMAGE);
+    }
+  };
+
+  return (
+    <div 
+      className="flex flex-col items-center animate-[fadeInUp_0.8s_ease-out_forwards] opacity-0 group"
+      style={{ animationDelay: `${delay}s` }}
+    >
+      {badge && (
+        <div className="mb-6 animate-pulse">
+          <span className="text-5xl md:text-7xl font-black text-brand drop-shadow-[0_0_25px_rgba(252,110,34,0.8)] uppercase tracking-[0.3em] italic">
+            {badge}
+          </span>
+        </div>
+      )}
+      <div className="relative mb-10">
+        <div className="absolute top-[-40px] left-1/2 -translate-x-1/2 w-1 h-10 bg-gradient-to-b from-brand/40 to-transparent" />
+        <div className={`absolute inset-0 bg-brand/20 rounded-[2.5rem] md:rounded-[4rem] blur-[60px] scale-0 group-hover:scale-150 transition-transform duration-1000 opacity-0 group-hover:opacity-60`} />
+        <div className={`${
+          size === 'lg' 
+            ? 'w-72 h-[26rem] md:w-96 md:h-[35rem]' 
+            : 'w-60 h-80 md:w-72 md:h-[26rem]'
+          } relative rounded-[2.5rem] md:rounded-[4rem] border-2 border-white/10 overflow-hidden shadow-[0_35px_80px_rgba(0,0,0,0.8)] group-hover:border-brand transition-all duration-700 group-hover:scale-[1.08] bg-neutral-900 group-hover:shadow-[0_0_100px_rgba(252,110,34,0.3)]`}
+        >
+          <img 
+            src={imgSrc} 
+            alt={character.name} 
+            className="w-full h-full object-cover transition-all duration-1000 scale-105 group-hover:scale-115" 
+            onError={handleImgError}
+          />
+          <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-700" />
+        </div>
+      </div>
+      
+      <p className={`${size === 'lg' ? 'text-4xl md:text-6xl' : 'text-3xl md:text-5xl'} font-black text-white uppercase tracking-tighter whitespace-nowrap mb-4 drop-shadow-[0_10px_10px_rgba(0,0,0,0.8)] group-hover:text-brand transition-colors`}>
+        {character.name}
+      </p>
+      
+      {label && (
+        <div className="relative">
+          <div className="absolute inset-0 bg-brand/10 blur-xl rounded-full scale-150 opacity-0 group-hover:opacity-100 transition-opacity" />
+          <p className={`${size === 'lg' ? 'text-[18px] md:text-[22px]' : 'text-[15px] md:text-[18px]'} font-extrabold text-white uppercase tracking-[0.2em] whitespace-nowrap drop-shadow-xl bg-white/10 px-10 py-4 rounded-2xl border-2 border-white/20 backdrop-blur-2xl shadow-2xl group-hover:bg-brand group-hover:border-brand transition-all duration-500`}>
+            {label}
+          </p>
+        </div>
+      )}
+    </div>
+  );
+};
+
+const OrgSection: React.FC<{ title: string, icon: any, members: any[], delayStart: number }> = ({ title, icon: Icon, members, delayStart }) => (
+  <div className="relative flex flex-col items-center p-14 md:p-20 rounded-[5rem] bg-white/[0.03] border-2 border-white/5 backdrop-blur-3xl shadow-[0_60px_150px_rgba(0,0,0,0.6)] group/section hover:bg-white/[0.06] transition-all duration-700 hover:border-brand/40">
+    <div 
+      className="absolute -top-12 left-1/2 -translate-x-1/2 p-8 px-16 border-2 border-brand/50 rounded-[3rem] bg-neutral-900 flex items-center gap-8 animate-[fadeIn_0.5s_ease-out_forwards] opacity-0 shadow-[0_0_70px_rgba(252,110,34,0.3)] z-20 group-hover/section:scale-110 transition-transform"
+      style={{ animationDelay: `${delayStart}s` }}
+    >
+      <Icon size={32} className="text-brand animate-pulse" />
+      <span className="text-[20px] md:text-[24px] font-black text-white uppercase tracking-[0.5em] whitespace-nowrap">{title}</span>
+    </div>
+    <div className="flex flex-col gap-32 w-full">
+      {members.map((member, i) => (
+        <OrgNode 
+          key={member.id} 
+          character={member} 
+          label={member.role} 
+          delay={delayStart + 0.3 + (i * 0.3)} 
+        />
+      ))}
+    </div>
+  </div>
+);
+
 const App: React.FC = () => {
   const [activeIndex, setActiveIndex] = useState(0);
   const [finishedCount, setFinishedCount] = useState(0);
@@ -111,91 +204,6 @@ const App: React.FC = () => {
         pointerEvents: 'auto' as const,
     };
   };
-
-  const OrgNode: React.FC<{ character: any, label?: string, delay?: number, size?: 'sm' | 'lg', badge?: string }> = ({ character, label, delay = 0, size = 'sm', badge }) => {
-    const [imgSrc, setImgSrc] = useState(character.orgImageUrl);
-    const [retryIdx, setRetryIdx] = useState(-1);
-
-    const getBasePath = (url: string) => url.replace(/\.(jpg|jpeg|png)$/i, '');
-
-    const handleImgError = () => {
-      const nextIdx = retryIdx + 1;
-      if (nextIdx < EXTENSIONS.length) {
-        setRetryIdx(nextIdx);
-        setImgSrc(`${getBasePath(character.orgImageUrl)}${EXTENSIONS[nextIdx]}`);
-      } else {
-        setImgSrc(SAMPLE_IMAGE);
-      }
-    };
-
-    return (
-      <div 
-        className="flex flex-col items-center animate-[fadeInUp_0.8s_ease-out_forwards] opacity-0 group"
-        style={{ animationDelay: `${delay}s` }}
-      >
-        {badge && (
-          <div className="mb-6 animate-pulse">
-            <span className="text-5xl md:text-7xl font-black text-brand drop-shadow-[0_0_25px_rgba(252,110,34,0.8)] uppercase tracking-[0.3em] italic">
-              {badge}
-            </span>
-          </div>
-        )}
-        <div className="relative mb-10">
-          <div className="absolute top-[-40px] left-1/2 -translate-x-1/2 w-1 h-10 bg-gradient-to-b from-brand/40 to-transparent" />
-          <div className={`absolute inset-0 bg-brand/20 rounded-[2.5rem] md:rounded-[4rem] blur-[60px] scale-0 group-hover:scale-150 transition-transform duration-1000 opacity-0 group-hover:opacity-60`} />
-          <div className={`${
-            size === 'lg' 
-              ? 'w-72 h-[26rem] md:w-96 md:h-[35rem]' 
-              : 'w-60 h-80 md:w-72 md:h-[26rem]'
-            } relative rounded-[2.5rem] md:rounded-[4rem] border-2 border-white/10 overflow-hidden shadow-[0_35px_80px_rgba(0,0,0,0.8)] group-hover:border-brand transition-all duration-700 group-hover:scale-[1.08] bg-neutral-900 group-hover:shadow-[0_0_100px_rgba(252,110,34,0.3)]`}
-          >
-            <img 
-              src={imgSrc} 
-              alt={character.name} 
-              className="w-full h-full object-cover transition-all duration-1000 scale-105 group-hover:scale-115" 
-              onError={handleImgError}
-            />
-            <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-700" />
-          </div>
-        </div>
-        
-        <p className={`${size === 'lg' ? 'text-4xl md:text-6xl' : 'text-3xl md:text-5xl'} font-black text-white uppercase tracking-tighter whitespace-nowrap mb-4 drop-shadow-[0_10px_10px_rgba(0,0,0,0.8)] group-hover:text-brand transition-colors`}>
-          {character.name}
-        </p>
-        
-        {label && (
-          <div className="relative">
-            <div className="absolute inset-0 bg-brand/10 blur-xl rounded-full scale-150 opacity-0 group-hover:opacity-100 transition-opacity" />
-            <p className={`${size === 'lg' ? 'text-[18px] md:text-[22px]' : 'text-[15px] md:text-[18px]'} font-extrabold text-white uppercase tracking-[0.2em] whitespace-nowrap drop-shadow-xl bg-white/10 px-10 py-4 rounded-2xl border-2 border-white/20 backdrop-blur-2xl shadow-2xl group-hover:bg-brand group-hover:border-brand transition-all duration-500`}>
-              {label}
-            </p>
-          </div>
-        )}
-      </div>
-    );
-  };
-
-  const OrgSection: React.FC<{ title: string, icon: any, members: any[], delayStart: number }> = ({ title, icon: Icon, members, delayStart }) => (
-    <div className="relative flex flex-col items-center p-14 md:p-20 rounded-[5rem] bg-white/[0.03] border-2 border-white/5 backdrop-blur-3xl shadow-[0_60px_150px_rgba(0,0,0,0.6)] group/section hover:bg-white/[0.06] transition-all duration-700 hover:border-brand/40">
-      <div 
-        className="absolute -top-12 left-1/2 -translate-x-1/2 p-8 px-16 border-2 border-brand/50 rounded-[3rem] bg-neutral-900 flex items-center gap-8 animate-[fadeIn_0.5s_ease-out_forwards] opacity-0 shadow-[0_0_70px_rgba(252,110,34,0.3)] z-20 group-hover/section:scale-110 transition-transform"
-        style={{ animationDelay: `${delayStart}s` }}
-      >
-        <Icon size={32} className="text-brand animate-pulse" />
-        <span className="text-[20px] md:text-[24px] font-black text-white uppercase tracking-[0.5em] whitespace-nowrap">{title}</span>
-      </div>
-      <div className="flex flex-col gap-32 w-full">
-        {members.map((member, i) => (
-          <OrgNode 
-            key={member.id} 
-            character={member} 
-            label={member.role} 
-            delay={delayStart + 0.3 + (i * 0.3)} 
-          />
-        ))}
-      </div>
-    </div>
-  );
 
   if (showEndScreen) {
     const CEO = CHARACTERS[0];

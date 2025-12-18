@@ -30,16 +30,26 @@ export const CharacterCard: React.FC<EnhancedCharacterCardProps> = ({
   const [videoSrc, setVideoSrc] = useState(character.videoUrl);
   
   const [previewImg, setPreviewImg] = useState(character.orgImageUrl);
-  const [previewRetryIdx, setPreviewRetryIdx] = useState(-1);
+  const [previewRetryIdx, setPreviewRetryIdx] = useState(0);
   
   const [backImg, setBackImg] = useState(character.backImageUrl);
-  const [backRetryIdx, setBackRetryIdx] = useState(-1);
+  const [backRetryIdx, setBackRetryIdx] = useState(0);
 
   const [loadError, setLoadError] = useState<{type: string, url: string} | null>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
 
   // Helper to get base path without extension
   const getBasePath = (url: string) => url.replace(/\.(jpg|jpeg|png)$/i, '');
+
+  useEffect(() => {
+    // Reset state when character changes
+    setPreviewImg(character.orgImageUrl);
+    setPreviewRetryIdx(0);
+    setBackImg(character.backImageUrl);
+    setBackRetryIdx(0);
+    setVideoSrc(character.videoUrl);
+    setLoadError(null);
+  }, [character.id]);
 
   useEffect(() => {
     if (isFocused && isReady) {
@@ -82,20 +92,21 @@ export const CharacterCard: React.FC<EnhancedCharacterCardProps> = ({
   };
 
   const handleImageError = (type: 'Preview' | 'Back') => {
-    const extensions = EXTENSIONS;
+    const currentUrl = type === 'Preview' ? character.orgImageUrl : character.backImageUrl;
+    const currentExt = currentUrl.split('.').pop()?.toLowerCase();
+    const availableExts = EXTENSIONS.filter(ext => ext !== `.${currentExt}`);
+    
     if (type === 'Preview') {
-      const nextIdx = previewRetryIdx + 1;
-      if (nextIdx < extensions.length) {
-        setPreviewRetryIdx(nextIdx);
-        setPreviewImg(`${getBasePath(character.orgImageUrl)}${extensions[nextIdx]}`);
+      if (previewRetryIdx < availableExts.length) {
+        setPreviewImg(`${getBasePath(character.orgImageUrl)}${availableExts[previewRetryIdx]}`);
+        setPreviewRetryIdx(prev => prev + 1);
       } else {
         setPreviewImg(SAMPLE_IMAGE);
       }
     } else {
-      const nextIdx = backRetryIdx + 1;
-      if (nextIdx < extensions.length) {
-        setBackRetryIdx(nextIdx);
-        setBackImg(`${getBasePath(character.backImageUrl)}${extensions[nextIdx]}`);
+      if (backRetryIdx < availableExts.length) {
+        setBackImg(`${getBasePath(character.backImageUrl)}${availableExts[backRetryIdx]}`);
+        setBackRetryIdx(prev => prev + 1);
       } else {
         setBackImg(SAMPLE_IMAGE);
       }

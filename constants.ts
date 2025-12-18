@@ -8,7 +8,7 @@ export const CHARACTERS: Character[] = [
     name: '조윤식',
     role: '중앙 관리 본부',
     description: '바보이반의 정점이자 비전을 제시하는 리더입니다.',
-    orgImageUrl: `${BASE_URL}/13/upper_image.jpg`,
+    orgImageUrl: `${BASE_URL}/13/upper_image.png`,
     backImageUrl: `${BASE_URL}/13/fashion_image.jpg`,
     videoUrl: `${BASE_URL}/13/video.mp4`,
   },
@@ -72,7 +72,7 @@ export const CHARACTERS: Character[] = [
     role: '법무·준법본부',
     description: '투명한 경영을 위한 준법 감시 업무를 수행합니다.',
     orgImageUrl: `${BASE_URL}/6/upper_image.png`,
-    backImageUrl: `${BASE_URL}/6/fashion_image.png`, // .jpg에서 .png로 수정
+    backImageUrl: `${BASE_URL}/6/fashion_image.png`,
     videoUrl: `${BASE_URL}/6/video.mp4`,
   },
   {
