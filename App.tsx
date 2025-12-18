@@ -1,0 +1,362 @@
+import React, { useState, useEffect, useCallback, useMemo } from 'react';
+import { CharacterCard } from './components/CharacterCard';
+import { CHARACTERS } from './constants';
+import { Sparkles, ChevronLeft, ChevronRight, MousePointer2, RefreshCw, ShieldCheck, PieChart, Briefcase, Heart, Rocket, Building2 } from 'lucide-react';
+
+const SAMPLE_IMAGE = 'https://images.unsplash.com/photo-1539571696357-5a69c17a67c6?q=80&w=1000&auto=format&fit=crop';
+
+const DiamondArchiveButton: React.FC<{ onClick: () => void }> = ({ onClick }) => (
+  <button 
+    onClick={onClick}
+    className="group relative flex items-center justify-center transition-all duration-500 hover:scale-110 active:scale-95"
+  >
+    <div className="absolute inset-0 bg-brand/20 blur-xl rounded-full opacity-0 group-hover:opacity-100 transition-opacity" />
+    <svg width="120" height="40" viewBox="0 0 240 80" className="text-brand filter drop-shadow-[0_0_8px_rgba(252,110,34,0.5)]">
+      <g fill="none" stroke="currentColor" strokeWidth="4" strokeLinejoin="round">
+        <path d="M20 40 L50 10 L80 40 L50 70 Z" />
+        <line x1="20" y1="40" x2="80" y2="40" />
+        <path d="M70 40 L100 10 L130 40 L100 70 Z" />
+        <line x1="70" y1="40" x2="130" y2="40" />
+        <path d="M120 40 L150 10 L180 40 L150 70 Z" className="text-white" />
+        <path d="M170 40 L200 10 L230 40 L200 70 Z" />
+        <line x1="170" y1="40" x2="230" y2="40" />
+      </g>
+    </svg>
+    <div className="absolute -top-8 right-0 text-[9px] font-black tracking-[0.4em] text-brand uppercase opacity-0 group-hover:opacity-100 transition-all transform translate-y-2 group-hover:translate-y-0 whitespace-nowrap">
+      Archive Access
+    </div>
+  </button>
+);
+
+const App: React.FC = () => {
+  const [activeIndex, setActiveIndex] = useState(0);
+  const [finishedCount, setFinishedCount] = useState(0);
+  const [shouldTrioFlip, setShouldTrioFlip] = useState(false);
+  const [showIntro, setShowIntro] = useState(true);
+  const [introVisible, setIntroVisible] = useState(true);
+  const [isReady, setIsReady] = useState(false);
+  const [showEndScreen, setShowEndScreen] = useState(false);
+
+  useEffect(() => {
+    setFinishedCount(0);
+    setShouldTrioFlip(false);
+  }, [activeIndex]);
+
+  const nextSlide = useCallback(() => {
+    setActiveIndex((prev) => (prev + 1) % CHARACTERS.length);
+  }, []);
+
+  const prevSlide = useCallback(() => {
+    setActiveIndex((prev) => (prev - 1 + CHARACTERS.length) % CHARACTERS.length);
+  }, []);
+
+  const handleVideoEnded = useCallback(() => {
+    setFinishedCount((prev) => {
+      const next = prev + 1;
+      if (next >= 3) {
+        setShouldTrioFlip(true);
+      }
+      return next;
+    });
+  }, []);
+
+  const startShowcase = () => {
+    setIntroVisible(false);
+    setTimeout(() => {
+      setShowIntro(false);
+      setIsReady(true);
+    }, 1200);
+  };
+
+  const isIndicatorActive = (i: number) => {
+    const total = CHARACTERS.length;
+    const relativePos = (i - activeIndex + total) % total;
+    return relativePos >= 0 && relativePos < 3;
+  };
+
+  const getCardStyle = (index: number) => {
+    const total = CHARACTERS.length;
+    let offset = (index - activeIndex + total) % total;
+    if (offset > total / 2) offset -= total;
+
+    const absOffset = Math.abs(offset);
+    const isFocusTrio = absOffset <= 1;
+    
+    let translateX = 0;
+    const trioSpacing = 125; 
+    const marginStep = 25; 
+
+    if (offset === 0) translateX = 0;
+    else if (offset === 1) translateX = trioSpacing;
+    else if (offset === -1) translateX = -trioSpacing;
+    else if (offset > 1) {
+      translateX = trioSpacing + 85 + (offset - 1) * marginStep;
+    } else {
+      translateX = -trioSpacing - 85 + (offset + 1) * marginStep;
+    }
+
+    const zIndex = isFocusTrio ? 100 - absOffset : 50 - absOffset;
+    const rotateY = isFocusTrio ? (offset * -10) : (offset * -45);
+    const scale = isFocusTrio ? 1.0 : Math.max(0.3, 0.7 - (absOffset * 0.06));
+    const opacity = isFocusTrio ? 1 : Math.max(0.1, 0.5 - (absOffset * 0.05));
+    const blur = isFocusTrio ? 0 : Math.min(8, absOffset * 1.2);
+    const brightness = isFocusTrio ? 1.15 : 0.25;
+
+    return {
+        zIndex,
+        opacity,
+        filter: `blur(${blur}px) brightness(${brightness})`,
+        transform: `translateX(${translateX}%) translateZ(${-absOffset * 220}px) rotateY(${rotateY}deg) scale(${scale})`,
+        pointerEvents: 'auto' as const,
+    };
+  };
+
+  const OrgNode: React.FC<{ character: any, label?: string, delay?: number, size?: 'sm' | 'lg', badge?: string }> = ({ character, label, delay = 0, size = 'sm', badge }) => {
+    const [imgSrc, setImgSrc] = useState(character.orgImageUrl);
+
+    return (
+      <div 
+        className="flex flex-col items-center animate-[fadeInUp_0.8s_ease-out_forwards] opacity-0"
+        style={{ animationDelay: `${delay}s` }}
+      >
+        {badge && (
+          <div className="mb-4 animate-pulse">
+            <span className="text-4xl md:text-6xl font-black text-brand drop-shadow-[0_0_20px_rgba(252,110,34,0.7)] uppercase tracking-[0.2em] italic">
+              {badge}
+            </span>
+          </div>
+        )}
+        <div className="relative group mb-8">
+          <div className={`absolute inset-0 bg-brand/10 rounded-[2rem] md:rounded-[3rem] blur-[50px] scale-0 group-hover:scale-125 transition-transform duration-700 opacity-0 group-hover:opacity-40`} />
+          
+          <div className={`${
+            size === 'lg' 
+              ? 'w-64 h-96 md:w-80 md:h-[30rem]' 
+              : 'w-56 h-80 md:w-72 md:h-[26rem]'
+            } relative rounded-[2rem] md:rounded-[3.5rem] border-[1px] border-white/20 overflow-hidden shadow-[0_25px_60px_rgba(0,0,0,0.6)] group-hover:border-brand/60 group-hover:shadow-[0_0_80px_rgba(252,110,34,0.3)] transition-all duration-500 group-hover:scale-[1.05] bg-neutral-900`}
+          >
+            <img 
+              src={imgSrc} 
+              alt={character.name} 
+              className="w-full h-full object-cover transition-all duration-1000 scale-105 group-hover:scale-110" 
+              onError={() => setImgSrc(SAMPLE_IMAGE)}
+            />
+            <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500" />
+          </div>
+        </div>
+        
+        <p className={`${size === 'lg' ? 'text-3xl md:text-5xl' : 'text-2xl md:text-4xl'} font-black text-white uppercase tracking-tighter whitespace-nowrap mb-2 drop-shadow-2xl`}>
+          {character.name}
+        </p>
+        
+        {label && (
+          <p className={`${size === 'lg' ? 'text-[13px]' : 'text-[11px]'} font-bold text-brand/80 uppercase tracking-[0.4em] whitespace-nowrap drop-shadow-md bg-white/5 px-6 py-2 rounded-full border border-white/10 backdrop-blur-md`}>
+            {label}
+          </p>
+        )}
+      </div>
+    );
+  };
+
+  const OrgSection: React.FC<{ title: string, icon: any, members: any[], delayStart: number }> = ({ title, icon: Icon, members, delayStart }) => (
+    <div className="relative flex flex-col items-center p-12 md:p-16 rounded-[4rem] bg-white/[0.02] border border-white/5 backdrop-blur-3xl shadow-[0_40px_100px_rgba(0,0,0,0.5)] group/section hover:bg-white/[0.04] transition-all duration-500 hover:border-white/10">
+      <div 
+        className="absolute -top-10 left-1/2 -translate-x-1/2 p-6 px-12 border border-white/10 rounded-[2rem] bg-neutral-900 flex items-center gap-6 animate-[fadeIn_0.5s_ease-out_forwards] opacity-0 shadow-[0_0_50px_rgba(0,0,0,0.5)] z-20 group-hover/section:scale-105 transition-transform"
+        style={{ animationDelay: `${delayStart}s` }}
+      >
+        <Icon size={24} className="text-brand" />
+        <span className="text-[16px] font-black text-white uppercase tracking-[0.4em] whitespace-nowrap">{title}</span>
+      </div>
+      <div className="flex flex-col gap-24">
+        {members.map((member, i) => (
+          <OrgNode 
+            key={member.id} 
+            character={member} 
+            label={member.role} 
+            delay={delayStart + 0.3 + (i * 0.3)} 
+          />
+        ))}
+      </div>
+    </div>
+  );
+
+  if (showEndScreen) {
+    const CEO = CHARACTERS[0];
+    const management = CHARACTERS.slice(1, 5); 
+    const finance = CHARACTERS.slice(5, 6);    
+    const legal = CHARACTERS.slice(6, 8);      
+    const marketing = CHARACTERS.slice(8, 10); 
+    const lifestyle = CHARACTERS.slice(10, 12); 
+    const strategy = CHARACTERS.slice(12, 14);  
+
+    return (
+      <div className="min-h-screen bg-neutral-950 text-white relative overflow-x-hidden flex flex-col items-center justify-start py-32 px-12 animate-[fadeIn_1s_ease-out]">
+        <div className="absolute inset-0 bg-[url('https://grainy-gradients.vercel.app/noise.svg')] opacity-20 mix-blend-overlay pointer-events-none" />
+        
+        <div className="fixed top-[-20%] right-[-20%] w-[60%] h-[60%] bg-brand/5 rounded-full blur-[300px] pointer-events-none" />
+        <div className="fixed bottom-[-20%] left-[-20%] w-[60%] h-[60%] bg-blue-900/5 rounded-full blur-[300px] pointer-events-none" />
+
+        <header className="relative z-30 text-center mb-48">
+            <h2 className="text-8xl md:text-[10rem] font-black uppercase tracking-tighter text-white mb-8 drop-shadow-[0_0_80px_rgba(252,110,34,0.3)] leading-none">바보이반</h2>
+            <div className="flex items-center justify-center gap-10">
+              <div className="w-60 h-px bg-gradient-to-r from-transparent to-brand/40" />
+              <p className="text-[16px] font-mono tracking-[1.5em] text-brand uppercase font-black">Organization Chart</p>
+              <div className="w-60 h-px bg-gradient-to-l from-transparent to-brand/40" />
+            </div>
+        </header>
+
+        <div className="relative z-20 w-full max-w-[2800px] flex flex-col items-center">
+          <div className="mb-64">
+            <OrgNode character={CEO} label="중앙 관리 본부" delay={0.2} size="lg" badge="호카게" />
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-3 2xl:grid-cols-6 gap-x-12 gap-y-48 w-full">
+            <OrgSection title="경영지원본부" icon={Building2} members={management} delayStart={0.6} />
+            <OrgSection title="재무관리본부" icon={PieChart} members={finance} delayStart={0.8} />
+            <OrgSection title="법무·준법본부" icon={ShieldCheck} members={legal} delayStart={1.0} />
+            <OrgSection title="마케팅본부" icon={Rocket} members={marketing} delayStart={1.2} />
+            <OrgSection title="생활문화본부" icon={Heart} members={lifestyle} delayStart={1.4} />
+            <OrgSection title="사업전략본부" icon={Briefcase} members={strategy} delayStart={1.6} />
+          </div>
+        </div>
+
+        <div className="mt-72 pt-20 border-t border-white/10 w-full flex justify-center pb-48 relative z-30">
+          <button 
+            onClick={() => { setShowEndScreen(false); setIsReady(true); }}
+            className="group flex items-center gap-8 px-20 py-8 bg-brand text-white font-black text-xl rounded-full hover:bg-white hover:text-brand transition-all duration-500 uppercase tracking-widest active:scale-95 shadow-[0_0_80px_rgba(252,110,34,0.4)]"
+          >
+            <RefreshCw size={28} className="group-hover:rotate-180 transition-transform duration-700" />
+            Return to Stage
+          </button>
+        </div>
+
+        <div className="fixed inset-0 pointer-events-none bg-gradient-to-b from-neutral-950/40 via-transparent to-neutral-950/98" />
+      </div>
+    );
+  }
+
+  return (
+    <div className="min-h-screen bg-neutral-950 text-white relative overflow-hidden flex flex-col font-sans">
+      
+      {showIntro && (
+        <div 
+          onClick={startShowcase}
+          className={`fixed inset-0 z-[1000] flex flex-col items-center justify-center bg-black cursor-pointer transition-all duration-[1200ms] ease-in-out ${introVisible ? 'opacity-100 scale-100' : 'opacity-0 scale-105 pointer-events-none'}`}
+        >
+          <div className="absolute inset-0 bg-[radial-gradient(circle_at_center,rgba(252,110,34,0.1)_0%,transparent_70%)]" />
+          <div className="relative flex flex-col items-center gap-6 text-center px-6">
+            <div className="flex items-center gap-4 animate-[fadeIn_0.8s_ease-out_forwards]">
+               <div className="w-12 h-px bg-brand/50" />
+               <Sparkles className="text-brand w-6 h-6 animate-pulse" />
+               <span className="text-brand uppercase tracking-[0.8em] text-xs font-black">FASHION KING</span>
+               <Sparkles className="text-brand w-6 h-6 animate-pulse" />
+               <div className="w-12 h-px bg-brand/50" />
+            </div>
+            <h1 className="text-5xl md:text-8xl font-black tracking-tight text-white uppercase leading-tight animate-[fadeInUp_1s_ease-out_0.3s_forwards] opacity-0">
+              바보이반 <br/>
+              <span className="text-transparent bg-clip-text bg-gradient-to-r from-brand via-white to-brand/80">우수회원들</span>을 <br/>
+              소개합니다
+            </h1>
+            <div className="mt-12 flex flex-col items-center gap-4 animate-[fadeIn_1s_ease-out_1.5s_forwards] opacity-0">
+              <div className="flex items-center gap-3 px-6 py-3 border border-white/20 rounded-full bg-white/5 backdrop-blur-md group hover:bg-brand hover:text-white transition-all">
+                <MousePointer2 size={18} className="animate-bounce" />
+                <span className="text-sm font-bold tracking-[0.3em] uppercase">Click to Enter</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      <div className="fixed inset-0 pointer-events-none">
+        <div className="absolute top-[-25%] left-[-15%] w-[90%] h-[90%] bg-brand/5 rounded-full blur-[200px] animate-pulse" />
+        <div className="absolute bottom-[-25%] right-[-15%] w-[90%] h-[90%] bg-blue-900/10 rounded-full blur-[200px] animate-pulse" style={{ animationDelay: '2s' }} />
+        <div className="absolute inset-0 bg-[url('https://grainy-gradients.vercel.app/noise.svg')] opacity-25 mix-blend-overlay" />
+      </div>
+
+      <main className="relative flex-grow flex flex-col items-center justify-center z-10 w-full overflow-visible">
+        <button 
+            onClick={prevSlide}
+            className="fixed left-2 md:left-6 top-1/2 -translate-y-1/2 z-[300] p-4 rounded-full bg-black/50 hover:bg-brand hover:text-white transition-all hover:scale-110 active:scale-90 border border-white/10 group backdrop-blur-3xl shadow-2xl"
+        >
+            <ChevronLeft size={44} strokeWidth={3} />
+        </button>
+
+        <button 
+            onClick={nextSlide}
+            className="fixed right-2 md:right-6 top-1/2 -translate-y-1/2 z-[300] p-4 rounded-full bg-black/50 hover:bg-brand hover:text-white transition-all hover:scale-110 active:scale-90 border border-white/10 group backdrop-blur-3xl shadow-2xl"
+        >
+            <ChevronRight size={44} strokeWidth={3} />
+        </button>
+
+        <div className="relative w-full flex-grow flex items-center justify-center perspective-[5000px] mt-10">
+            {CHARACTERS.map((char, index) => {
+                const style = getCardStyle(index);
+                let offset = (index - activeIndex + CHARACTERS.length) % CHARACTERS.length;
+                if (offset > CHARACTERS.length / 2) offset -= CHARACTERS.length;
+                const isFocused = Math.abs(offset) <= 1;
+
+                return (
+                    <div 
+                        key={char.id}
+                        className="absolute w-[480px] h-[720px] transition-all duration-1000 cubic-bezier(0.16, 1, 0.3, 1) transform-style-3d"
+                        style={style}
+                    >
+                        <CharacterCard 
+                            character={char} 
+                            isFocused={isFocused}
+                            isReady={isReady}
+                            activeIndex={activeIndex}
+                            shouldFlip={isFocused && shouldTrioFlip}
+                            onVideoEnded={isFocused ? handleVideoEnded : undefined}
+                            onClick={() => setActiveIndex(index)} 
+                        />
+                        {!isFocused && (
+                            <div 
+                                className="absolute inset-0 z-50 rounded-3xl transition-all duration-1000 pointer-events-none" 
+                                style={{ 
+                                    backgroundColor: `rgba(0,0,0,${Math.abs(offset) * 0.18})`,
+                                    boxShadow: 'inset 0 0 100px rgba(0,0,0,0.95)'
+                                }}
+                            />
+                        )}
+                    </div>
+                );
+            })}
+        </div>
+      </main>
+
+      <div className="relative z-20 px-8 pb-10 w-full max-w-screen-2xl mx-auto flex items-end">
+        <div className="flex-grow flex justify-between items-center gap-1.5 h-1.5 pr-48">
+            {CHARACTERS.map((_, i) => (
+            <button
+                key={i}
+                onClick={() => setActiveIndex(i)}
+                className={`flex-grow h-full transition-all duration-700 rounded-full ${
+                    isIndicatorActive(i)
+                        ? (i === activeIndex 
+                            ? 'bg-brand shadow-[0_0_25px_rgba(252,110,34,1)] scale-y-[4]' 
+                            : 'bg-brand/60 shadow-[0_0_15px_rgba(252,110,34,0.4)] scale-y-[2.5]')
+                        : 'bg-neutral-800 hover:bg-neutral-600'
+                }`}
+            />
+            ))}
+        </div>
+        
+        <div className="fixed bottom-10 right-10 z-50">
+           <DiamondArchiveButton onClick={() => setShowEndScreen(true)} />
+        </div>
+      </div>
+
+      <div className="fixed top-6 left-6 z-20 opacity-20 pointer-events-none hidden md:block">
+        <div className="flex gap-4 items-center">
+            <div className="w-16 h-px bg-brand" />
+            <span className="font-mono text-[9px] tracking-[0.5em] uppercase text-brand/80">System Online</span>
+        </div>
+      </div>
+
+      <div className="fixed inset-0 pointer-events-none border-[15px] border-white/[0.02] z-10" />
+    </div>
+  );
+};
+
+export default App;
