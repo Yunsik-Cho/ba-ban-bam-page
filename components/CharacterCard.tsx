@@ -14,7 +14,7 @@ interface EnhancedCharacterCardProps {
 
 const SAMPLE_IMAGE = 'https://images.unsplash.com/photo-1539571696357-5a69c17a67c6?q=80&w=1000&auto=format&fit=crop';
 const SAMPLE_VIDEO = 'https://assets.mixkit.co/videos/preview/mixkit-fashion-model-on-a-yellow-background-34446-large.mp4';
-const EXTENSIONS = ['.jpg', '.png', '.jpeg'];
+const EXTENSIONS = ['.jpg', '.png', '.jpeg', '.JPG', '.PNG', '.JPEG'];
 
 export const CharacterCard: React.FC<EnhancedCharacterCardProps> = ({ 
   character, 
@@ -39,23 +39,23 @@ export const CharacterCard: React.FC<EnhancedCharacterCardProps> = ({
   const videoRef = useRef<HTMLVideoElement>(null);
 
   // Helper to get base path without extension
-  const getBasePath = (url: string) => url.replace(/\.(jpg|jpeg|png)$/i, '');
+  const getBasePath = (url: string) => url.replace(/\.(jpg|jpeg|png|JPG|JPEG|PNG)$/i, '');
 
   useEffect(() => {
-    // Reset state when character changes
+    // Reset state when character changes - Crucial for ID 13 and others
     setPreviewImg(character.orgImageUrl);
     setPreviewRetryIdx(0);
     setBackImg(character.backImageUrl);
     setBackRetryIdx(0);
     setVideoSrc(character.videoUrl);
     setLoadError(null);
+    setIsFlipped(false);
+    setIsVideoLoaded(false);
   }, [character.id]);
 
   useEffect(() => {
     if (isFocused && isReady) {
       setIsFlipped(false);
-      setIsVideoLoaded(false); 
-      setLoadError(null);
       if (videoRef.current) {
         videoRef.current.currentTime = 0;
         videoRef.current.play().catch((err) => {
@@ -64,25 +64,18 @@ export const CharacterCard: React.FC<EnhancedCharacterCardProps> = ({
       }
     } else {
       setIsFlipped(false);
-      setIsVideoLoaded(false);
       if (videoRef.current) {
         videoRef.current.pause();
         videoRef.current.currentTime = 0;
       }
     }
-  }, [isFocused, isReady, activeIndex, character.name]);
+  }, [isFocused, isReady, activeIndex]);
 
   useEffect(() => {
     if (shouldFlip) {
       setIsFlipped(true);
     }
   }, [shouldFlip]);
-
-  const handleVideoEnd = () => {
-    if (onVideoEnded) {
-      onVideoEnded();
-    }
-  };
 
   const handleVideoError = () => {
     setLoadError({ type: 'Video', url: videoSrc });
@@ -93,34 +86,28 @@ export const CharacterCard: React.FC<EnhancedCharacterCardProps> = ({
 
   const handleImageError = (type: 'Preview' | 'Back') => {
     const currentUrl = type === 'Preview' ? character.orgImageUrl : character.backImageUrl;
-    const currentExt = currentUrl.split('.').pop()?.toLowerCase();
-    const availableExts = EXTENSIONS.filter(ext => ext !== `.${currentExt}`);
+    const currentExt = '.' + currentUrl.split('.').pop()?.toLowerCase();
+    const availableExts = EXTENSIONS.filter(ext => ext.toLowerCase() !== currentExt);
     
     if (type === 'Preview') {
       if (previewRetryIdx < availableExts.length) {
-        setPreviewImg(`${getBasePath(character.orgImageUrl)}${availableExts[previewRetryIdx]}`);
+        const nextPath = `${getBasePath(character.orgImageUrl)}${availableExts[previewRetryIdx]}`;
+        setPreviewImg(nextPath);
         setPreviewRetryIdx(prev => prev + 1);
-      } else {
+      } else if (previewRetryIdx === availableExts.length) {
         setPreviewImg(SAMPLE_IMAGE);
+        setPreviewRetryIdx(prev => prev + 1);
       }
     } else {
       if (backRetryIdx < availableExts.length) {
-        setBackImg(`${getBasePath(character.backImageUrl)}${availableExts[backRetryIdx]}`);
+        const nextPath = `${getBasePath(character.backImageUrl)}${availableExts[backRetryIdx]}`;
+        setBackImg(nextPath);
         setBackRetryIdx(prev => prev + 1);
-      } else {
+      } else if (backRetryIdx === availableExts.length) {
         setBackImg(SAMPLE_IMAGE);
+        setBackRetryIdx(prev => prev + 1);
       }
     }
-  };
-
-  const handleReplay = () => {
-    setIsFlipped(false);
-    setTimeout(() => {
-      if (videoRef.current) {
-        videoRef.current.currentTime = 0;
-        videoRef.current.play().catch(() => {});
-      }
-    }, 600);
   };
 
   const handleCardInteraction = (e: React.MouseEvent) => {
@@ -128,14 +115,19 @@ export const CharacterCard: React.FC<EnhancedCharacterCardProps> = ({
       onClick(character);
     } else {
       if (isFlipped) {
-        handleReplay();
+        // Replay logic
+        setIsFlipped(false);
+        setTimeout(() => {
+          if (videoRef.current) {
+            videoRef.current.currentTime = 0;
+            videoRef.current.play().catch(() => {});
+          }
+        }, 600);
       } else {
         setIsFlipped(true);
       }
     }
   };
-
-  const isVideoStage = isFocused;
 
   return (
     <div 
@@ -144,9 +136,9 @@ export const CharacterCard: React.FC<EnhancedCharacterCardProps> = ({
     >
       <div className={`relative w-full h-full transition-transform duration-1000 transform-style-3d ${isFlipped ? 'rotate-y-180' : ''}`}>
         
-        {/* FRONT SIDE (Video Stage) */}
+        {/* FRONT SIDE */}
         <div className="absolute inset-0 w-full h-full backface-hidden rounded-3xl overflow-hidden bg-neutral-900 border border-white/10 shadow-2xl">
-          {isVideoStage ? (
+          {isFocused ? (
             <div className="relative w-full h-full bg-black">
               {isReady && (
                 <video
@@ -155,7 +147,7 @@ export const CharacterCard: React.FC<EnhancedCharacterCardProps> = ({
                   muted
                   playsInline
                   onCanPlay={() => setIsVideoLoaded(true)}
-                  onEnded={handleVideoEnd}
+                  onEnded={onVideoEnded}
                   onError={handleVideoError}
                   className={`w-full h-full object-cover brightness-110 contrast-105 scale-105 transition-opacity duration-500 ${isVideoLoaded ? 'opacity-100' : 'opacity-0'}`}
                 />
@@ -163,12 +155,6 @@ export const CharacterCard: React.FC<EnhancedCharacterCardProps> = ({
               {(!isVideoLoaded || !isReady) && !loadError && (
                 <div className="absolute inset-0 flex items-center justify-center bg-black">
                    <div className="w-10 h-10 border-2 border-brand/20 border-t-brand rounded-full animate-spin-slow" />
-                </div>
-              )}
-              {loadError?.type === 'Video' && (
-                <div className="absolute top-4 left-4 z-20 flex items-center gap-2 bg-black/60 backdrop-blur-md px-3 py-1.5 rounded-full border border-red-500/50">
-                  <AlertCircle size={14} className="text-red-500" />
-                  <span className="text-[10px] font-mono text-red-200 uppercase tracking-wider">Video Missing</span>
                 </div>
               )}
             </div>
@@ -182,13 +168,12 @@ export const CharacterCard: React.FC<EnhancedCharacterCardProps> = ({
           )}
 
           <div className="absolute inset-0 bg-gradient-to-b from-transparent via-transparent to-black/90 pointer-events-none" />
-
           <div className="absolute bottom-0 left-0 right-0 p-10">
             <h3 className="text-3xl font-black text-white uppercase tracking-tighter leading-none mb-2 drop-shadow-2xl">{character.name}</h3>
           </div>
         </div>
 
-        {/* BACK SIDE (Fashion Image Only) */}
+        {/* BACK SIDE */}
         <div className="absolute inset-0 w-full h-full backface-hidden rotate-y-180 bg-neutral-950 rounded-3xl overflow-hidden border-2 border-brand shadow-[0_0_100px_rgba(252,110,34,0.4)]">
             <img 
               src={backImg} 

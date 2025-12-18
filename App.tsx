@@ -1,10 +1,10 @@
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { CharacterCard } from './components/CharacterCard.tsx';
 import { CHARACTERS } from './constants.ts';
-import { Sparkles, ChevronLeft, ChevronRight, MousePointer2, RefreshCw, ShieldCheck, PieChart, Briefcase, Heart, Rocket, Building2, UserCircle2 } from 'lucide-react';
+import { Sparkles, ChevronLeft, ChevronRight, MousePointer2, RefreshCw, ShieldCheck, PieChart, Briefcase, Heart, Rocket, Building2 } from 'lucide-react';
 
 const SAMPLE_IMAGE = 'https://images.unsplash.com/photo-1539571696357-5a69c17a67c6?q=80&w=1000&auto=format&fit=crop';
-const EXTENSIONS = ['.jpg', '.png', '.jpeg'];
+const EXTENSIONS = ['.jpg', '.png', '.jpeg', '.JPG', '.PNG', '.JPEG'];
 
 const DiamondArchiveButton: React.FC<{ onClick: () => void }> = ({ onClick }) => (
   <button 
@@ -33,29 +33,30 @@ const OrgNode: React.FC<{ character: any, label?: string, delay?: number, size?:
   const [imgSrc, setImgSrc] = useState(character.orgImageUrl);
   const [retryIdx, setRetryIdx] = useState(0);
 
-  const getBasePath = (url: string) => url.replace(/\.(jpg|jpeg|png)$/i, '');
+  const getBasePath = (url: string) => url.replace(/\.(jpg|jpeg|png|JPG|JPEG|PNG)$/i, '');
 
   useEffect(() => {
+    // Reset state whenever character changes
     setImgSrc(character.orgImageUrl);
     setRetryIdx(0);
   }, [character.id, character.orgImageUrl]);
 
   const handleImgError = () => {
-    const currentExt = character.orgImageUrl.split('.').pop()?.toLowerCase();
-    const availableExts = EXTENSIONS.filter(ext => ext !== `.${currentExt}`);
+    const currentExt = '.' + character.orgImageUrl.split('.').pop()?.toLowerCase();
+    const availableExts = EXTENSIONS.filter(ext => ext.toLowerCase() !== currentExt);
     
     if (retryIdx < availableExts.length) {
       const nextSrc = `${getBasePath(character.orgImageUrl)}${availableExts[retryIdx]}`;
       setImgSrc(nextSrc);
       setRetryIdx(prev => prev + 1);
-    } else {
+    } else if (retryIdx === availableExts.length) {
       setImgSrc(SAMPLE_IMAGE);
+      setRetryIdx(prev => prev + 1);
     }
   };
 
   return (
     <div 
-      key={character.id}
       className="flex flex-col items-center animate-[fadeInUp_0.8s_ease-out_forwards] opacity-0 group"
       style={{ animationDelay: `${delay}s` }}
     >
@@ -207,10 +208,8 @@ const App: React.FC = () => {
   };
 
   if (showEndScreen) {
-    // Explicitly find Jo Yunsik by ID to avoid index errors
     const CEO = CHARACTERS.find(c => c.id === '13') || CHARACTERS[0];
     
-    // Group members by specific ID sets to ensure correct organization mapping
     const managementIds = ['10', '7', '14', '12'];
     const financeIds = ['5'];
     const legalIds = ['2', '6'];
