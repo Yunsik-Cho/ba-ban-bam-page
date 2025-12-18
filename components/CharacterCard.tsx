@@ -38,11 +38,14 @@ export const CharacterCard: React.FC<EnhancedCharacterCardProps> = ({
   const [loadError, setLoadError] = useState<{type: string, url: string} | null>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
 
-  // Helper to get base path without extension
-  const getBasePath = (url: string) => url.replace(/\.(jpg|jpeg|png|JPG|JPEG|PNG)$/i, '');
+  // Improved getBasePath: Strip extension regardless of query parameters
+  const getBasePath = (url: string) => {
+    const urlWithoutQuery = url.split('?')[0];
+    return urlWithoutQuery.replace(/\.[^/.]+$/, "");
+  };
 
   useEffect(() => {
-    // Reset state when character changes - Crucial for ID 13 and others
+    // Reset state strictly based on character ID to avoid stale images
     setPreviewImg(character.orgImageUrl);
     setPreviewRetryIdx(0);
     setBackImg(character.backImageUrl);
@@ -86,12 +89,14 @@ export const CharacterCard: React.FC<EnhancedCharacterCardProps> = ({
 
   const handleImageError = (type: 'Preview' | 'Back') => {
     const currentUrl = type === 'Preview' ? character.orgImageUrl : character.backImageUrl;
-    const currentExt = '.' + currentUrl.split('.').pop()?.toLowerCase();
+    const urlParts = currentUrl.split('?')[0].split('.');
+    const currentExt = '.' + urlParts.pop()?.toLowerCase();
     const availableExts = EXTENSIONS.filter(ext => ext.toLowerCase() !== currentExt);
     
     if (type === 'Preview') {
       if (previewRetryIdx < availableExts.length) {
         const nextPath = `${getBasePath(character.orgImageUrl)}${availableExts[previewRetryIdx]}`;
+        console.log(`[Card] Retrying ${character.name} preview: ${nextPath}`);
         setPreviewImg(nextPath);
         setPreviewRetryIdx(prev => prev + 1);
       } else if (previewRetryIdx === availableExts.length) {
@@ -101,6 +106,7 @@ export const CharacterCard: React.FC<EnhancedCharacterCardProps> = ({
     } else {
       if (backRetryIdx < availableExts.length) {
         const nextPath = `${getBasePath(character.backImageUrl)}${availableExts[backRetryIdx]}`;
+        console.log(`[Card] Retrying ${character.name} back: ${nextPath}`);
         setBackImg(nextPath);
         setBackRetryIdx(prev => prev + 1);
       } else if (backRetryIdx === availableExts.length) {
@@ -115,7 +121,6 @@ export const CharacterCard: React.FC<EnhancedCharacterCardProps> = ({
       onClick(character);
     } else {
       if (isFlipped) {
-        // Replay logic
         setIsFlipped(false);
         setTimeout(() => {
           if (videoRef.current) {

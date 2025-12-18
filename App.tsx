@@ -33,20 +33,25 @@ const OrgNode: React.FC<{ character: any, label?: string, delay?: number, size?:
   const [imgSrc, setImgSrc] = useState(character.orgImageUrl);
   const [retryIdx, setRetryIdx] = useState(0);
 
-  const getBasePath = (url: string) => url.replace(/\.(jpg|jpeg|png|JPG|JPEG|PNG)$/i, '');
+  // Improved getBasePath: handle query params and more accurately strip extension
+  const getBasePath = (url: string) => {
+    const urlWithoutQuery = url.split('?')[0];
+    return urlWithoutQuery.replace(/\.[^/.]+$/, "");
+  };
 
   useEffect(() => {
-    // Reset state whenever character changes
+    // Reset state whenever character changes to ensure correct image for ID
     setImgSrc(character.orgImageUrl);
     setRetryIdx(0);
   }, [character.id, character.orgImageUrl]);
 
   const handleImgError = () => {
-    const currentExt = '.' + character.orgImageUrl.split('.').pop()?.toLowerCase();
+    const currentExt = '.' + character.orgImageUrl.split('?')[0].split('.').pop()?.toLowerCase();
     const availableExts = EXTENSIONS.filter(ext => ext.toLowerCase() !== currentExt);
     
     if (retryIdx < availableExts.length) {
       const nextSrc = `${getBasePath(character.orgImageUrl)}${availableExts[retryIdx]}`;
+      console.log(`[OrgNode] Retrying ${character.name} (${character.id}) with: ${nextSrc}`);
       setImgSrc(nextSrc);
       setRetryIdx(prev => prev + 1);
     } else if (retryIdx === availableExts.length) {
@@ -114,7 +119,7 @@ const OrgSection: React.FC<{ title: string, icon: any, members: any[], delayStar
     <div className="flex flex-col gap-32 w-full">
       {members.map((member, i) => (
         <OrgNode 
-          key={member.id} 
+          key={`org-node-${member.id}`} 
           character={member} 
           label={member.role} 
           delay={delayStart + 0.3 + (i * 0.3)} 
@@ -208,8 +213,10 @@ const App: React.FC = () => {
   };
 
   if (showEndScreen) {
+    // Explicitly find Jo Yunsik by ID '13' to ensure correct Hokage mapping
     const CEO = CHARACTERS.find(c => c.id === '13') || CHARACTERS[0];
     
+    // Explicit ID mapping for organization groups
     const managementIds = ['10', '7', '14', '12'];
     const financeIds = ['5'];
     const legalIds = ['2', '6'];
@@ -237,7 +244,7 @@ const App: React.FC = () => {
         <div className="relative z-20 w-full max-w-[3200px] flex flex-col items-center">
           <div className="mb-80 relative">
              <div className="absolute top-full left-1/2 -translate-x-1/2 w-1 h-32 bg-gradient-to-b from-brand to-transparent" />
-             <OrgNode key={CEO.id} character={CEO} label="중앙 관리 본부" delay={0.2} size="lg" badge="호카게" />
+             <OrgNode key={`hokage-${CEO.id}`} character={CEO} label="중앙 관리 본부" delay={0.2} size="lg" badge="호카게" />
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-3 2xl:grid-cols-6 gap-x-16 gap-y-72 w-full items-start">
@@ -325,7 +332,7 @@ const App: React.FC = () => {
 
                 return (
                     <div 
-                        key={char.id}
+                        key={`card-wrapper-${char.id}`}
                         className="absolute w-[480px] h-[720px] transition-all duration-1000 cubic-bezier(0.16, 1, 0.3, 1) transform-style-3d"
                         style={style}
                     >
@@ -357,7 +364,7 @@ const App: React.FC = () => {
         <div className="flex-grow flex justify-between items-center gap-1.5 h-1.5 pr-48">
             {CHARACTERS.map((_, i) => (
             <button
-                key={i}
+                key={`indicator-${i}`}
                 onClick={() => setActiveIndex(i)}
                 className={`flex-grow h-full transition-all duration-700 rounded-full ${
                     isIndicatorActive(i)
