@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Character } from '../types.ts';
-import { RefreshCcw } from 'lucide-react';
+import { AlertCircle } from 'lucide-react';
 
 interface EnhancedCharacterCardProps {
   character: Character;
@@ -29,16 +29,18 @@ export const CharacterCard: React.FC<EnhancedCharacterCardProps> = ({
   const [videoSrc, setVideoSrc] = useState(character.videoUrl);
   const [previewImg, setPreviewImg] = useState(character.orgImageUrl);
   const [backImg, setBackImg] = useState(character.backImageUrl);
+  const [loadError, setLoadError] = useState<{type: string, url: string} | null>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
 
   useEffect(() => {
     if (isFocused && isReady) {
       setIsFlipped(false);
       setIsVideoLoaded(false); 
+      setLoadError(null);
       if (videoRef.current) {
         videoRef.current.currentTime = 0;
         videoRef.current.play().catch((err) => {
-          console.log("Autoplay prevented or video error:", err);
+          console.warn(`[Video] Autoplay blocked for ${character.name}:`, err.message);
         });
       }
     } else {
@@ -49,7 +51,7 @@ export const CharacterCard: React.FC<EnhancedCharacterCardProps> = ({
         videoRef.current.currentTime = 0;
       }
     }
-  }, [isFocused, isReady, activeIndex]);
+  }, [isFocused, isReady, activeIndex, character.name]);
 
   useEffect(() => {
     if (shouldFlip) {
@@ -64,21 +66,18 @@ export const CharacterCard: React.FC<EnhancedCharacterCardProps> = ({
   };
 
   const handleVideoError = () => {
+    setLoadError({ type: 'Video', url: videoSrc });
     if (videoSrc !== SAMPLE_VIDEO) {
       setVideoSrc(SAMPLE_VIDEO);
     }
   };
 
-  const handleCardInteraction = (e: React.MouseEvent) => {
-    if (!isFocused) {
-      onClick(character);
-    } else {
-      setIsFlipped(!isFlipped);
-    }
+  const handleImageError = (type: 'Preview' | 'Back', url: string) => {
+    if (type === 'Preview') setPreviewImg(SAMPLE_IMAGE);
+    else setBackImg(SAMPLE_IMAGE);
   };
 
-  const handleReplay = (e: React.MouseEvent) => {
-    e.stopPropagation();
+  const handleReplay = () => {
     setIsFlipped(false);
     setTimeout(() => {
       if (videoRef.current) {
@@ -88,7 +87,20 @@ export const CharacterCard: React.FC<EnhancedCharacterCardProps> = ({
     }, 600);
   };
 
-  const isVideoActive = isFocused && isReady;
+  const handleCardInteraction = (e: React.MouseEvent) => {
+    if (!isFocused) {
+      onClick(character);
+    } else {
+      if (isFlipped) {
+        handleReplay();
+      } else {
+        setIsFlipped(true);
+      }
+    }
+  };
+
+  // isFocused가 true인 카드는 무조건 비디오 영역(검은 배경)을 먼저 보여주어 이미지가 깜빡이는 현상을 방지합니다.
+  const isVideoStage = isFocused;
 
   return (
     <div 
@@ -97,106 +109,63 @@ export const CharacterCard: React.FC<EnhancedCharacterCardProps> = ({
     >
       <div className={`relative w-full h-full transition-transform duration-1000 transform-style-3d ${isFlipped ? 'rotate-y-180' : ''}`}>
         
+        {/* FRONT SIDE (Video Stage) */}
         <div className="absolute inset-0 w-full h-full backface-hidden rounded-3xl overflow-hidden bg-neutral-900 border border-white/10 shadow-2xl">
-          {isVideoActive ? (
+          {isVideoStage ? (
             <div className="relative w-full h-full bg-black">
-              <video
-                ref={videoRef}
-                src={videoSrc}
-                muted
-                playsInline
-                onCanPlay={() => setIsVideoLoaded(true)}
-                onEnded={handleVideoEnd}
-                onError={handleVideoError}
-                className={`w-full h-full object-cover brightness-110 contrast-105 scale-105 transition-opacity duration-500 ${isVideoLoaded ? 'opacity-100' : 'opacity-0'}`}
-              />
-              {!isVideoLoaded && (
-                <div className="absolute inset-0 flex items-center justify-center">
+              {isReady && (
+                <video
+                  ref={videoRef}
+                  src={videoSrc}
+                  muted
+                  playsInline
+                  onCanPlay={() => setIsVideoLoaded(true)}
+                  onEnded={handleVideoEnd}
+                  onError={handleVideoError}
+                  className={`w-full h-full object-cover brightness-110 contrast-105 scale-105 transition-opacity duration-500 ${isVideoLoaded ? 'opacity-100' : 'opacity-0'}`}
+                />
+              )}
+              {(!isVideoLoaded || !isReady) && !loadError && (
+                <div className="absolute inset-0 flex items-center justify-center bg-black">
                    <div className="w-10 h-10 border-2 border-brand/20 border-t-brand rounded-full animate-spin-slow" />
+                </div>
+              )}
+              {loadError?.type === 'Video' && (
+                <div className="absolute top-4 left-4 z-20 flex items-center gap-2 bg-black/60 backdrop-blur-md px-3 py-1.5 rounded-full border border-red-500/50">
+                  <AlertCircle size={14} className="text-red-500" />
+                  <span className="text-[10px] font-mono text-red-200 uppercase tracking-wider">Video Missing</span>
                 </div>
               )}
             </div>
           ) : (
-            !isFocused ? (
-              <img 
-                src={previewImg} 
-                alt={character.name}
-                onError={() => setPreviewImg(SAMPLE_IMAGE)}
-                className="w-full h-full object-cover opacity-85 group-hover:opacity-100 transition-all duration-700 group-hover:scale-110"
-              />
-            ) : (
-              <div className="w-full h-full bg-black flex items-center justify-center">
-                <div className="w-10 h-10 border-2 border-brand/20 border-t-brand rounded-full animate-spin-slow opacity-20" />
-              </div>
-            )
+            <img 
+              src={previewImg} 
+              alt={character.name}
+              onError={() => handleImageError('Preview', previewImg)}
+              className="w-full h-full object-cover opacity-85 group-hover:opacity-100 transition-all duration-700 group-hover:scale-110"
+            />
           )}
 
           <div className="absolute inset-0 bg-gradient-to-b from-transparent via-transparent to-black/90 pointer-events-none" />
 
           <div className="absolute bottom-0 left-0 right-0 p-10">
             <h3 className="text-3xl font-black text-white uppercase tracking-tighter leading-none mb-2 drop-shadow-2xl">{character.name}</h3>
-            {!isVideoActive && (
-              <p className="text-xs text-brand font-bold tracking-[0.3em] uppercase opacity-90 drop-shadow-lg">{character.role}</p>
-            )}
           </div>
         </div>
 
-        <div className="absolute inset-0 w-full h-full backface-hidden rotate-y-180 bg-neutral-950 rounded-3xl overflow-hidden border border-brand/30 flex flex-col p-10 md:p-12 shadow-[0_0_80px_rgba(0,0,0,0.9)]">
-            <div className="absolute inset-0 opacity-[0.03] pointer-events-none bg-[radial-gradient(#FC6E22_1px,transparent_1px)] [background-size:24px_24px]" />
-            
-            <div className="absolute inset-0 opacity-15 grayscale filter blur-3xl">
-                <img 
-                  src={backImg} 
-                  alt="" 
-                  onError={() => setBackImg(SAMPLE_IMAGE)}
-                  className="w-full h-full object-cover scale-150" 
-                />
-            </div>
-            
-            <div className="relative z-10 flex flex-col h-full">
-                <div className="mb-8">
-                    <div className="flex justify-between items-start mb-3">
-                      <h2 className="text-5xl font-black text-white uppercase tracking-tighter leading-tight">{character.name}</h2>
-                      <span className="text-[10px] font-mono text-brand/40">INTERNAL DATA</span>
-                    </div>
-                    <p className="text-lg text-brand font-mono tracking-widest uppercase mb-6 flex items-center gap-4">
-                      <span className="w-4 h-px bg-brand" />
-                      {character.role}
-                    </p>
-                    <div className="h-0.5 w-full bg-gradient-to-r from-brand via-brand/10 to-transparent" />
-                </div>
-                
-                <div className="flex-grow overflow-y-auto no-scrollbar pr-2">
-                    <p className="text-lg text-neutral-300 font-light leading-relaxed mb-10 tracking-wide">
-                        {character.description}
-                    </p>
-                    
-                    <div className="grid grid-cols-2 gap-6 border-t border-white/5 pt-8 mt-4">
-                        <div className="space-y-2">
-                            <p className="text-[10px] text-neutral-500 uppercase tracking-widest font-bold">Registry Status</p>
-                            <p className="text-sm font-mono text-green-500">OPERATIONAL</p>
-                        </div>
-                        <div className="space-y-2 text-right">
-                            <p className="text-[10px] text-neutral-500 uppercase tracking-widest font-bold">Access Node</p>
-                            <p className="text-sm font-mono text-brand">SECURE_LEVEL_7</p>
-                        </div>
-                    </div>
-                </div>
-
-                <div className="mt-8 pt-8 border-t border-white/5">
-                    <button 
-                        onClick={handleReplay}
-                        className="w-full flex items-center justify-center gap-4 px-8 py-5 bg-brand text-white font-black text-base rounded-2xl hover:bg-white hover:text-brand transition-all duration-300 uppercase tracking-[0.2em] active:scale-95 shadow-2xl shadow-brand/30"
-                    >
-                        <RefreshCcw size={22} strokeWidth={3} />
-                        Sync & Replay
-                    </button>
-                </div>
-            </div>
-            
-            <div className="absolute top-10 right-12 text-right opacity-30 font-mono text-[10px] uppercase tracking-tighter">
-                <p className="mb-0.5 text-brand/80">UID: {character.id.padStart(6, '0')}</p>
-                <p>STATUS: VERIFIED</p>
+        {/* BACK SIDE (Fashion Image Only) */}
+        <div className="absolute inset-0 w-full h-full backface-hidden rotate-y-180 bg-neutral-950 rounded-3xl overflow-hidden border-2 border-brand shadow-[0_0_100px_rgba(252,110,34,0.4)]">
+            <img 
+              src={backImg} 
+              alt={`${character.name} fashion`} 
+              onError={() => handleImageError('Back', backImg)}
+              className="w-full h-full object-cover" 
+            />
+            {/* Minimal overlay to indicate it's clickable back */}
+            <div className="absolute inset-0 bg-brand/5 opacity-0 hover:opacity-100 transition-opacity duration-300 flex items-center justify-center">
+               <div className="w-16 h-16 rounded-full bg-white/10 backdrop-blur-md flex items-center justify-center border border-white/20">
+                  <div className="w-8 h-8 border-t-2 border-r-2 border-white rotate-[-135deg] translate-x-1" />
+               </div>
             </div>
         </div>
       </div>

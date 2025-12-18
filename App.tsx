@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { CharacterCard } from './components/CharacterCard.tsx';
 import { CHARACTERS } from './constants.ts';
-import { Sparkles, ChevronLeft, ChevronRight, MousePointer2, RefreshCw, ShieldCheck, PieChart, Briefcase, Heart, Rocket, Building2 } from 'lucide-react';
+import { Sparkles, ChevronLeft, ChevronRight, MousePointer2, RefreshCw, ShieldCheck, PieChart, Briefcase, Heart, Rocket, Building2, UserCircle2 } from 'lucide-react';
 
 const SAMPLE_IMAGE = 'https://images.unsplash.com/photo-1539571696357-5a69c17a67c6?q=80&w=1000&auto=format&fit=crop';
 
@@ -116,58 +116,64 @@ const App: React.FC = () => {
 
     return (
       <div 
-        className="flex flex-col items-center animate-[fadeInUp_0.8s_ease-out_forwards] opacity-0"
+        className="flex flex-col items-center animate-[fadeInUp_0.8s_ease-out_forwards] opacity-0 group"
         style={{ animationDelay: `${delay}s` }}
       >
         {badge && (
-          <div className="mb-4 animate-pulse">
-            <span className="text-4xl md:text-6xl font-black text-brand drop-shadow-[0_0_20px_rgba(252,110,34,0.7)] uppercase tracking-[0.2em] italic">
+          <div className="mb-6 animate-pulse">
+            <span className="text-5xl md:text-7xl font-black text-brand drop-shadow-[0_0_25px_rgba(252,110,34,0.8)] uppercase tracking-[0.3em] italic">
               {badge}
             </span>
           </div>
         )}
-        <div className="relative group mb-8">
-          <div className={`absolute inset-0 bg-brand/10 rounded-[2rem] md:rounded-[3rem] blur-[50px] scale-0 group-hover:scale-125 transition-transform duration-700 opacity-0 group-hover:opacity-40`} />
+        <div className="relative mb-10">
+          {/* Node Connection Line Glow */}
+          <div className="absolute top-[-40px] left-1/2 -translate-x-1/2 w-1 h-10 bg-gradient-to-b from-brand/40 to-transparent" />
+          
+          <div className={`absolute inset-0 bg-brand/20 rounded-[2.5rem] md:rounded-[4rem] blur-[60px] scale-0 group-hover:scale-150 transition-transform duration-1000 opacity-0 group-hover:opacity-60`} />
           
           <div className={`${
             size === 'lg' 
-              ? 'w-64 h-96 md:w-80 md:h-[30rem]' 
-              : 'w-56 h-80 md:w-72 md:h-[26rem]'
-            } relative rounded-[2rem] md:rounded-[3.5rem] border-[1px] border-white/20 overflow-hidden shadow-[0_25px_60px_rgba(0,0,0,0.6)] group-hover:border-brand/60 group-hover:shadow-[0_0_80px_rgba(252,110,34,0.3)] transition-all duration-500 group-hover:scale-[1.05] bg-neutral-900`}
+              ? 'w-72 h-[26rem] md:w-96 md:h-[35rem]' 
+              : 'w-60 h-80 md:w-72 md:h-[26rem]'
+            } relative rounded-[2.5rem] md:rounded-[4rem] border-2 border-white/10 overflow-hidden shadow-[0_35px_80px_rgba(0,0,0,0.8)] group-hover:border-brand transition-all duration-700 group-hover:scale-[1.08] bg-neutral-900 group-hover:shadow-[0_0_100px_rgba(252,110,34,0.3)]`}
           >
             <img 
               src={imgSrc} 
               alt={character.name} 
-              className="w-full h-full object-cover transition-all duration-1000 scale-105 group-hover:scale-110" 
+              className="w-full h-full object-cover transition-all duration-1000 scale-105 group-hover:scale-115" 
               onError={() => setImgSrc(SAMPLE_IMAGE)}
             />
-            <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500" />
+            <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-700" />
           </div>
         </div>
         
-        <p className={`${size === 'lg' ? 'text-3xl md:text-5xl' : 'text-2xl md:text-4xl'} font-black text-white uppercase tracking-tighter whitespace-nowrap mb-2 drop-shadow-2xl`}>
+        <p className={`${size === 'lg' ? 'text-4xl md:text-6xl' : 'text-3xl md:text-5xl'} font-black text-white uppercase tracking-tighter whitespace-nowrap mb-4 drop-shadow-[0_10px_10px_rgba(0,0,0,0.8)] group-hover:text-brand transition-colors`}>
           {character.name}
         </p>
         
         {label && (
-          <p className={`${size === 'lg' ? 'text-[13px]' : 'text-[11px]'} font-bold text-brand/80 uppercase tracking-[0.4em] whitespace-nowrap drop-shadow-md bg-white/5 px-6 py-2 rounded-full border border-white/10 backdrop-blur-md`}>
-            {label}
-          </p>
+          <div className="relative">
+            <div className="absolute inset-0 bg-brand/10 blur-xl rounded-full scale-150 opacity-0 group-hover:opacity-100 transition-opacity" />
+            <p className={`${size === 'lg' ? 'text-[18px] md:text-[22px]' : 'text-[15px] md:text-[18px]'} font-extrabold text-white uppercase tracking-[0.2em] whitespace-nowrap drop-shadow-xl bg-white/10 px-10 py-4 rounded-2xl border-2 border-white/20 backdrop-blur-2xl shadow-2xl group-hover:bg-brand group-hover:border-brand transition-all duration-500`}>
+              {label}
+            </p>
+          </div>
         )}
       </div>
     );
   };
 
   const OrgSection: React.FC<{ title: string, icon: any, members: any[], delayStart: number }> = ({ title, icon: Icon, members, delayStart }) => (
-    <div className="relative flex flex-col items-center p-12 md:p-16 rounded-[4rem] bg-white/[0.02] border border-white/5 backdrop-blur-3xl shadow-[0_40px_100px_rgba(0,0,0,0.5)] group/section hover:bg-white/[0.04] transition-all duration-500 hover:border-white/10">
+    <div className="relative flex flex-col items-center p-14 md:p-20 rounded-[5rem] bg-white/[0.03] border-2 border-white/5 backdrop-blur-3xl shadow-[0_60px_150px_rgba(0,0,0,0.6)] group/section hover:bg-white/[0.06] transition-all duration-700 hover:border-brand/40">
       <div 
-        className="absolute -top-10 left-1/2 -translate-x-1/2 p-6 px-12 border border-white/10 rounded-[2rem] bg-neutral-900 flex items-center gap-6 animate-[fadeIn_0.5s_ease-out_forwards] opacity-0 shadow-[0_0_50px_rgba(0,0,0,0.5)] z-20 group-hover/section:scale-105 transition-transform"
+        className="absolute -top-12 left-1/2 -translate-x-1/2 p-8 px-16 border-2 border-brand/50 rounded-[3rem] bg-neutral-900 flex items-center gap-8 animate-[fadeIn_0.5s_ease-out_forwards] opacity-0 shadow-[0_0_70px_rgba(252,110,34,0.3)] z-20 group-hover/section:scale-110 transition-transform"
         style={{ animationDelay: `${delayStart}s` }}
       >
-        <Icon size={24} className="text-brand" />
-        <span className="text-[16px] font-black text-white uppercase tracking-[0.4em] whitespace-nowrap">{title}</span>
+        <Icon size={32} className="text-brand animate-pulse" />
+        <span className="text-[20px] md:text-[24px] font-black text-white uppercase tracking-[0.5em] whitespace-nowrap">{title}</span>
       </div>
-      <div className="flex flex-col gap-24">
+      <div className="flex flex-col gap-32 w-full">
         {members.map((member, i) => (
           <OrgNode 
             key={member.id} 
@@ -190,47 +196,48 @@ const App: React.FC = () => {
     const strategy = CHARACTERS.slice(12, 14);  
 
     return (
-      <div className="min-h-screen bg-neutral-950 text-white relative overflow-x-hidden flex flex-col items-center justify-start py-32 px-12 animate-[fadeIn_1s_ease-out]">
-        <div className="absolute inset-0 bg-[url('https://grainy-gradients.vercel.app/noise.svg')] opacity-20 mix-blend-overlay pointer-events-none" />
+      <div className="min-h-screen bg-neutral-950 text-white relative overflow-x-hidden flex flex-col items-center justify-start py-48 px-16 animate-[fadeIn_1s_ease-out]">
+        <div className="absolute inset-0 bg-[url('https://grainy-gradients.vercel.app/noise.svg')] opacity-25 mix-blend-overlay pointer-events-none" />
         
-        <div className="fixed top-[-20%] right-[-20%] w-[60%] h-[60%] bg-brand/5 rounded-full blur-[300px] pointer-events-none" />
-        <div className="fixed bottom-[-20%] left-[-20%] w-[60%] h-[60%] bg-blue-900/5 rounded-full blur-[300px] pointer-events-none" />
+        <div className="fixed top-[-20%] right-[-20%] w-[70%] h-[70%] bg-brand/10 rounded-full blur-[400px] pointer-events-none animate-pulse" />
+        <div className="fixed bottom-[-20%] left-[-20%] w-[70%] h-[70%] bg-blue-900/10 rounded-full blur-[400px] pointer-events-none animate-pulse" style={{ animationDelay: '2s' }} />
 
-        <header className="relative z-30 text-center mb-48">
-            <h2 className="text-8xl md:text-[10rem] font-black uppercase tracking-tighter text-white mb-8 drop-shadow-[0_0_80px_rgba(252,110,34,0.3)] leading-none">바보이반</h2>
-            <div className="flex items-center justify-center gap-10">
-              <div className="w-60 h-px bg-gradient-to-r from-transparent to-brand/40" />
-              <p className="text-[16px] font-mono tracking-[1.5em] text-brand uppercase font-black">Organization Chart</p>
-              <div className="w-60 h-px bg-gradient-to-l from-transparent to-brand/40" />
+        <header className="relative z-30 text-center mb-64">
+            <h2 className="text-9xl md:text-[14rem] font-black uppercase tracking-tighter text-white mb-12 drop-shadow-[0_0_120px_rgba(252,110,34,0.4)] leading-none italic">바보이반</h2>
+            <div className="flex items-center justify-center gap-14">
+              <div className="w-80 h-1 bg-gradient-to-r from-transparent via-brand to-transparent opacity-40" />
+              <p className="text-[20px] md:text-[24px] font-mono tracking-[2em] text-brand uppercase font-black drop-shadow-lg">Global Organization Chart</p>
+              <div className="w-80 h-1 bg-gradient-to-l from-transparent via-brand to-transparent opacity-40" />
             </div>
         </header>
 
-        <div className="relative z-20 w-full max-w-[2800px] flex flex-col items-center">
-          <div className="mb-64">
-            <OrgNode character={CEO} label="중앙 관리 본부" delay={0.2} size="lg" badge="호카게" />
+        <div className="relative z-20 w-full max-w-[3200px] flex flex-col items-center">
+          <div className="mb-80 relative">
+             <div className="absolute top-full left-1/2 -translate-x-1/2 w-1 h-32 bg-gradient-to-b from-brand to-transparent" />
+             <OrgNode character={CEO} label="중앙 관리 본부" delay={0.2} size="lg" badge="호카게" />
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-3 2xl:grid-cols-6 gap-x-12 gap-y-48 w-full">
-            <OrgSection title="경영지원본부" icon={Building2} members={management} delayStart={0.6} />
-            <OrgSection title="재무관리본부" icon={PieChart} members={finance} delayStart={0.8} />
-            <OrgSection title="법무·준법본부" icon={ShieldCheck} members={legal} delayStart={1.0} />
-            <OrgSection title="마케팅본부" icon={Rocket} members={marketing} delayStart={1.2} />
-            <OrgSection title="생활문화본부" icon={Heart} members={lifestyle} delayStart={1.4} />
-            <OrgSection title="사업전략본부" icon={Briefcase} members={strategy} delayStart={1.6} />
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-3 2xl:grid-cols-6 gap-x-16 gap-y-72 w-full items-start">
+            <OrgSection title="경영지원" icon={Building2} members={management} delayStart={0.6} />
+            <OrgSection title="재무관리" icon={PieChart} members={finance} delayStart={0.8} />
+            <OrgSection title="법무준법" icon={ShieldCheck} members={legal} delayStart={1.0} />
+            <OrgSection title="글로벌마케팅" icon={Rocket} members={marketing} delayStart={1.2} />
+            <OrgSection title="생활문화" icon={Heart} members={lifestyle} delayStart={1.4} />
+            <OrgSection title="사업전략" icon={Briefcase} members={strategy} delayStart={1.6} />
           </div>
         </div>
 
-        <div className="mt-72 pt-20 border-t border-white/10 w-full flex justify-center pb-48 relative z-30">
+        <div className="mt-96 pt-32 border-t border-white/10 w-full flex justify-center pb-64 relative z-30">
           <button 
             onClick={() => { setShowEndScreen(false); setIsReady(true); }}
-            className="group flex items-center gap-8 px-20 py-8 bg-brand text-white font-black text-xl rounded-full hover:bg-white hover:text-brand transition-all duration-500 uppercase tracking-widest active:scale-95 shadow-[0_0_80px_rgba(252,110,34,0.4)]"
+            className="group flex items-center gap-10 px-24 py-10 bg-brand text-white font-black text-2xl rounded-3xl hover:bg-white hover:text-brand transition-all duration-700 uppercase tracking-[0.3em] active:scale-95 shadow-[0_0_120px_rgba(252,110,34,0.6)]"
           >
-            <RefreshCw size={28} className="group-hover:rotate-180 transition-transform duration-700" />
+            <RefreshCw size={36} className="group-hover:rotate-180 transition-transform duration-1000" />
             Return to Stage
           </button>
         </div>
 
-        <div className="fixed inset-0 pointer-events-none bg-gradient-to-b from-neutral-950/40 via-transparent to-neutral-950/98" />
+        <div className="fixed inset-0 pointer-events-none bg-gradient-to-b from-neutral-950/20 via-transparent to-neutral-950/95" />
       </div>
     );
   }

@@ -1,6 +1,6 @@
 import { Character } from './types.ts';
 
-const BASE_URL = 'https://ba-ban-bam-blob.vercel.app/fashion-king';
+const BASE_URL = 'https://vyz3k5asflxz0n5o.public.blob.vercel-storage.com/fashion-king';
 
 export const CHARACTERS: Character[] = [
   {
@@ -18,7 +18,7 @@ export const CHARACTERS: Character[] = [
     role: '경영지원본부 / 경호팀',
     description: '철저한 보안과 경호로 조직의 안전을 책임집니다.',
     orgImageUrl: `${BASE_URL}/10/upper_image.jpg`,
-    backImageUrl: `${BASE_URL}/10/fashion_image.jpg`,
+    backImageUrl: `${BASE_URL}/10/fashion_image.png`, // Error log reported .jpg failed, trying .png
     videoUrl: `${BASE_URL}/10/video.mp4`,
   },
   {
@@ -26,8 +26,8 @@ export const CHARACTERS: Character[] = [
     name: '박준형',
     role: '경영지원본부 / 시설관리팀',
     description: '최적의 업무 환경을 위해 모든 시설을 완벽하게 관리합니다.',
-    orgImageUrl: `${BASE_URL}/7/upper_image.jpg`,
-    backImageUrl: `${BASE_URL}/7/fashion_image.jpg`,
+    orgImageUrl: `${BASE_URL}/7/upper_image.png`, // Error log reported .jpg failed
+    backImageUrl: `${BASE_URL}/7/fashion_image.png`, // Error log reported .jpg failed
     videoUrl: `${BASE_URL}/7/video.mp4`,
   },
   {
@@ -44,8 +44,8 @@ export const CHARACTERS: Character[] = [
     name: '전시완',
     role: '경영지원본부 / 총무팀',
     description: '조직의 원활한 운영을 돕는 살림꾼 역할을 수행합니다.',
-    orgImageUrl: `${BASE_URL}/12/upper_image.jpg`,
-    backImageUrl: `${BASE_URL}/12/fashion_image.jpg`,
+    orgImageUrl: `${BASE_URL}/12/upper_image.png`, // Error log reported .jpg failed
+    backImageUrl: `${BASE_URL}/12/fashion_image.png`, // Error log reported .jpg failed
     videoUrl: `${BASE_URL}/12/video.mp4`,
   },
   {
@@ -53,8 +53,8 @@ export const CHARACTERS: Character[] = [
     name: '김태훈',
     role: '재무관리본부',
     description: '정교한 자산 관리와 재무 전략으로 조직의 내실을 다집니다.',
-    orgImageUrl: `${BASE_URL}/5/upper_image.jpg`,
-    backImageUrl: `${BASE_URL}/5/fashion_image.jpg`,
+    orgImageUrl: `${BASE_URL}/5/upper_image.png`, // Error log reported .jpg failed
+    backImageUrl: `${BASE_URL}/5/fashion_image.png`, // Error log reported .jpg failed
     videoUrl: `${BASE_URL}/5/video.mp4`,
   },
   {
@@ -62,8 +62,8 @@ export const CHARACTERS: Character[] = [
     name: '김성민',
     role: '법무·준법본부',
     description: '법률적 리스크를 검토하고 정의로운 운영을 지원합니다.',
-    orgImageUrl: `${BASE_URL}/2/upper_image.jpg`,
-    backImageUrl: `${BASE_URL}/2/fashion_image.jpg`,
+    orgImageUrl: `${BASE_URL}/2/upper_image.png`, // Error log reported .jpg failed
+    backImageUrl: `${BASE_URL}/2/fashion_image.png`, // Error log reported .jpg failed
     videoUrl: `${BASE_URL}/2/video.mp4`,
   },
   {
@@ -71,7 +71,7 @@ export const CHARACTERS: Character[] = [
     name: '박영민',
     role: '법무·준법본부',
     description: '투명한 경영을 위한 준법 감시 업무를 수행합니다.',
-    orgImageUrl: `${BASE_URL}/6/upper_image.jpg`,
+    orgImageUrl: `${BASE_URL}/6/upper_image.png`, // Error log reported .jpg failed
     backImageUrl: `${BASE_URL}/6/fashion_image.jpg`,
     videoUrl: `${BASE_URL}/6/video.mp4`,
   },
