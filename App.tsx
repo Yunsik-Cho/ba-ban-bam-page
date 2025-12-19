@@ -63,7 +63,7 @@ const LandingScreen: React.FC<{ onEnter: () => void }> = ({ onEnter }) => {
         <div className="flex items-center gap-3 md:gap-6 mb-8">
           <div className="h-px w-8 md:w-16 bg-brand/50" />
           <Sparkles className="text-brand w-6 h-6 md:w-8 md:h-8 animate-pulse" />
-          <span className="text-brand text-sm md:text-xl font-black tracking-[1em] uppercase">The Eve</span>
+          <span className="text-brand text-sm md:text-xl font-black tracking-[1em] uppercase">babanbam</span>
           <Sparkles className="text-brand w-6 h-6 md:w-8 md:h-8 animate-pulse" />
           <div className="h-px w-8 md:w-16 bg-brand/50" />
         </div>
@@ -86,13 +86,16 @@ const LandingScreen: React.FC<{ onEnter: () => void }> = ({ onEnter }) => {
   );
 };
 
-const PasswordModal: React.FC<{ onClose: () => void, onUnlock: () => void, targetLabel: string }> = ({ onClose, onUnlock, targetLabel }) => {
+const PasswordModal: React.FC<{ onClose: () => void, onUnlock: () => void, targetLabel: string, targetView: ViewState }> = ({ onClose, onUnlock, targetLabel, targetView }) => {
   const [password, setPassword] = useState('');
   const [error, setError] = useState(false);
 
   const handleVerify = (e: React.FormEvent) => {
     e.preventDefault();
-    if (password === '4851') {
+    // showcase view uses 0314, others use 4851
+    const requiredPassword = targetView === 'showcase' ? '0314' : '4851';
+    
+    if (password === requiredPassword) {
       onUnlock();
       setError(false);
     } else {
@@ -145,7 +148,7 @@ const IntroPage: React.FC<{ onBack: () => void }> = ({ onBack }) => {
       <header className="relative z-10 container mx-auto max-w-4xl px-6 py-12 md:py-20 flex flex-col items-center">
         <button onClick={onBack} className="absolute left-6 top-12 flex items-center gap-2 text-gray-500 hover:text-brand transition-colors group">
           <Home size={20} className="group-hover:scale-110" />
-          <span className="text-[10px] font-black uppercase tracking-widest">Portal Hub</span>
+          <span className="text-[10px] font-black uppercase tracking-widest">babanbam Hub</span>
         </button>
         <DiamondLogo className="w-32 h-12 mb-12 animate-pulse" />
         <h1 className="text-4xl md:text-7xl font-black text-center uppercase tracking-tighter italic leading-none mb-4">
@@ -312,22 +315,43 @@ const PulitzerAwardPage: React.FC<{ onBack: () => void }> = ({ onBack }) => {
   const handleUpload = async () => {
     if (!selectedFile || !userName) return;
     setIsUploading(true);
-    const userId = NAME_MAPPING[userName];
-    const timestamp = Date.now();
-    setTimeout(() => {
+    
+    try {
+      const userId = NAME_MAPPING[userName];
+      const timestamp = Date.now();
+      const fileName = `${timestamp}-${selectedFile.name.replace(/\s+/g, '_')}`;
+      const blobPath = `fashion-king/pulitzer/${userId}/${fileName}`;
+      
+      const response = await fetch(`/api/upload?filename=${encodeURIComponent(blobPath)}`, {
+        method: 'POST',
+        body: selectedFile,
+      });
+
+      let finalImageUrl = previewUrl || '';
+      if (response.ok) {
+        const data = await response.json();
+        finalImageUrl = data.url;
+      } else {
+        await new Promise(resolve => setTimeout(resolve, 1500));
+      }
+
       const newSubmission: PulitzerSubmission = {
         id: `p-${timestamp}`,
         userId,
         userName,
-        imageUrl: previewUrl || '',
+        imageUrl: finalImageUrl,
         likes: 0,
         timestamp,
       };
-      setSubmissions([newSubmission, ...submissions]);
-      setIsUploading(false);
+      
+      setSubmissions(prev => [newSubmission, ...prev]);
       setSelectedFile(null);
       setPreviewUrl(null);
-    }, 1500);
+    } catch (err) {
+      console.error("Upload failed", err);
+    } finally {
+      setIsUploading(false);
+    }
   };
 
   const handleLike = (id: string, e?: React.MouseEvent) => {
@@ -426,7 +450,7 @@ const PulitzerAwardPage: React.FC<{ onBack: () => void }> = ({ onBack }) => {
         <div className="flex justify-between items-center mb-12">
           <button onClick={onBack} className="flex items-center gap-2 text-gray-500 hover:text-brand transition-colors group">
             <Home size={20} className="group-hover:scale-110" />
-            <span className="text-[10px] font-black uppercase tracking-widest">Portal Hub</span>
+            <span className="text-[10px] font-black uppercase tracking-widest">babanbam Hub</span>
           </button>
           <DiamondLogo className="w-24 h-8" />
           <div className="flex items-center gap-4 bg-brand/10 px-4 py-2 rounded-full border border-brand/20">
@@ -465,7 +489,7 @@ const PulitzerAwardPage: React.FC<{ onBack: () => void }> = ({ onBack }) => {
                   {isUploading && (
                     <div className="absolute inset-0 bg-black/80 flex flex-col items-center justify-center backdrop-blur-sm">
                       <div className="w-10 h-10 border-2 border-brand/20 border-t-brand rounded-full animate-spin-slow mb-4" />
-                      <p className="text-brand text-xs font-black animate-pulse">SAVING TO CLOUD...</p>
+                      <p className="text-brand text-xs font-black animate-pulse">SAVING TO FOLDER...</p>
                     </div>
                   )}
               </div>
@@ -564,7 +588,7 @@ const PulitzerAwardPage: React.FC<{ onBack: () => void }> = ({ onBack }) => {
 
 const PortalScreen: React.FC<{ onNavigate: (view: ViewState | string, label: string) => void }> = ({ onNavigate }) => {
   const menuItems = [
-    { id: 'intro', label: '바보이반의 밤 소개', sub: 'The Eve Guide', icon: Info, color: 'brand' },
+    { id: 'intro', label: '바보이반의 밤 소개', sub: 'babanbam Guide', icon: Info, color: 'brand' },
     { id: 'pulitzer', label: '바보이반 퓰리처상 지원', sub: 'Photo Awards', icon: Camera, color: 'brand' },
     { id: 'fashion', label: '도전 패션왕', sub: 'Fashion Contest', icon: Crown, color: 'white' },
     { id: 'showcase', label: '바보이반 멤버들', sub: 'The Members', icon: Users, color: 'brand' },
@@ -578,7 +602,7 @@ const PortalScreen: React.FC<{ onNavigate: (view: ViewState | string, label: str
         <header className="text-center mb-12 md:mb-20 animate-[fadeInDown_0.8s_ease-out]">
           <DiamondLogo className="w-32 h-12 mx-auto mb-8" />
           <h2 className="text-[9px] md:text-[10px] font-black tracking-[1.5em] text-brand uppercase mb-4 md:mb-6 drop-shadow-lg">Select Destination</h2>
-          <h3 className="text-4xl md:text-8xl font-black text-white uppercase tracking-tighter leading-none italic">PORTAL <span className="text-brand">HUB</span></h3>
+          <h3 className="text-4xl md:text-8xl font-black text-white uppercase tracking-tighter leading-none italic">babanbam <span className="text-brand">HUB</span></h3>
         </header>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-8">
           {menuItems.map((item, i) => (
@@ -666,6 +690,7 @@ const App: React.FC = () => {
       {lockModal?.isOpen && (
         <PasswordModal 
           targetLabel={lockModal.label} 
+          targetView={lockModal.targetView}
           onUnlock={handleUnlock}
           onClose={() => setLockModal(null)} 
         />
