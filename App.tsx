@@ -1,400 +1,702 @@
-import React, { useState, useEffect, useCallback, useMemo } from 'react';
+
+import React, { useState, useEffect, useCallback, useRef, useMemo } from 'react';
 import { CharacterCard } from './components/CharacterCard.tsx';
-import { CHARACTERS } from './constants.ts';
-import { Sparkles, ChevronLeft, ChevronRight, MousePointer2, RefreshCw, ShieldCheck, PieChart, Briefcase, Heart, Rocket, Building2 } from 'lucide-react';
+import { CHARACTERS, SAMPLE_IMAGE, EXTENSIONS } from './constants.ts';
+import { PulitzerSubmission } from './types.ts';
+import { 
+  Sparkles, ChevronLeft, ChevronRight, MousePointer2, RefreshCw, 
+  ShieldCheck, PieChart, Briefcase, Heart, Rocket, Building2,
+  Users, LayoutDashboard, Crown, Camera, ArrowRight, Home, Info, X,
+  Heart as HeartIcon, Plus, Maximize2, CheckCircle2, Upload, Trophy, Medal,
+  Gift, Scissors, Shirt, AlertTriangle, MessageSquare, MapPin, Calendar, Clock
+} from 'lucide-react';
 
-const SAMPLE_IMAGE = 'https://images.unsplash.com/photo-1539571696357-5a69c17a67c6?q=80&w=1000&auto=format&fit=crop';
-const EXTENSIONS = ['.jpg', '.png', '.jpeg', '.JPG', '.PNG', '.JPEG'];
+type ViewState = 'landing' | 'portal' | 'showcase' | 'org_chart' | 'pulitzer' | 'intro';
 
-const DiamondArchiveButton: React.FC<{ onClick: () => void }> = ({ onClick }) => (
-  <button 
-    onClick={onClick}
-    className="group relative flex items-center justify-center transition-all duration-500 hover:scale-110 active:scale-95"
-  >
-    <div className="absolute inset-0 bg-brand/20 blur-xl rounded-full opacity-0 group-hover:opacity-100 transition-opacity" />
-    <svg width="120" height="40" viewBox="0 0 240 80" className="text-brand filter drop-shadow-[0_0_8px_rgba(252,110,34,0.5)]">
-      <g fill="none" stroke="currentColor" strokeWidth="4" strokeLinejoin="round">
-        <path d="M20 40 L50 10 L80 40 L50 70 Z" />
-        <line x1="20" y1="40" x2="80" y2="40" />
-        <path d="M70 40 L100 10 L130 40 L100 70 Z" />
-        <line x1="70" y1="40" x2="130" y2="40" />
-        <path d="M120 40 L150 10 L180 40 L150 70 Z" className="text-white" />
-        <path d="M170 40 L200 10 L230 40 L200 70 Z" />
-        <line x1="170" y1="40" x2="230" y2="40" />
-      </g>
-    </svg>
-    <div className="absolute -top-8 right-0 text-[9px] font-black tracking-[0.4em] text-brand uppercase opacity-0 group-hover:opacity-100 transition-all transform translate-y-2 group-hover:translate-y-0 whitespace-nowrap">
-      Archive Access
-    </div>
-  </button>
+const NAME_MAPPING: Record<string, number> = {
+  '안치훈': 1, '김성민': 2, '김성휘': 3, '김태호': 4, '김태훈': 5,
+  '박영민': 6, '박준형': 7, '변정욱': 8, '송현섭': 9, '신준휘': 10,
+  '이민재': 11, '전시완': 12, '조윤식': 13, '김상우': 14
+};
+
+// Define SORTED_NAMES at top level so all components can access it
+const SORTED_NAMES = Object.keys(NAME_MAPPING).sort((a, b) => a.localeCompare(b, 'ko'));
+
+const INITIAL_SUBMISSIONS: PulitzerSubmission[] = [
+  { id: 'p1', userId: 13, userName: '조윤식', imageUrl: 'https://images.unsplash.com/photo-1492691527719-9d1e07e534b4?q=80&w=800', likes: 124, timestamp: Date.now() - 86400000 },
+  { id: 'p2', userId: 1, userName: '안치훈', imageUrl: 'https://images.unsplash.com/photo-1542038784456-1ea8e935640e?q=80&w=800', likes: 89, timestamp: Date.now() - 172800000 },
+  { id: 'p3', userId: 10, userName: '신준휘', imageUrl: 'https://images.unsplash.com/photo-1554080353-a576cf803bda?q=80&w=800', likes: 210, timestamp: Date.now() - 43200000 },
+  { id: 'p4', userId: 3, userName: '김성휘', imageUrl: 'https://images.unsplash.com/photo-1516035069371-29a1b244cc32?q=80&w=800', likes: 56, timestamp: Date.now() - 259200000 },
+  { id: 'p5', userId: 14, userName: '김상우', imageUrl: 'https://images.unsplash.com/photo-1520390138845-fd2d229dd553?q=80&w=800', likes: 342, timestamp: Date.now() - 500000 },
+  { id: 'p6', userId: 5, userName: '김태훈', imageUrl: 'https://images.unsplash.com/photo-1470071459604-3b5ec3a7fe05?q=80&w=800', likes: 77, timestamp: Date.now() - 1200000 },
+  { id: 'p7', userId: 11, userName: '이민재', imageUrl: 'https://images.unsplash.com/photo-1493246507139-91e8bef99c02?q=80&w=800', likes: 450, timestamp: Date.now() - 300000 },
+];
+
+export const DiamondLogo = ({ className = "w-20 h-8", color = "text-brand" }) => (
+  <svg viewBox="0 0 240 80" className={`${color} filter drop-shadow-[0_0_8px_rgba(252,110,34,0.5)] ${className}`}>
+    <g fill="none" stroke="currentColor" strokeWidth="4" strokeLinejoin="round">
+      <path d="M20 40 L50 10 L80 40 L50 70 Z" /><line x1="20" y1="40" x2="80" y2="40" />
+      <path d="M70 40 L100 10 L130 40 L100 70 Z" /><line x1="70" y1="40" x2="130" y2="40" />
+      <path d="M120 40 L150 10 L180 40 L150 70 Z" className="text-white" />
+      <path d="M170 40 L200 10 L230 40 L200 70 Z" /><line x1="170" y1="40" x2="230" y2="40" />
+    </g>
+  </svg>
 );
 
-const OrgNode: React.FC<{ character: any, label?: string, delay?: number, size?: 'sm' | 'lg', badge?: string }> = ({ character, label, delay = 0, size = 'sm', badge }) => {
-  // Add a unique timestamp or ID to the initial URL to bust cache
-  const initialUrl = `${character.orgImageUrl}${character.orgImageUrl.includes('?') ? '&' : '?'}v=${character.id}`;
-  const [imgSrc, setImgSrc] = useState(initialUrl);
-  const [retryIdx, setRetryIdx] = useState(0);
-
-  const getBasePath = (url: string) => {
-    const urlWithoutQuery = url.split('?')[0];
-    return urlWithoutQuery.replace(/\.[^/.]+$/, "");
-  };
+const LandingScreen: React.FC<{ onEnter: () => void }> = ({ onEnter }) => {
+  const [timeLeft, setTimeLeft] = useState({ days: 0, hours: 0, minutes: 0, seconds: 0 });
 
   useEffect(() => {
-    // Completely reset state when character changes
-    const newUrl = `${character.orgImageUrl}${character.orgImageUrl.includes('?') ? '&' : '?'}id=${character.id}`;
-    setImgSrc(newUrl);
-    setRetryIdx(0);
-  }, [character.id, character.orgImageUrl]);
-
-  const handleImgError = () => {
-    const currentUrlWithoutQuery = character.orgImageUrl.split('?')[0];
-    const currentExt = '.' + currentUrlWithoutQuery.split('.').pop()?.toLowerCase();
-    const availableExts = EXTENSIONS.filter(ext => ext.toLowerCase() !== currentExt);
-    
-    if (retryIdx < availableExts.length) {
-      // Build next URL with the current ID to maintain context
-      const nextSrc = `${getBasePath(character.orgImageUrl)}${availableExts[retryIdx]}?id=${character.id}&retry=${retryIdx}`;
-      console.log(`[OrgNode] Error loading ${character.id}. Retrying with: ${nextSrc}`);
-      setImgSrc(nextSrc);
-      setRetryIdx(prev => prev + 1);
-    } else if (retryIdx === availableExts.length) {
-      setImgSrc(SAMPLE_IMAGE);
-      setRetryIdx(prev => prev + 1);
-    }
-  };
+    const targetDate = new Date('2025-12-21T17:00:00+09:00').getTime();
+    const timer = setInterval(() => {
+      const now = new Date().getTime();
+      const difference = targetDate - now;
+      if (difference > 0) {
+        setTimeLeft({
+          days: Math.floor(difference / (1000 * 60 * 60 * 24)),
+          hours: Math.floor((difference / (1000 * 60 * 60)) % 24),
+          minutes: Math.floor((difference / 1000 / 60) % 60),
+          seconds: Math.floor((difference / 1000) % 60),
+        });
+      }
+    }, 1000);
+    return () => clearInterval(timer);
+  }, []);
 
   return (
-    <div 
-      className="flex flex-col items-center animate-[fadeInUp_0.8s_ease-out_forwards] opacity-0 group"
-      style={{ animationDelay: `${delay}s` }}
-    >
-      {badge && (
-        <div className="mb-6 animate-pulse">
-          <span className="text-5xl md:text-7xl font-black text-brand drop-shadow-[0_0_25px_rgba(252,110,34,0.8)] uppercase tracking-[0.3em] italic">
-            {badge}
-          </span>
+    <div onClick={onEnter} className="fixed inset-0 z-[2000] flex flex-col items-center justify-center bg-black cursor-pointer overflow-hidden animate-[fadeIn_1.5s_ease-out]">
+      <div className="absolute inset-0 bg-[radial-gradient(circle_at_center,rgba(252,110,34,0.15)_0%,transparent_70%)] animate-pulse" />
+      <div className="absolute inset-0 bg-[url('https://grainy-gradients.vercel.app/noise.svg')] opacity-30 mix-blend-overlay" />
+      <div className="relative z-10 flex flex-col items-center text-center px-6">
+        <DiamondLogo className="w-40 h-16 mb-12 animate-pulse" />
+        <div className="flex items-center gap-3 md:gap-6 mb-8">
+          <div className="h-px w-8 md:w-16 bg-brand/50" />
+          <Sparkles className="text-brand w-6 h-6 md:w-8 md:h-8 animate-pulse" />
+          <span className="text-brand text-sm md:text-xl font-black tracking-[1em] uppercase">The Eve</span>
+          <Sparkles className="text-brand w-6 h-6 md:w-8 md:h-8 animate-pulse" />
+          <div className="h-px w-8 md:w-16 bg-brand/50" />
         </div>
-      )}
-      <div className="relative mb-10">
-        <div className="absolute top-[-40px] left-1/2 -translate-x-1/2 w-1 h-10 bg-gradient-to-b from-brand/40 to-transparent" />
-        <div className={`absolute inset-0 bg-brand/20 rounded-[2.5rem] md:rounded-[4rem] blur-[60px] scale-0 group-hover:scale-150 transition-transform duration-1000 opacity-0 group-hover:opacity-60`} />
-        <div className={`${
-          size === 'lg' 
-            ? 'w-72 h-[26rem] md:w-96 md:h-[35rem]' 
-            : 'w-60 h-80 md:w-72 md:h-[26rem]'
-          } relative rounded-[2.5rem] md:rounded-[4rem] border-2 border-white/10 overflow-hidden shadow-[0_35px_80px_rgba(0,0,0,0.8)] group-hover:border-brand transition-all duration-700 group-hover:scale-[1.08] bg-neutral-900 group-hover:shadow-[0_0_100px_rgba(252,110,34,0.3)]`}
-        >
-          <img 
-            src={imgSrc} 
-            alt={character.name} 
-            className="w-full h-full object-cover transition-all duration-1000 scale-105 group-hover:scale-115" 
-            onError={handleImgError}
-            crossOrigin="anonymous"
-          />
-          <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-700" />
+        <h1 className="text-6xl md:text-[12rem] font-black tracking-tighter text-white mb-12 uppercase italic leading-none">바보이반의 밤</h1>
+        <div className="flex items-center gap-4 md:gap-8 bg-white/5 backdrop-blur-3xl px-8 py-6 md:px-16 md:py-8 rounded-3xl border border-white/10 shadow-2xl">
+          <div className="flex flex-col"><span className="text-brand text-4xl md:text-6xl font-black">{timeLeft.days}</span><span className="text-white/40 text-[10px] font-bold uppercase tracking-widest mt-1">Days</span></div>
+          <div className="h-12 w-px bg-white/10" />
+          <div className="flex flex-col"><span className="text-white text-4xl md:text-6xl font-black">{String(timeLeft.hours).padStart(2, '0')}</span><span className="text-white/40 text-[10px] font-bold uppercase tracking-widest mt-1">Hours</span></div>
+          <div className="h-12 w-px bg-white/10" />
+          <div className="flex flex-col"><span className="text-white text-4xl md:text-6xl font-black">{String(timeLeft.minutes).padStart(2, '0')}</span><span className="text-white/40 text-[10px] font-bold uppercase tracking-widest mt-1">Mins</span></div>
+          <div className="h-12 w-px bg-white/10" />
+          <div className="flex flex-col"><span className="text-white text-4xl md:text-6xl font-black">{String(timeLeft.seconds).padStart(2, '0')}</span><span className="text-white/40 text-[10px] font-bold uppercase tracking-widest mt-1">Secs</span></div>
+        </div>
+        <div className="mt-12 flex items-center gap-3 px-8 py-3 rounded-full border border-white/10 bg-white/5 text-white/50 animate-bounce">
+          <MousePointer2 size={18} />
+          <span className="text-sm font-bold tracking-[0.4em] uppercase">Click to Enter</span>
         </div>
       </div>
-      
-      <p className={`${size === 'lg' ? 'text-4xl md:text-6xl' : 'text-3xl md:text-5xl'} font-black text-white uppercase tracking-tighter whitespace-nowrap mb-4 drop-shadow-[0_10px_10px_rgba(0,0,0,0.8)] group-hover:text-brand transition-colors`}>
-        {character.name}
-      </p>
-      
-      {label && (
-        <div className="relative">
-          <div className="absolute inset-0 bg-brand/10 blur-xl rounded-full scale-150 opacity-0 group-hover:opacity-100 transition-opacity" />
-          <p className={`${size === 'lg' ? 'text-[18px] md:text-[22px]' : 'text-[15px] md:text-[18px]'} font-extrabold text-white uppercase tracking-[0.2em] whitespace-nowrap drop-shadow-xl bg-white/10 px-10 py-4 rounded-2xl border-2 border-white/20 backdrop-blur-2xl shadow-2xl group-hover:bg-brand group-hover:border-brand transition-all duration-500`}>
-            {label}
-          </p>
-        </div>
-      )}
     </div>
   );
 };
 
-const OrgSection: React.FC<{ title: string, icon: any, members: any[], delayStart: number }> = ({ title, icon: Icon, members, delayStart }) => (
-  <div className="relative flex flex-col items-center p-14 md:p-20 rounded-[5rem] bg-white/[0.03] border-2 border-white/5 backdrop-blur-3xl shadow-[0_60px_150px_rgba(0,0,0,0.6)] group/section hover:bg-white/[0.06] transition-all duration-700 hover:border-brand/40">
-    <div 
-      className="absolute -top-12 left-1/2 -translate-x-1/2 p-8 px-16 border-2 border-brand/50 rounded-[3rem] bg-neutral-900 flex items-center gap-8 animate-[fadeIn_0.5s_ease-out_forwards] opacity-0 shadow-[0_0_70px_rgba(252,110,34,0.3)] z-20 group-hover/section:scale-110 transition-transform"
-      style={{ animationDelay: `${delayStart}s` }}
-    >
-      <Icon size={32} className="text-brand animate-pulse" />
-      <span className="text-[20px] md:text-[24px] font-black text-white uppercase tracking-[0.5em] whitespace-nowrap">{title}</span>
+const IntroPage: React.FC<{ onBack: () => void }> = ({ onBack }) => {
+  return (
+    <div className="min-h-screen bg-[#050505] text-white font-sans selection:bg-brand/30 selection:text-brand animate-[fadeIn_0.5s_ease-out] overflow-x-hidden">
+      <div className="fixed inset-0 pointer-events-none opacity-20 bg-[url('https://grainy-gradients.vercel.app/noise.svg')] mix-blend-overlay" />
+      <div className="fixed top-[-10%] right-[-10%] w-[50%] h-[50%] bg-brand/5 rounded-full blur-[150px] pointer-events-none" />
+      
+      <header className="relative z-10 container mx-auto max-w-4xl px-6 py-12 md:py-20 flex flex-col items-center">
+        <button onClick={onBack} className="absolute left-6 top-12 flex items-center gap-2 text-gray-500 hover:text-brand transition-colors group">
+          <Home size={20} className="group-hover:scale-110" />
+          <span className="text-[10px] font-black uppercase tracking-widest">Portal Hub</span>
+        </button>
+        <DiamondLogo className="w-32 h-12 mb-12 animate-pulse" />
+        <h1 className="text-4xl md:text-7xl font-black text-center uppercase tracking-tighter italic leading-none mb-4">
+          바보이반의 밤 <span className="text-brand">안내</span>
+        </h1>
+        <div className="h-1 w-20 bg-brand mb-8" />
+        <p className="text-gray-400 text-center max-w-2xl leading-relaxed text-sm md:text-base font-medium">
+          안녕하세요, 바보이반 회원 여러분. 기다리시던 바보이반의 밤 행사가 드디어 다가왔습니다. 원활하고 즐거운 행사 진행을 위해 아래 준비 사항을 반드시 확인해 주세요.
+        </p>
+      </header>
+
+      <main className="relative z-10 container mx-auto max-w-4xl px-6 pb-32 flex flex-col gap-12">
+        {/* Must-haves Section */}
+        <section className="bg-white/5 border border-white/10 rounded-[2.5rem] p-8 md:p-12 shadow-2xl">
+          <div className="flex items-center gap-4 mb-10">
+            <div className="p-3 bg-brand/20 rounded-2xl"><Shirt className="text-brand" size={28} /></div>
+            <h2 className="text-2xl md:text-3xl font-black uppercase italic tracking-tight">🎩 필수 준비 사항</h2>
+          </div>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+            <div className="flex flex-col gap-4 p-6 bg-white/[0.03] rounded-3xl border border-white/5">
+              <div className="text-brand font-black text-xs tracking-widest uppercase">01. 드레스 코드</div>
+              <div className="text-xl font-black italic">하객룩</div>
+              <p className="text-gray-500 text-xs leading-relaxed">실제 결혼식에 참석하실 때 입는 복장 그대로 착용해 주세요.</p>
+            </div>
+            <div className="flex flex-col gap-4 p-6 bg-white/[0.03] rounded-3xl border border-white/5">
+              <div className="text-brand font-black text-xs tracking-widest uppercase">02. 마음의 선물</div>
+              <div className="text-xl font-black italic">멤버를 위한 선물</div>
+              <p className="text-gray-500 text-xs leading-relaxed">서로에게 마음을 전할 수 있는 정성 어린 선물을 준비해 주세요.</p>
+            </div>
+            <div className="flex flex-col gap-4 p-6 bg-white/[0.03] rounded-3xl border border-white/5">
+              <div className="text-brand font-black text-xs tracking-widest uppercase">03. 필수 도구</div>
+              <div className="text-xl font-black italic">개인용 가위</div>
+              <p className="text-gray-500 text-xs leading-relaxed">리본 커팅식에 사용할 예정이니 반드시 지참해 주세요.</p>
+            </div>
+          </div>
+          <div className="mt-10 p-6 bg-red-500/10 border border-red-500/20 rounded-3xl flex gap-4">
+            <AlertTriangle className="text-red-500 shrink-0" size={24} />
+            <div>
+              <p className="text-red-500 font-black text-sm uppercase tracking-widest mb-1">Warning</p>
+              <p className="text-gray-400 text-xs leading-relaxed italic">
+                위 준비물 중 하나라도 빠질 경우, <span className="text-white font-bold">청소 당번 추첨 리스트</span>에 이름이 추가됩니다. (누적될수록 확률 상승!)
+              </p>
+            </div>
+          </div>
+        </section>
+
+        {/* Optional Section */}
+        <section className="grid grid-cols-1 md:grid-cols-2 gap-6">
+          <div className="bg-white/5 border border-white/10 rounded-[2.5rem] p-8 flex flex-col gap-6">
+            <div className="flex items-center gap-3">
+              <MessageSquare className="text-brand" />
+              <h3 className="text-xl font-black uppercase italic">📝 사건 제보</h3>
+            </div>
+            <p className="text-gray-500 text-xs leading-relaxed">
+              바보이반 역사 속 해명이 필요한 사건을 제보해 주세요. 당사자가 직접 해명하는 특별 시간이 준비되어 있습니다.
+            </p>
+            <div className="p-4 bg-black/40 rounded-2xl border border-white/5 text-[11px] font-mono text-gray-500 space-y-2">
+              <p>• 김○호: "아버지!! 제가~!! 지금!! 여자랑~"</p>
+              <p>• 이민○: "청하의 보징어가 먹고 싶다" (2018.3.7)</p>
+            </div>
+          </div>
+          <div className="bg-white/5 border border-white/10 rounded-[2.5rem] p-8 flex flex-col gap-6">
+            <div className="flex items-center gap-3">
+              <Camera className="text-brand" />
+              <h3 className="text-xl font-black uppercase italic">📸 퓰리처상 응모</h3>
+            </div>
+            <p className="text-gray-500 text-xs leading-relaxed">
+              가장 뛰어난 사진에는 소정의 경품과 상장이 수여됩니다. 회원 여러분의 활발한 참여를 기다립니다!
+            </p>
+            <div className="mt-auto flex items-center gap-2 text-brand font-black text-[10px] tracking-widest uppercase animate-pulse">
+              <span>Participate in Pulitzer awards menu</span>
+            </div>
+          </div>
+        </section>
+
+        {/* Info & Participants */}
+        <section className="bg-white/5 border border-white/10 rounded-[2.5rem] p-8 md:p-12">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-12">
+            <div>
+              <h3 className="text-2xl font-black uppercase italic mb-8 flex items-center gap-3">
+                <Calendar className="text-brand" /> 행사 개요
+              </h3>
+              <div className="space-y-6">
+                <div className="flex items-center gap-4">
+                  <div className="p-2 bg-white/5 rounded-xl"><Clock className="text-gray-400" size={20} /></div>
+                  <div>
+                    <div className="text-[10px] text-gray-500 font-bold uppercase tracking-widest">Date & Time</div>
+                    <div className="font-bold">12월 21일 (일) 17:00 ~ 23:00</div>
+                  </div>
+                </div>
+                <div className="flex items-center gap-4">
+                  <div className="p-2 bg-white/5 rounded-xl"><MapPin className="text-gray-400" size={20} /></div>
+                  <div>
+                    <div className="text-[10px] text-gray-500 font-bold uppercase tracking-widest">Location</div>
+                    <a href="https://naver.me/FCA0m7Fw" target="_blank" className="font-bold text-brand hover:underline">목동 파티룸 (지도보기)</a>
+                  </div>
+                </div>
+                <div className="flex items-center gap-4">
+                  <div className="p-2 bg-white/5 rounded-xl"><Gift className="text-brand" size={20} /></div>
+                  <div>
+                    <div className="text-[10px] text-brand font-bold uppercase tracking-widest">Special Prizes</div>
+                    <div className="font-bold italic">1등: 5만원 주류 / 2등: 마우스</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div>
+              <h3 className="text-2xl font-black uppercase italic mb-8 flex items-center gap-3">
+                <Users className="text-brand" /> 참석자 명단
+              </h3>
+              <div className="flex flex-wrap gap-2">
+                {SORTED_NAMES.map(name => (
+                  <span key={name} className="px-3 py-1.5 bg-white/5 border border-white/10 rounded-full text-[11px] font-black uppercase tracking-tight hover:bg-brand hover:text-white transition-colors cursor-default">
+                    {name}
+                  </span>
+                ))}
+                <span className="px-3 py-1.5 bg-brand/10 border border-brand/20 rounded-full text-[11px] font-black text-brand uppercase">총 14명</span>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <footer className="text-center">
+          <p className="text-gray-600 text-[10px] font-bold uppercase tracking-[0.4em]">Diamond Foundation Present</p>
+        </footer>
+      </main>
     </div>
-    <div className="flex flex-col gap-32 w-full">
-      {members.map((member, i) => (
-        <OrgNode 
-          key={`org-node-section-${member.id}`} 
-          character={member} 
-          label={member.role} 
-          delay={delayStart + 0.3 + (i * 0.3)} 
-        />
-      ))}
-    </div>
-  </div>
-);
+  );
+};
 
-const App: React.FC = () => {
-  const [activeIndex, setActiveIndex] = useState(0);
-  const [finishedCount, setFinishedCount] = useState(0);
-  const [shouldTrioFlip, setShouldTrioFlip] = useState(false);
-  const [showIntro, setShowIntro] = useState(true);
-  const [introVisible, setIntroVisible] = useState(true);
-  const [isReady, setIsReady] = useState(false);
-  const [showEndScreen, setShowEndScreen] = useState(false);
+const PulitzerAwardPage: React.FC<{ onBack: () => void }> = ({ onBack }) => {
+  const [userName, setUserName] = useState<string>('');
+  const [submissions, setSubmissions] = useState<PulitzerSubmission[]>(INITIAL_SUBMISSIONS);
+  const [selectedFile, setSelectedFile] = useState<File | null>(null);
+  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+  const [isUploading, setIsUploading] = useState(false);
+  const [lightboxSub, setLightboxSub] = useState<PulitzerSubmission | null>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
-  useEffect(() => {
-    setFinishedCount(0);
-    setShouldTrioFlip(false);
-  }, [activeIndex]);
+  const [userLikedIds, setUserLikedIds] = useState<Record<string, Set<string>>>({});
 
-  const nextSlide = useCallback(() => {
-    setActiveIndex((prev) => (prev + 1) % CHARACTERS.length);
-  }, []);
+  const sortedSubmissions = useMemo(() => {
+    return [...submissions].sort((a, b) => b.likes - a.likes);
+  }, [submissions]);
 
-  const prevSlide = useCallback(() => {
-    setActiveIndex((prev) => (prev - 1 + CHARACTERS.length) % CHARACTERS.length);
-  }, []);
+  const top3 = useMemo(() => sortedSubmissions.slice(0, 3), [sortedSubmissions]);
+  const rest = useMemo(() => sortedSubmissions.slice(3), [sortedSubmissions]);
 
-  const handleVideoEnded = useCallback(() => {
-    setFinishedCount((prev) => {
-      const next = prev + 1;
-      if (next >= 3) {
-        setShouldTrioFlip(true);
-      }
-      return next;
-    });
-  }, []);
-
-  const startShowcase = () => {
-    setIntroVisible(false);
-    setTimeout(() => {
-      setShowIntro(false);
-      setIsReady(true);
-    }, 1200);
+  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    if (e.target.files && e.target.files[0]) {
+      const file = e.target.files[0];
+      setSelectedFile(file);
+      const reader = new FileReader();
+      reader.onloadend = () => setPreviewUrl(reader.result as string);
+      reader.readAsDataURL(file);
+    }
   };
 
-  const isIndicatorActive = (i: number) => {
-    const total = CHARACTERS.length;
-    const relativePos = (i - activeIndex + total) % total;
-    return relativePos >= 0 && relativePos < 3;
+  const handleUpload = async () => {
+    if (!selectedFile || !userName) return;
+    setIsUploading(true);
+    const userId = NAME_MAPPING[userName];
+    const timestamp = Date.now();
+    setTimeout(() => {
+      const newSubmission: PulitzerSubmission = {
+        id: `p-${timestamp}`,
+        userId,
+        userName,
+        imageUrl: previewUrl || '',
+        likes: 0,
+        timestamp,
+      };
+      setSubmissions([newSubmission, ...submissions]);
+      setIsUploading(false);
+      setSelectedFile(null);
+      setPreviewUrl(null);
+    }, 1500);
+  };
+
+  const handleLike = (id: string, e?: React.MouseEvent) => {
+    e?.stopPropagation();
+    if (!userName) return;
+
+    setUserLikedIds(prev => {
+      const currentLikes = prev[userName] ? new Set(prev[userName]) : new Set<string>();
+      const alreadyLiked = currentLikes.has(id);
+      
+      if (alreadyLiked) {
+        currentLikes.delete(id);
+      } else {
+        currentLikes.add(id);
+      }
+
+      setSubmissions(prevSubs => prevSubs.map(s => {
+        if (s.id === id) {
+          const nextLikes = alreadyLiked ? s.likes - 1 : s.likes + 1;
+          const updatedSub = { ...s, likes: nextLikes, isLiked: !alreadyLiked };
+          if (lightboxSub?.id === id) setLightboxSub(updatedSub);
+          return updatedSub;
+        }
+        return s;
+      }));
+
+      return { ...prev, [userName]: currentLikes };
+    });
+  };
+
+  const isLikedByUser = (id: string) => {
+    return userName && userLikedIds[userName]?.has(id);
+  };
+
+  if (!userName) {
+    return (
+      <div className="min-h-screen bg-black flex flex-col items-center justify-center p-6 animate-[fadeIn_0.5s_ease-out]">
+        <div className="absolute inset-0 bg-[radial-gradient(circle_at_center,rgba(252,110,34,0.05)_0%,transparent_70%)] pointer-events-none" />
+        <DiamondLogo className="w-32 h-12 mb-12" />
+        <h2 className="text-3xl md:text-5xl font-black text-white uppercase tracking-tighter mb-4 italic">당신은 <span className="text-brand">누구</span>신가요?</h2>
+        <p className="text-gray-500 text-xs font-bold uppercase tracking-[0.3em] mb-12">Who are you participating as?</p>
+        
+        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4 w-full max-w-4xl">
+          {SORTED_NAMES.map(name => (
+            <button
+              key={name}
+              onClick={() => setUserName(name)}
+              className="group relative py-6 px-4 bg-white/5 border border-white/10 rounded-2xl hover:border-brand hover:bg-brand/10 transition-all duration-500 overflow-hidden"
+            >
+              <div className="absolute inset-0 bg-brand translate-y-full group-hover:translate-y-0 transition-transform duration-500 opacity-20" />
+              <span className="relative z-10 text-lg font-black text-white group-hover:text-brand transition-colors uppercase">{name}</span>
+            </button>
+          ))}
+        </div>
+        <button onClick={onBack} className="mt-12 flex items-center gap-2 text-gray-500 hover:text-white transition-colors">
+          <ChevronLeft size={20} />
+          <span className="text-xs font-black uppercase tracking-widest">Back to Hub</span>
+        </button>
+      </div>
+    );
+  }
+
+  return (
+    <div className="min-h-screen bg-[#050505] text-gray-100 font-sans pb-32 flex flex-col animate-[fadeIn_0.5s_ease-out]">
+      {lightboxSub && (
+        <div className="fixed inset-0 z-[3000] flex items-center justify-center bg-black/95 backdrop-blur-xl animate-[fadeIn_0.3s_ease-out]" onClick={() => setLightboxSub(null)}>
+           <button className="absolute top-6 right-6 p-4 text-white/50 hover:text-white transition-colors z-50"><X size={32} /></button>
+           <div className="relative max-w-[90vw] max-h-[85vh] flex flex-col md:flex-row gap-8 items-center md:items-start" onClick={e => e.stopPropagation()}>
+              <div className="relative rounded-3xl overflow-hidden shadow-[0_0_100px_rgba(252,110,34,0.2)] bg-neutral-900 border border-white/10">
+                <img src={lightboxSub.imageUrl} className="max-w-full max-h-[70vh] object-contain" alt="Full view" />
+              </div>
+              <div className="flex flex-col gap-6 w-full md:w-80">
+                <div className="flex flex-col gap-2">
+                  <h3 className="text-4xl font-black text-white italic tracking-tighter uppercase">{lightboxSub.userName}</h3>
+                  <p className="text-gray-500 text-sm font-mono">{new Date(lightboxSub.timestamp).toLocaleString()}</p>
+                </div>
+                <div className="h-px bg-white/10 w-full" />
+                <button 
+                  onClick={() => handleLike(lightboxSub.id)}
+                  className={`flex items-center justify-center gap-3 px-8 py-4 rounded-2xl border transition-all duration-300 w-full ${isLikedByUser(lightboxSub.id) ? 'bg-brand/20 border-brand text-brand shadow-[0_0_30px_rgba(252,110,34,0.3)]' : 'bg-white/5 border-white/10 text-white hover:bg-white/10'}`}
+                >
+                  <HeartIcon size={24} fill={isLikedByUser(lightboxSub.id) ? "currentColor" : "none"} />
+                  <span className="text-xl font-black tabular-nums">{lightboxSub.likes}</span>
+                </button>
+              </div>
+           </div>
+        </div>
+      )}
+
+      <div className="fixed inset-0 pointer-events-none">
+        <div className="absolute inset-0 bg-[url('https://grainy-gradients.vercel.app/noise.svg')] opacity-10 mix-blend-overlay" />
+        <div className="absolute top-[-20%] left-[-10%] w-[60%] h-[60%] bg-brand/5 rounded-full blur-[200px]" />
+      </div>
+
+      <header className="relative z-10 container mx-auto max-w-7xl px-6 py-8 md:py-12 flex flex-col">
+        <div className="flex justify-between items-center mb-12">
+          <button onClick={onBack} className="flex items-center gap-2 text-gray-500 hover:text-brand transition-colors group">
+            <Home size={20} className="group-hover:scale-110" />
+            <span className="text-[10px] font-black uppercase tracking-widest">Portal Hub</span>
+          </button>
+          <DiamondLogo className="w-24 h-8" />
+          <div className="flex items-center gap-4 bg-brand/10 px-4 py-2 rounded-full border border-brand/20">
+            <Users size={14} className="text-brand" />
+            <span className="text-[10px] font-black text-white uppercase tracking-widest">{userName} 님</span>
+            <button onClick={() => setUserName('')} className="text-brand/50 hover:text-brand transition-colors" title="Change Name"><RefreshCw size={14} /></button>
+          </div>
+        </div>
+
+        <div className="text-center w-full mb-16">
+          <h1 className="text-4xl md:text-8xl font-black text-white mb-4 uppercase tracking-tighter italic drop-shadow-2xl">
+            바보이반 <span className="text-brand">퓰리처상</span>
+          </h1>
+          <p className="text-gray-500 text-xs md:text-sm font-bold uppercase tracking-[0.2em] mb-12">Official Photo Archive Feed</p>
+          
+          {!previewUrl ? (
+            <button 
+              onClick={() => fileInputRef.current?.click()} 
+              className="group relative inline-flex items-center gap-6 px-16 py-8 bg-brand text-white font-black text-xl rounded-[2.5rem] hover:scale-105 transition-all shadow-[0_30px_80px_rgba(252,110,34,0.4)] uppercase tracking-[0.2em] overflow-hidden"
+            >
+              <div className="absolute inset-0 bg-white/20 translate-y-full group-hover:translate-y-0 transition-transform duration-500" />
+              <Camera size={28} className="relative z-10" />
+              <span className="relative z-10">사진 작품 제출하기</span>
+              <input type="file" ref={fileInputRef} onChange={handleFileChange} accept="image/*" className="hidden" />
+            </button>
+          ) : (
+            <div className="w-full max-w-xl mx-auto bg-[#111] border border-brand/30 rounded-[2.5rem] p-6 shadow-2xl animate-[fadeInUp_0.5s_ease-out] mb-20">
+              <div className="relative aspect-[4/3] rounded-2xl overflow-hidden mb-6 group">
+                  <img src={previewUrl} className="w-full h-full object-cover" alt="Preview" />
+                  <button onClick={() => {setSelectedFile(null); setPreviewUrl(null);}} className="absolute top-3 right-3 p-2 bg-black/60 text-white rounded-full hover:bg-red-500 transition-colors"><X size={18} /></button>
+                  {isUploading && (
+                    <div className="absolute inset-0 bg-black/80 flex flex-col items-center justify-center backdrop-blur-sm">
+                      <div className="w-10 h-10 border-2 border-brand/20 border-t-brand rounded-full animate-spin-slow mb-4" />
+                      <p className="text-brand text-xs font-black animate-pulse">SAVING TO CLOUD...</p>
+                    </div>
+                  )}
+              </div>
+              <button disabled={isUploading} onClick={handleUpload} className="w-full py-5 bg-brand text-white font-black text-xl rounded-2xl hover:brightness-110 transition-all shadow-xl uppercase tracking-widest flex items-center justify-center gap-3">
+                {isUploading ? <Upload className="animate-bounce" /> : <CheckCircle2 />}
+                SUBMIT AS {userName}
+              </button>
+            </div>
+          )}
+        </div>
+      </header>
+
+      {/* Top 3 Section - Pyramid structure on mobile */}
+      <section className="relative z-10 w-full max-w-7xl mx-auto px-6 mb-24">
+        <div className="flex items-center gap-4 mb-12">
+           <div className="h-px flex-grow bg-brand/30" />
+           <Trophy className="text-brand animate-pulse" size={32} />
+           <span className="text-2xl md:text-4xl font-black text-white uppercase tracking-tighter italic">HALL OF FAME</span>
+           <div className="h-px flex-grow bg-brand/30" />
+        </div>
+        
+        <div className="grid grid-cols-2 sm:grid-cols-3 gap-6 md:gap-10">
+           {top3.map((sub, idx) => (
+             <div 
+              key={`top-${sub.id}`} 
+              onClick={() => setLightboxSub(sub)} 
+              className={`group relative aspect-[3/4] bg-neutral-900 rounded-[2rem] overflow-hidden cursor-pointer border-2 border-white/10 hover:border-brand transition-all duration-700 hover:-translate-y-2 
+                ${idx === 0 ? 'col-span-2 sm:col-span-1 sm:order-2 scale-105 z-20 shadow-[0_20px_60px_rgba(252,110,34,0.2)]' : idx === 1 ? 'sm:order-1' : 'sm:order-3'}`}
+              >
+               <img src={sub.imageUrl} className="w-full h-full object-cover transition-all duration-1000 group-hover:scale-110" alt={`Top ${idx+1}`} />
+               <div className="absolute top-4 left-4 flex items-center gap-2 bg-black/60 backdrop-blur-xl px-3 py-1.5 rounded-full border border-white/20">
+                  <Medal size={14} className={idx === 0 ? 'text-yellow-400' : idx === 1 ? 'text-gray-300' : 'text-orange-400'} />
+                  <span className="text-[9px] font-black uppercase tracking-widest">RANK #{idx+1}</span>
+               </div>
+               <div className="absolute inset-0 bg-gradient-to-t from-black via-transparent to-transparent p-6 flex flex-col justify-end">
+                  <div className="flex items-end justify-between">
+                    <div className="flex flex-col">
+                      <h4 className="text-xl md:text-2xl font-black text-white uppercase tracking-tighter italic">{sub.userName}</h4>
+                    </div>
+                    <button 
+                      onClick={(e) => handleLike(sub.id, e)}
+                      className={`flex items-center gap-1.5 text-xl font-black transition-colors ${isLikedByUser(sub.id) ? 'text-brand' : 'text-white/60 hover:text-brand'}`}
+                    >
+                       <HeartIcon size={20} fill={isLikedByUser(sub.id) ? "currentColor" : "none"} />
+                       <span className="tabular-nums">{sub.likes}</span>
+                    </button>
+                  </div>
+               </div>
+             </div>
+           ))}
+        </div>
+      </section>
+
+      {/* Main Gallery */}
+      <main className="relative z-10 w-full max-w-[1800px] mx-auto px-4 md:px-8">
+        <div className="flex items-center gap-4 mb-8">
+           <div className="h-px flex-grow bg-white/5" />
+           <span className="text-[10px] font-black text-gray-600 uppercase tracking-[0.5em]">Global Archive</span>
+           <div className="h-px flex-grow bg-white/5" />
+        </div>
+        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-2 md:gap-4">
+          {rest.map((sub, idx) => (
+            <div key={sub.id} onClick={() => setLightboxSub(sub)} className="group relative aspect-[3/4] bg-neutral-900 rounded-lg md:rounded-2xl overflow-hidden cursor-pointer border border-white/5 hover:border-brand/40 transition-all duration-700 hover:-translate-y-1 animate-[fadeInUp_0.8s_ease-out_forwards] opacity-0" style={{ animationDelay: `${0.1 + idx * 0.05}s` }}>
+              <img src={sub.imageUrl} className="w-full h-full object-cover transition-all duration-1000 group-hover:scale-110" />
+              <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/20 to-transparent opacity-0 group-hover:opacity-100 transition-opacity p-4 flex flex-col justify-end">
+                <div className="flex items-center justify-between">
+                  <div className="flex flex-col">
+                    <span className="text-sm font-black text-white uppercase tracking-tighter italic">{sub.userName}</span>
+                  </div>
+                  <button onClick={(e) => handleLike(sub.id, e)} className={`flex items-center gap-1 px-3 py-1.5 rounded-full backdrop-blur-md border transition-all ${isLikedByUser(sub.id) ? 'bg-brand/20 border-brand text-brand shadow-[0_0_10px_brand]' : 'bg-black/40 border-white/20 text-white hover:bg-brand'}`}>
+                    <HeartIcon size={12} fill={isLikedByUser(sub.id) ? "currentColor" : "none"} />
+                    <span className="text-[10px] font-black tabular-nums">{sub.likes}</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+          ))}
+        </div>
+      </main>
+    </div>
+  );
+};
+
+const PortalScreen: React.FC<{ onNavigate: (view: ViewState | string) => void }> = ({ onNavigate }) => {
+  const menuItems = [
+    { id: 'intro', label: '바보이반의 밤 소개', sub: 'The Eve Guide', icon: Info, color: 'brand' },
+    { id: 'pulitzer', label: '바보이반 퓰리처상 지원', sub: 'Photo Awards', icon: Camera, color: 'brand' },
+    { id: 'fashion', label: '도전 패션왕', sub: 'Fashion Contest', icon: Crown, color: 'white', url: 'https://ba-ban-qzvuzmv46-yunsik-chos-projects.vercel.app/' },
+    { id: 'showcase', label: '바보이반 멤버들', sub: 'The Members', icon: Users, color: 'brand' },
+    { id: 'org_chart', label: '바보이반 조직도', sub: 'Architecture', icon: LayoutDashboard, color: 'white' },
+  ];
+
+  return (
+    <div className="fixed inset-0 z-[1500] flex flex-col items-center justify-center bg-neutral-950 p-4 md:p-6 animate-[fadeIn_1s_ease-out] overflow-y-auto no-scrollbar">
+      <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[150%] h-[150%] bg-[radial-gradient(circle_at_center,rgba(252,110,34,0.05)_0%,transparent_60%)] pointer-events-none" />
+      <div className="relative z-10 w-full max-w-5xl py-12">
+        <header className="text-center mb-12 md:mb-20 animate-[fadeInDown_0.8s_ease-out]">
+          <DiamondLogo className="w-32 h-12 mx-auto mb-8" />
+          <h2 className="text-[9px] md:text-[10px] font-black tracking-[1.5em] text-brand uppercase mb-4 md:mb-6 drop-shadow-lg">Select Destination</h2>
+          <h3 className="text-4xl md:text-8xl font-black text-white uppercase tracking-tighter leading-none italic">PORTAL <span className="text-brand">HUB</span></h3>
+        </header>
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-8">
+          {menuItems.map((item, i) => (
+            <button
+              key={item.id}
+              onClick={() => item.url ? window.open(item.url, '_blank') : onNavigate(item.id as ViewState)}
+              className="group relative flex items-center p-6 md:p-10 rounded-[2rem] md:rounded-[3rem] bg-white/[0.03] border border-white/10 hover:border-brand/50 hover:bg-brand/5 transition-all duration-700 overflow-hidden text-left animate-[fadeInUp_0.8s_ease-out_forwards] opacity-0"
+              style={{ animationDelay: `${0.1 + i * 0.1}s` }}
+            >
+              <div className="absolute top-0 right-0 p-8 opacity-[0.03] group-hover:opacity-[0.1] transition-opacity"><item.icon size={150} /></div>
+              <div className="relative z-10 flex flex-col">
+                <div className={`mb-3 md:mb-6 p-3 md:p-4 rounded-2xl w-fit ${item.color === 'brand' ? 'bg-brand text-white' : 'bg-white/10 text-white'} group-hover:scale-110 transition-transform`}><item.icon size={24} /></div>
+                <span className="text-white/40 text-[8px] md:text-[10px] font-black uppercase tracking-[0.4em] mb-2">{item.sub}</span>
+                <span className="text-xl md:text-4xl font-black text-white uppercase tracking-tighter group-hover:text-brand transition-colors">{item.label}</span>
+              </div>
+              <div className="ml-auto hidden md:block opacity-0 group-hover:opacity-100 transform translate-x-4 group-hover:translate-x-0 transition-all"><ArrowRight size={32} className="text-brand" /></div>
+            </button>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+};
+
+const App: React.FC = () => {
+  const [view, setView] = useState<ViewState>('landing');
+  const [activeIndex, setActiveIndex] = useState(0);
+  const [isCenterFlipped, setIsCenterFlipped] = useState(false);
+  const [isReady, setIsReady] = useState(false);
+  const [playbackKey, setPlaybackKey] = useState(0);
+
+  useEffect(() => {
+    setIsCenterFlipped(false);
+    setPlaybackKey(prev => prev + 1);
+  }, [activeIndex]);
+
+  const nextSlide = useCallback(() => setActiveIndex(p => (p + 1) % CHARACTERS.length), []);
+  const prevSlide = useCallback(() => setActiveIndex(p => (p - 1 + CHARACTERS.length) % CHARACTERS.length), []);
+
+  const handleNavigate = (target: ViewState) => {
+    if (target === 'showcase') setIsReady(true);
+    setView(target);
   };
 
   const getCardStyle = (index: number) => {
     const total = CHARACTERS.length;
     let offset = (index - activeIndex + total) % total;
     if (offset > total / 2) offset -= total;
-
     const absOffset = Math.abs(offset);
-    const isFocusTrio = absOffset <= 1;
+    const inTrio = absOffset <= 1;
+    const isMobile = typeof window !== 'undefined' && window.innerWidth < 768;
     
-    let translateX = 0;
-    const trioSpacing = 125; 
-    const marginStep = 25; 
-
-    if (offset === 0) translateX = 0;
-    else if (offset === 1) translateX = trioSpacing;
-    else if (offset === -1) translateX = -trioSpacing;
-    else if (offset > 1) {
-      translateX = trioSpacing + 85 + (offset - 1) * marginStep;
-    } else {
-      translateX = -trioSpacing - 85 + (offset + 1) * marginStep;
-    }
-
-    const zIndex = isFocusTrio ? 100 - absOffset : 50 - absOffset;
-    const rotateY = isFocusTrio ? (offset * -10) : (offset * -45);
-    const scale = isFocusTrio ? 1.0 : Math.max(0.3, 0.7 - (absOffset * 0.06));
-    const opacity = isFocusTrio ? 1 : Math.max(0.1, 0.5 - (absOffset * 0.05));
-    const blur = isFocusTrio ? 0 : Math.min(8, absOffset * 1.2);
-    const brightness = isFocusTrio ? 1.15 : 0.25;
-
+    const trioSpacing = isMobile ? 105 : 170; 
+    let translateX = offset === 0 ? 0 : offset === 1 ? trioSpacing : offset === -1 ? -trioSpacing : offset > 1 ? trioSpacing + 80 + (offset - 1) * 35 : -trioSpacing - 80 + (offset + 1) * 35;
+    
     return {
-        zIndex,
-        opacity,
-        filter: `blur(${blur}px) brightness(${brightness})`,
-        transform: `translateX(${translateX}%) translateZ(${-absOffset * 220}px) rotateY(${rotateY}deg) scale(${scale})`,
-        pointerEvents: 'auto' as const,
+        zIndex: inTrio ? 100 - absOffset : 50 - absOffset,
+        opacity: inTrio ? 1 : Math.max(0, 0.2 - (absOffset * 0.1)),
+        filter: `blur(${inTrio ? 0 : 15}px) brightness(${inTrio ? 1.15 : 0.15})`,
+        transform: `translateX(${translateX}%) translateZ(${-absOffset * (isMobile ? 180 : 350)}px) rotateY(${inTrio ? offset * -25 : offset * -45}deg) scale(${inTrio ? 1 : 0.4})`,
+        pointerEvents: (inTrio ? 'auto' : 'none') as React.CSSProperties['pointerEvents'],
     };
   };
 
-  if (showEndScreen) {
-    // Explicitly find Jo Yunsik by ID '13' and fallback to the specific character if not found
-    const CEO = CHARACTERS.find(c => c.id === '13') || CHARACTERS.find(c => c.name === '조윤식') || CHARACTERS[0];
-    
-    const managementIds = ['10', '7', '14', '12'];
-    const financeIds = ['5'];
-    const legalIds = ['2', '6'];
-    const marketingIds = ['3', '8'];
-    const lifestyleIds = ['4', '9'];
-    const strategyIds = ['1', '11'];
+  if (view === 'landing') return <LandingScreen onEnter={() => setView('portal')} />;
+  if (view === 'portal') return <PortalScreen onNavigate={handleNavigate} />;
+  if (view === 'intro') return <IntroPage onBack={() => setView('portal')} />;
+  if (view === 'pulitzer') return <PulitzerAwardPage onBack={() => setView('portal')} />;
 
-    const getMembers = (ids: string[]) => CHARACTERS.filter(c => ids.includes(c.id));
-
+  if (view === 'org_chart') {
+    const CEO = CHARACTERS.find(c => c.id === '13') || CHARACTERS[0];
+    const getM = (ids: string[]) => CHARACTERS.filter(c => ids.includes(c.id));
     return (
-      <div className="min-h-screen bg-neutral-950 text-white relative overflow-x-hidden flex flex-col items-center justify-start py-48 px-16 animate-[fadeIn_1s_ease-out]">
-        <div className="absolute inset-0 bg-[url('https://grainy-gradients.vercel.app/noise.svg')] opacity-25 mix-blend-overlay pointer-events-none" />
-        <div className="fixed top-[-20%] right-[-20%] w-[70%] h-[70%] bg-brand/10 rounded-full blur-[400px] pointer-events-none animate-pulse" />
-        <div className="fixed bottom-[-20%] left-[-20%] w-[70%] h-[70%] bg-blue-900/10 rounded-full blur-[400px] pointer-events-none animate-pulse" style={{ animationDelay: '2s' }} />
-
-        <header className="relative z-30 text-center mb-64">
-            <h2 className="text-9xl md:text-[14rem] font-black uppercase tracking-tighter text-white mb-12 drop-shadow-[0_0_120px_rgba(252,110,34,0.4)] leading-none italic">바보이반</h2>
-            <div className="flex items-center justify-center gap-14">
-              <div className="w-80 h-1 bg-gradient-to-r from-transparent via-brand to-transparent opacity-40" />
-              <p className="text-[20px] md:text-[24px] font-mono tracking-[2em] text-brand uppercase font-black drop-shadow-lg">Global Organization Chart</p>
-              <div className="w-80 h-1 bg-gradient-to-l from-transparent via-brand to-transparent opacity-40" />
-            </div>
+      <div className="min-h-screen bg-neutral-950 text-white flex flex-col items-center py-20 md:py-48 px-6 animate-[fadeIn_1s]">
+        <button onClick={() => setView('portal')} className="fixed top-6 right-6 md:top-12 md:right-12 z-[100] p-4 bg-white/5 border border-white/10 rounded-full hover:bg-brand transition-all shadow-2xl"><Home size={24} /></button>
+        <header className="text-center mb-40 md:mb-64">
+          <DiamondLogo className="w-48 h-20 mx-auto mb-12" />
+          <h2 className="text-6xl md:text-[14rem] font-black uppercase tracking-tighter italic mb-6">바보이반</h2>
+          <p className="text-[14px] md:text-[24px] font-mono tracking-[0.5em] text-brand uppercase font-black">Organization Chart</p>
         </header>
-
-        <div className="relative z-20 w-full max-w-[3200px] flex flex-col items-center">
-          <div className="mb-80 relative">
-             <div className="absolute top-full left-1/2 -translate-x-1/2 w-1 h-32 bg-gradient-to-b from-brand to-transparent" />
-             {/* Use character ID in the key to force re-render if data changes */}
-             <OrgNode key={`hokage-node-${CEO.id}`} character={CEO} label="중앙 관리 본부" delay={0.2} size="lg" badge="호카게" />
+        <div className="w-full max-w-[3200px] flex flex-col items-center">
+          <div className="mb-40 md:mb-80 relative">
+             <OrgNode character={CEO} label="중앙 관리 본부" delay={0.2} size="lg" badge="호카게" />
           </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-3 2xl:grid-cols-6 gap-x-16 gap-y-72 w-full items-start">
-            <OrgSection title="경영지원" icon={Building2} members={getMembers(managementIds)} delayStart={0.6} />
-            <OrgSection title="재무관리" icon={PieChart} members={getMembers(financeIds)} delayStart={0.8} />
-            <OrgSection title="법무준법" icon={ShieldCheck} members={getMembers(legalIds)} delayStart={1.0} />
-            <OrgSection title="글로벌마케팅" icon={Rocket} members={getMembers(marketingIds)} delayStart={1.2} />
-            <OrgSection title="생활문화" icon={Heart} members={getMembers(lifestyleIds)} delayStart={1.4} />
-            <OrgSection title="사업전략" icon={Briefcase} members={getMembers(strategyIds)} delayStart={1.6} />
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-x-8 gap-y-32 w-full">
+            <OrgSection title="경영지원" icon={Building2} members={getM(['10', '7', '14', '12'])} delayStart={0.6} />
+            <OrgSection title="재무관리" icon={PieChart} members={getM(['5'])} delayStart={0.8} />
+            <OrgSection title="법무준법" icon={ShieldCheck} members={getM(['2', '6'])} delayStart={1.0} />
+            <OrgSection title="글로벌마케팅" icon={Rocket} members={getM(['3', '8'])} delayStart={1.2} />
+            <OrgSection title="생활문화" icon={Heart} members={getM(['4', '9'])} delayStart={1.4} />
+            <OrgSection title="사업전략" icon={Briefcase} members={getM(['1', '11'])} delayStart={1.6} />
           </div>
         </div>
-
-        <div className="mt-96 pt-32 border-t border-white/10 w-full flex justify-center pb-64 relative z-30">
-          <button 
-            onClick={() => { setShowEndScreen(false); setIsReady(true); }}
-            className="group flex items-center gap-10 px-24 py-10 bg-brand text-white font-black text-2xl rounded-3xl hover:bg-white hover:text-brand transition-all duration-700 uppercase tracking-[0.3em] active:scale-95 shadow-[0_0_120px_rgba(252,110,34,0.6)]"
-          >
-            <RefreshCw size={36} className="group-hover:rotate-180 transition-transform duration-1000" />
-            Return to Stage
-          </button>
-        </div>
-
-        <div className="fixed inset-0 pointer-events-none bg-gradient-to-b from-neutral-950/20 via-transparent to-neutral-950/95" />
+        <button onClick={() => setView('portal')} className="mt-40 group flex items-center gap-6 px-10 py-6 bg-brand text-white font-black text-xl rounded-2xl hover:bg-white hover:text-brand transition-all shadow-2xl"><RefreshCw size={24} />Return to Portal</button>
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen bg-neutral-950 text-white relative overflow-hidden flex flex-col font-sans">
-      {showIntro && (
-        <div 
-          onClick={startShowcase}
-          className={`fixed inset-0 z-[1000] flex flex-col items-center justify-center bg-black cursor-pointer transition-all duration-[1200ms] ease-in-out ${introVisible ? 'opacity-100 scale-100' : 'opacity-0 scale-105 pointer-events-none'}`}
-        >
-          <div className="absolute inset-0 bg-[radial-gradient(circle_at_center,rgba(252,110,34,0.1)_0%,transparent_70%)]" />
-          <div className="relative flex flex-col items-center gap-6 text-center px-6">
-            <div className="flex items-center gap-4 animate-[fadeIn_0.8s_ease-out_forwards]">
-               <div className="w-12 h-px bg-brand/50" />
-               <Sparkles className="text-brand w-6 h-6 animate-pulse" />
-               <span className="text-brand uppercase tracking-[0.8em] text-xs font-black">FASHION KING</span>
-               <Sparkles className="text-brand w-6 h-6 animate-pulse" />
-               <div className="w-12 h-px bg-brand/50" />
-            </div>
-            <h1 className="text-5xl md:text-8xl font-black tracking-tight text-white uppercase leading-tight animate-[fadeInUp_1s_ease-out_0.3s_forwards] opacity-0">
-              바보이반 <br/>
-              <span className="text-transparent bg-clip-text bg-gradient-to-r from-brand via-white to-brand/80">우수회원들</span>을 <br/>
-              소개합니다
-            </h1>
-            <div className="mt-12 flex flex-col items-center gap-4 animate-[fadeIn_1s_ease-out_1.5s_forwards] opacity-0">
-              <div className="flex items-center gap-3 px-6 py-3 border border-white/20 rounded-full bg-white/5 backdrop-blur-md group hover:bg-brand hover:text-white transition-all">
-                <MousePointer2 size={18} className="animate-bounce" />
-                <span className="text-sm font-bold tracking-[0.3em] uppercase">Click to Enter</span>
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
-
-      <div className="fixed inset-0 pointer-events-none">
-        <div className="absolute top-[-25%] left-[-15%] w-[90%] h-[90%] bg-brand/5 rounded-full blur-[200px] animate-pulse" />
-        <div className="absolute bottom-[-25%] right-[-15%] w-[90%] h-[90%] bg-blue-900/10 rounded-full blur-[200px] animate-pulse" style={{ animationDelay: '2s' }} />
-        <div className="absolute inset-0 bg-[url('https://grainy-gradients.vercel.app/noise.svg')] opacity-25 mix-blend-overlay" />
+    <div className="min-h-screen bg-neutral-950 text-white relative overflow-hidden flex flex-col font-sans animate-[fadeIn_1s]">
+      <div className="absolute top-10 left-1/2 -translate-x-1/2 z-0 opacity-15 pointer-events-none">
+         <DiamondLogo className="w-[85vw] h-[35vh]" />
       </div>
 
       <main className="relative flex-grow flex flex-col items-center justify-center z-10 w-full overflow-visible">
-        <button 
-            onClick={prevSlide}
-            className="fixed left-2 md:left-6 top-1/2 -translate-y-1/2 z-[300] p-4 rounded-full bg-black/50 hover:bg-brand hover:text-white transition-all hover:scale-110 active:scale-90 border border-white/10 group backdrop-blur-3xl shadow-2xl"
-        >
-            <ChevronLeft size={44} strokeWidth={3} />
-        </button>
-        <button 
-            onClick={nextSlide}
-            className="fixed right-2 md:right-6 top-1/2 -translate-y-1/2 z-[300] p-4 rounded-full bg-black/50 hover:bg-brand hover:text-white transition-all hover:scale-110 active:scale-90 border border-white/10 group backdrop-blur-3xl shadow-2xl"
-        >
-            <ChevronRight size={44} strokeWidth={3} />
-        </button>
-
-        <div className="relative w-full flex-grow flex items-center justify-center perspective-[5000px] mt-10">
-            {CHARACTERS.map((char, index) => {
-                const style = getCardStyle(index);
-                let offset = (index - activeIndex + CHARACTERS.length) % CHARACTERS.length;
-                if (offset > CHARACTERS.length / 2) offset -= CHARACTERS.length;
-                const isFocused = Math.abs(offset) <= 1;
-
-                return (
-                    <div 
-                        key={`card-wrapper-${char.id}`}
-                        className="absolute w-[480px] h-[720px] transition-all duration-1000 cubic-bezier(0.16, 1, 0.3, 1) transform-style-3d"
-                        style={style}
-                    >
-                        <CharacterCard 
-                            character={char} 
-                            isFocused={isFocused}
-                            isReady={isReady}
-                            activeIndex={activeIndex}
-                            shouldFlip={isFocused && shouldTrioFlip}
-                            onVideoEnded={isFocused ? handleVideoEnded : undefined}
-                            onClick={() => setActiveIndex(index)} 
-                        />
-                        {!isFocused && (
-                            <div 
-                                className="absolute inset-0 z-50 rounded-3xl transition-all duration-1000 pointer-events-none" 
-                                style={{ 
-                                    backgroundColor: `rgba(0,0,0,${Math.abs(offset) * 0.18})`,
-                                    boxShadow: 'inset 0 0 100px rgba(0,0,0,0.95)'
-                                }}
-                            />
-                        )}
-                    </div>
-                );
-            })}
+        <button onClick={() => setView('portal')} className="fixed top-6 left-6 z-[300] p-4 bg-black/50 border border-white/10 rounded-full hover:bg-brand transition-all shadow-xl"><Home size={24} /></button>
+        <button onClick={prevSlide} className="fixed left-2 md:left-8 top-1/2 -translate-y-1/2 z-[300] p-3 bg-black/60 border border-white/10 rounded-full hover:bg-brand transition-all hover:scale-110"><ChevronLeft size={36} /></button>
+        <button onClick={nextSlide} className="fixed right-2 md:right-8 top-1/2 -translate-y-1/2 z-[300] p-3 bg-black/60 border border-white/10 rounded-full hover:bg-brand transition-all hover:scale-110"><ChevronRight size={36} /></button>
+        
+        <div className="relative w-full flex-grow flex items-center justify-center perspective-[3000px] mt-10">
+          {CHARACTERS.map((char, index) => {
+             const dist = Math.abs(((index - activeIndex + CHARACTERS.length) % CHARACTERS.length) - (CHARACTERS.length / 2) > CHARACTERS.length / 2 ? (index - activeIndex + CHARACTERS.length) % CHARACTERS.length - CHARACTERS.length : (index - activeIndex + CHARACTERS.length) % CHARACTERS.length);
+             const isCenter = dist === 0;
+             const inTrio = dist <= 1;
+             return (
+              <div key={`cw-${char.id}`} className="absolute w-[90vw] max-w-[460px] h-[60vh] md:h-[700px] transition-all duration-1000 transform-style-3d" style={getCardStyle(index)}>
+                <CharacterCard 
+                  character={char} 
+                  isCenter={isCenter}
+                  isReady={isReady} 
+                  playbackKey={playbackKey}
+                  shouldFlip={isCenter && isCenterFlipped} 
+                  onVideoEnded={isCenter ? () => setIsCenterFlipped(true) : undefined}
+                  onClick={() => setActiveIndex(index)} 
+                />
+              </div>
+             );
+          })}
         </div>
       </main>
 
-      <div className="relative z-20 px-8 pb-10 w-full max-w-screen-2xl mx-auto flex items-end">
-        <div className="flex-grow flex justify-between items-center gap-1.5 h-1.5 pr-48">
-            {CHARACTERS.map((_, i) => (
-            <button
-                key={`indicator-bar-${i}`}
-                onClick={() => setActiveIndex(i)}
-                className={`flex-grow h-full transition-all duration-700 rounded-full ${
-                    isIndicatorActive(i)
-                        ? (i === activeIndex 
-                            ? 'bg-brand shadow-[0_0_25px_rgba(252,110,34,1)] scale-y-[4]' 
-                            : 'bg-brand/60 shadow-[0_0_15px_rgba(252,110,34,0.4)] scale-y-[2.5]')
-                        : 'bg-neutral-800 hover:bg-neutral-600'
-                }`}
-            />
-            ))}
+      <div className="relative z-20 px-8 pb-10 w-full flex items-center justify-between gap-12">
+        <div className="flex-grow flex gap-1.5 h-1">
+          {CHARACTERS.map((_, i) => <button key={`i-${i}`} onClick={() => setActiveIndex(i)} className={`flex-grow h-full rounded-full transition-all duration-500 ${i === activeIndex ? 'bg-brand shadow-[0_0_15px_brand] scale-y-[4]' : 'bg-neutral-800'}`} />)}
         </div>
-        <div className="fixed bottom-10 right-10 z-50">
-           <DiamondArchiveButton onClick={() => setShowEndScreen(true)} />
+        <div className="flex items-center gap-8">
+           <DiamondLogo className="w-20 h-8 opacity-60 hover:opacity-100 transition-opacity" />
+           <button onClick={() => setView('org_chart')} className="p-4 bg-white/5 border border-white/10 rounded-full hover:bg-brand transition-all shadow-lg hover:rotate-90 transition-transform duration-500"><LayoutDashboard size={22} /></button>
         </div>
       </div>
-
-      <div className="fixed top-6 left-6 z-20 opacity-20 pointer-events-none hidden md:block">
-        <div className="flex gap-4 items-center">
-            <div className="w-16 h-px bg-brand" />
-            <span className="font-mono text-[9px] tracking-[0.5em] uppercase text-brand/80">System Online</span>
-        </div>
-      </div>
-      <div className="fixed inset-0 pointer-events-none border-[15px] border-white/[0.02] z-10" />
     </div>
   );
 };
+
+const OrgNode: React.FC<{ character: any, label?: string, delay?: number, size?: 'sm' | 'lg', badge?: string }> = ({ character, label, delay = 0, size = 'sm', badge }) => {
+  const [imgSrc, setImgSrc] = useState(`${character.orgImageUrl}?v=${character.id}`);
+  const [retryIdx, setRetryIdx] = useState(0);
+
+  const handleImgError = () => {
+    if (retryIdx < EXTENSIONS.length) {
+      const basePath = character.orgImageUrl.split('?')[0].replace(/\.[^/.]+$/, "");
+      setImgSrc(`${basePath}${EXTENSIONS[retryIdx]}?id=${character.id}&retry=${retryIdx}`);
+      setRetryIdx(prev => prev + 1);
+    } else if (retryIdx === EXTENSIONS.length) {
+      setImgSrc(SAMPLE_IMAGE);
+      setRetryIdx(prev => prev + 1);
+    }
+  };
+
+  return (
+    <div className="flex flex-col items-center animate-[fadeInUp_0.8s_ease-out_forwards] opacity-0 group" style={{ animationDelay: `${delay}s` }}>
+      {badge && <div className="mb-4 md:mb-6 animate-pulse"><span className="text-3xl md:text-7xl font-black text-brand drop-shadow-2xl italic tracking-widest">{badge}</span></div>}
+      <div className={`relative mb-6 ${size === 'lg' ? 'w-48 h-64 md:w-96 md:h-[35rem]' : 'w-40 h-52 md:w-72 md:h-[26rem]'} rounded-[2rem] md:rounded-[4rem] border-2 border-white/10 overflow-hidden group-hover:border-brand transition-all duration-700 bg-neutral-900 shadow-2xl`}>
+        <img src={imgSrc} alt={character.name} className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-1000" onError={handleImgError} crossOrigin="anonymous" />
+      </div>
+      <p className={`${size === 'lg' ? 'text-2xl md:text-6xl' : 'text-xl md:text-5xl'} font-black text-white uppercase tracking-tighter mb-2 group-hover:text-brand transition-colors`}>{character.name}</p>
+      {label && <p className="text-[10px] md:text-[18px] font-extrabold text-white uppercase tracking-widest bg-white/5 px-4 md:px-10 py-2 md:py-4 rounded-xl border border-white/10 group-hover:bg-brand transition-colors">{label}</p>}
+    </div>
+  );
+};
+
+const OrgSection: React.FC<{ title: string, icon: any, members: any[], delayStart: number }> = ({ title, icon: Icon, members, delayStart }) => (
+  <div className="relative flex flex-col items-center p-8 md:p-20 rounded-[3rem] md:rounded-[5rem] bg-white/[0.03] border border-white/5 backdrop-blur-3xl group/section hover:bg-white/[0.06] transition-all shadow-inner">
+    <div className="absolute -top-8 md:-top-12 left-1/2 -translate-x-1/2 p-4 md:p-8 px-8 md:px-16 border border-brand/30 rounded-[2rem] md:rounded-[3rem] bg-neutral-900 flex items-center gap-4 z-20 group-hover/section:scale-105 transition-transform shadow-2xl">
+      <Icon size={24} className="text-brand animate-pulse" /><span className="text-[14px] md:text-[24px] font-black text-white uppercase tracking-widest">{title}</span>
+    </div>
+    <div className="flex flex-col gap-16 md:gap-32 w-full mt-4">
+      {members.map((member, i) => (
+        <OrgNode key={`org-${member.id}`} character={member} label={member.role} delay={delayStart + 0.3 + (i * 0.3)} />
+      ))}
+    </div>
+  </div>
+);
 
 export default App;

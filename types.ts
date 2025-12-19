@@ -17,3 +17,13 @@ export interface VideoOverlayProps {
   character: Character | null;
   onClose: () => void;
 }
+
+export interface PulitzerSubmission {
+  id: string;
+  userId: number;
+  userName: string;
+  imageUrl: string;
+  likes: number;
+  timestamp: number;
+  isLiked?: boolean;
+}

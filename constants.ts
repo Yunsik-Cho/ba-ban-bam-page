@@ -2,6 +2,11 @@ import { Character } from './types.ts';
 
 const BASE_URL = 'https://vyz3k5asflxz0n5o.public.blob.vercel-storage.com/fashion-king';
 
+// Shared constants for image/video fallbacks and error handling
+export const SAMPLE_IMAGE = 'https://images.unsplash.com/photo-1539571696357-5a69c17a67c6?q=80&w=1000&auto=format&fit=crop';
+export const SAMPLE_VIDEO = 'https://assets.mixkit.co/videos/preview/mixkit-fashion-model-on-a-yellow-background-34446-large.mp4';
+export const EXTENSIONS = ['.jpg', '.png', '.jpeg', '.JPG', '.PNG', '.JPEG'];
+
 export const CHARACTERS: Character[] = [
   {
     id: '13',
