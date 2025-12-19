@@ -20,6 +20,12 @@ const NAME_MAPPING: Record<string, number> = {
   '이민재': 11, '전시완': 12, '조윤식': 13, '김상우': 14
 };
 
+// ID를 기반으로 이름을 찾기 위한 역방향 매핑
+const ID_TO_NAME: Record<number, string> = Object.entries(NAME_MAPPING).reduce((acc, [name, id]) => {
+  acc[id] = name;
+  return acc;
+}, {} as Record<number, string>);
+
 const SORTED_NAMES = Object.keys(NAME_MAPPING).sort((a, b) => a.localeCompare(b, 'ko'));
 const INITIAL_SUBMISSIONS: PulitzerSubmission[] = [];
 
@@ -281,17 +287,54 @@ const PulitzerAwardPage: React.FC<{ onBack: () => void }> = ({ onBack }) => {
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [isUploading, setIsUploading] = useState(false);
+  const [isLoading, setIsLoading] = useState(false);
   const [lightboxSub, setLightboxSub] = useState<PulitzerSubmission | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const [userLikedIds, setUserLikedIds] = useState<Record<string, Set<string>>>({});
+
+  // 블롭 스토리지에서 기존 제출물 불러오기
+  const fetchSubmissions = useCallback(async () => {
+    setIsLoading(true);
+    try {
+      const response = await fetch('/api/list');
+      if (response.ok) {
+        const blobs = await response.json();
+        const mapped: PulitzerSubmission[] = blobs.map((b: any) => {
+          // pathname 예시: pulitzer/13/1734567890000-file.jpg
+          const parts = b.pathname.split('/');
+          const userId = parseInt(parts[1]);
+          const name = ID_TO_NAME[userId] || 'Unknown';
+          return {
+            id: b.url,
+            userId,
+            userName: name,
+            imageUrl: b.url,
+            likes: 0, // 기본값 (좋아요 데이터는 별도 저장소가 없으므로 0으로 시작)
+            timestamp: new Date(b.uploadedAt).getTime(),
+          };
+        });
+        setSubmissions(mapped);
+      }
+    } catch (err) {
+      console.error("Failed to load submissions", err);
+    } finally {
+      setIsLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (userName) {
+      fetchSubmissions();
+    }
+  }, [userName, fetchSubmissions]);
 
   const sortedSubmissions = useMemo(() => {
     return [...submissions].sort((a, b) => {
       if (b.likes !== a.likes) {
         return b.likes - a.likes;
       }
-      return a.timestamp - b.timestamp;
+      return b.timestamp - a.timestamp; // 최신순
     });
   }, [submissions]);
 
@@ -317,8 +360,6 @@ const PulitzerAwardPage: React.FC<{ onBack: () => void }> = ({ onBack }) => {
       const timestamp = Date.now();
       const safeFileName = selectedFile.name.replace(/\s+/g, '_');
       
-      // 사용자 요청에 따라 pulitzer/{멤버코드}/{타임스탬프}-{파일명} 경로로 설정
-      // Vercel Blob은 경로에 폴더가 없으면 자동 생성함
       const blobPath = `pulitzer/${userId}/${timestamp}-${safeFileName}`;
       
       const response = await fetch(`/api/upload?filename=${encodeURIComponent(blobPath)}`, {
@@ -326,24 +367,20 @@ const PulitzerAwardPage: React.FC<{ onBack: () => void }> = ({ onBack }) => {
         body: selectedFile,
       });
 
-      let finalImageUrl = previewUrl || '';
       if (response.ok) {
         const data = await response.json();
-        finalImageUrl = data.url;
+        const newSubmission: PulitzerSubmission = {
+          id: data.url,
+          userId,
+          userName,
+          imageUrl: data.url,
+          likes: 0,
+          timestamp,
+        };
+        setSubmissions(prev => [newSubmission, ...prev]);
+        setSelectedFile(null);
+        setPreviewUrl(null);
       }
-
-      const newSubmission: PulitzerSubmission = {
-        id: `p-${timestamp}`,
-        userId,
-        userName,
-        imageUrl: finalImageUrl,
-        likes: 0,
-        timestamp,
-      };
-      
-      setSubmissions(prev => [newSubmission, ...prev]);
-      setSelectedFile(null);
-      setPreviewUrl(null);
     } catch (err) {
       console.error("Upload failed", err);
     } finally {
@@ -486,7 +523,12 @@ const PulitzerAwardPage: React.FC<{ onBack: () => void }> = ({ onBack }) => {
         </div>
       </header>
 
-      {submissions.length > 0 ? (
+      {isLoading ? (
+        <div className="flex-grow flex flex-col items-center justify-center py-20">
+           <div className="w-16 h-16 border-4 border-brand/20 border-t-brand rounded-full animate-spin-slow mb-6" />
+           <p className="text-brand font-black uppercase tracking-widest">Loading Archives...</p>
+        </div>
+      ) : submissions.length > 0 ? (
         <>
           <section className="relative z-10 w-full max-w-7xl mx-auto px-6 mb-24">
             <div className="flex items-center gap-4 mb-12">
