@@ -92,7 +92,6 @@ const PasswordModal: React.FC<{ onClose: () => void, onUnlock: () => void, targe
 
   const handleVerify = (e: React.FormEvent) => {
     e.preventDefault();
-    // showcase view uses 0314, others use 4851
     const requiredPassword = targetView === 'showcase' ? '0314' : '4851';
     
     if (password === requiredPassword) {
@@ -161,7 +160,6 @@ const IntroPage: React.FC<{ onBack: () => void }> = ({ onBack }) => {
       </header>
 
       <main className="relative z-10 container mx-auto max-w-4xl px-6 pb-32 flex flex-col gap-12">
-        {/* Must-haves Section */}
         <section className="bg-white/5 border border-white/10 rounded-[2.5rem] p-8 md:p-12 shadow-2xl">
           <div className="flex items-center gap-4 mb-10">
             <div className="p-3 bg-brand/20 rounded-2xl"><Shirt className="text-brand" size={28} /></div>
@@ -195,7 +193,6 @@ const IntroPage: React.FC<{ onBack: () => void }> = ({ onBack }) => {
           </div>
         </section>
 
-        {/* Optional Section */}
         <section className="grid grid-cols-1 md:grid-cols-2 gap-6">
           <div className="bg-white/5 border border-white/10 rounded-[2.5rem] p-8 flex flex-col gap-6">
             <div className="flex items-center gap-3">
@@ -224,7 +221,6 @@ const IntroPage: React.FC<{ onBack: () => void }> = ({ onBack }) => {
           </div>
         </section>
 
-        {/* Info & Participants */}
         <section className="bg-white/5 border border-white/10 rounded-[2.5rem] p-8 md:p-12">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-12">
             <div>
@@ -312,10 +308,6 @@ const PulitzerAwardPage: React.FC<{ onBack: () => void }> = ({ onBack }) => {
     }
   };
 
-  /**
-   * ACTUAL VERCEL BLOB UPLOAD LOGIC
-   * Targeted path: fashion-king/pulitzer/${userId}/${filename}
-   */
   const handleUpload = async () => {
     if (!selectedFile || !userName) return;
     setIsUploading(true);
@@ -323,29 +315,21 @@ const PulitzerAwardPage: React.FC<{ onBack: () => void }> = ({ onBack }) => {
     try {
       const userId = NAME_MAPPING[userName];
       const timestamp = Date.now();
-      const fileName = `${timestamp}-${selectedFile.name.replace(/\s+/g, '_')}`;
+      const safeFileName = selectedFile.name.replace(/\s+/g, '_');
       
-      // Vercel Blob structure pathing
-      const blobPath = `fashion-king/pulitzer/${userId}/${fileName}`;
+      // 사용자 요청에 따라 pulitzer/{멤버코드}/{타임스탬프}-{파일명} 경로로 설정
+      // Vercel Blob은 경로에 폴더가 없으면 자동 생성함
+      const blobPath = `pulitzer/${userId}/${timestamp}-${safeFileName}`;
       
-      // In a real Vercel environment, we call the API route to perform the server-side upload to Blob
       const response = await fetch(`/api/upload?filename=${encodeURIComponent(blobPath)}`, {
         method: 'POST',
         body: selectedFile,
-        headers: {
-          'content-type': selectedFile.type,
-        },
       });
 
       let finalImageUrl = previewUrl || '';
-      
       if (response.ok) {
         const data = await response.json();
-        finalImageUrl = data.url; // This is the URL from Vercel Blob
-      } else {
-        // Mock success for local demo if API route is not present
-        console.warn("Upload API route not found. Using simulation for path:", blobPath);
-        await new Promise(resolve => setTimeout(resolve, 1500));
+        finalImageUrl = data.url;
       }
 
       const newSubmission: PulitzerSubmission = {
@@ -375,11 +359,8 @@ const PulitzerAwardPage: React.FC<{ onBack: () => void }> = ({ onBack }) => {
       const currentLikes = prev[userName] ? new Set(prev[userName]) : new Set<string>();
       const alreadyLiked = currentLikes.has(id);
       
-      if (alreadyLiked) {
-        currentLikes.delete(id);
-      } else {
-        currentLikes.add(id);
-      }
+      if (alreadyLiked) currentLikes.delete(id);
+      else currentLikes.add(id);
 
       setSubmissions(prevSubs => prevSubs.map(s => {
         if (s.id === id) {
@@ -395,9 +376,7 @@ const PulitzerAwardPage: React.FC<{ onBack: () => void }> = ({ onBack }) => {
     });
   };
 
-  const isLikedByUser = (id: string) => {
-    return userName && userLikedIds[userName]?.has(id);
-  };
+  const isLikedByUser = (id: string) => userName && userLikedIds[userName]?.has(id);
 
   if (!userName) {
     return (
@@ -454,11 +433,6 @@ const PulitzerAwardPage: React.FC<{ onBack: () => void }> = ({ onBack }) => {
         </div>
       )}
 
-      <div className="fixed inset-0 pointer-events-none">
-        <div className="absolute inset-0 bg-[url('https://grainy-gradients.vercel.app/noise.svg')] opacity-10 mix-blend-overlay" />
-        <div className="absolute top-[-20%] left-[-10%] w-[60%] h-[60%] bg-brand/5 rounded-full blur-[200px]" />
-      </div>
-
       <header className="relative z-10 container mx-auto max-w-7xl px-6 py-8 md:py-12 flex flex-col">
         <div className="flex justify-between items-center mb-12">
           <button onClick={onBack} className="flex items-center gap-2 text-gray-500 hover:text-brand transition-colors group">
@@ -469,7 +443,7 @@ const PulitzerAwardPage: React.FC<{ onBack: () => void }> = ({ onBack }) => {
           <div className="flex items-center gap-4 bg-brand/10 px-4 py-2 rounded-full border border-brand/20">
             <Users size={14} className="text-brand" />
             <span className="text-[10px] font-black text-white uppercase tracking-widest">{userName} 님</span>
-            <button onClick={() => setUserName('')} className="text-brand/50 hover:text-brand transition-colors" title="Change Name"><RefreshCw size={14} /></button>
+            <button onClick={() => setUserName('')} className="text-brand/50 hover:text-brand transition-colors"><RefreshCw size={14} /></button>
           </div>
         </div>
 
@@ -478,12 +452,8 @@ const PulitzerAwardPage: React.FC<{ onBack: () => void }> = ({ onBack }) => {
             바보이반 <span className="text-brand">퓰리처상</span>
           </h1>
           <p className="text-gray-500 text-xs md:text-sm font-bold uppercase tracking-[0.2em] mb-4">Official Photo Archive Feed</p>
-          <div className="inline-flex items-center gap-3 px-6 py-2 rounded-full bg-white/5 border border-white/10 mb-12">
-             <Info size={14} className="text-brand" />
-             <span className="text-[11px] font-black text-gray-400 uppercase tracking-widest">가장 많은 좋아요를 받은 이미지 순으로 표시됩니다 (동점 시 먼저 올린 순)</span>
-          </div>
           
-          <div className="block">
+          <div className="block mt-12">
           {!previewUrl ? (
             <button 
               onClick={() => fileInputRef.current?.click()} 
@@ -502,7 +472,7 @@ const PulitzerAwardPage: React.FC<{ onBack: () => void }> = ({ onBack }) => {
                   {isUploading && (
                     <div className="absolute inset-0 bg-black/80 flex flex-col items-center justify-center backdrop-blur-sm">
                       <div className="w-10 h-10 border-2 border-brand/20 border-t-brand rounded-full animate-spin-slow mb-4" />
-                      <p className="text-brand text-xs font-black animate-pulse">SAVING TO FOLDER...</p>
+                      <p className="text-brand text-xs font-black animate-pulse">SAVING TO MEMBER FOLDER...</p>
                     </div>
                   )}
               </div>
@@ -559,11 +529,6 @@ const PulitzerAwardPage: React.FC<{ onBack: () => void }> = ({ onBack }) => {
           </section>
 
           <main className="relative z-10 w-full max-w-[1800px] mx-auto px-4 md:px-8">
-            <div className="flex items-center gap-4 mb-8">
-               <div className="h-px flex-grow bg-white/5" />
-               <span className="text-[10px] font-black text-gray-600 uppercase tracking-[0.5em]">Global Archive</span>
-               <div className="h-px flex-grow bg-white/5" />
-            </div>
             <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-2 md:gap-4">
               {rest.map((sub, idx) => (
                 <div key={sub.id} onClick={() => setLightboxSub(sub)} className="group relative aspect-[3/4] bg-neutral-900 rounded-lg md:rounded-2xl overflow-hidden cursor-pointer border border-white/5 hover:border-brand/40 transition-all duration-700 hover:-translate-y-1 animate-[fadeInUp_0.8s_ease-out_forwards] opacity-0" style={{ animationDelay: `${0.1 + idx * 0.05}s` }}>
@@ -589,9 +554,7 @@ const PulitzerAwardPage: React.FC<{ onBack: () => void }> = ({ onBack }) => {
            <div className="p-12 rounded-[3rem] border border-white/5 bg-white/[0.02] backdrop-blur-3xl">
               <Camera size={64} className="text-gray-700 mx-auto mb-8 opacity-20" />
               <h3 className="text-2xl font-black text-white uppercase tracking-tighter italic mb-4">아직 제출된 작품이 없습니다</h3>
-              <p className="text-gray-500 text-sm max-w-sm leading-relaxed font-medium">
-                바보이반 최고의 순간을 담은 사진을 가장 먼저 제출하고 명예의 전당 주인공이 되어보세요!
-              </p>
+              <p className="text-gray-500 text-sm max-w-sm leading-relaxed font-medium">바보이반 최고의 순간을 담은 사진을 가장 먼저 제출하고 명예의 전당 주인공이 되어보세요!</p>
            </div>
         </div>
       )}
@@ -612,9 +575,9 @@ const PortalScreen: React.FC<{ onNavigate: (view: ViewState | string, label: str
     <div className="fixed inset-0 z-[1500] flex flex-col items-center justify-center bg-neutral-950 p-4 md:p-6 animate-[fadeIn_1s_ease-out] overflow-y-auto no-scrollbar">
       <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[150%] h-[150%] bg-[radial-gradient(circle_at_center,rgba(252,110,34,0.05)_0%,transparent_60%)] pointer-events-none" />
       <div className="relative z-10 w-full max-w-5xl py-12">
-        <header className="text-center mb-12 md:mb-20 animate-[fadeInDown_0.8s_ease-out]">
+        <header className="text-center mb-12 md:mb-20">
           <DiamondLogo className="w-32 h-12 mx-auto mb-8" />
-          <h2 className="text-[9px] md:text-[10px] font-black tracking-[1.5em] text-brand uppercase mb-4 md:mb-6 drop-shadow-lg">Select Destination</h2>
+          <h2 className="text-[9px] md:text-[10px] font-black tracking-[1.5em] text-brand uppercase mb-4 md:mb-6">Select Destination</h2>
           <h3 className="text-4xl md:text-8xl font-black text-white uppercase tracking-tighter leading-none italic">babanbam <span className="text-brand">HUB</span></h3>
         </header>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-8">
@@ -627,7 +590,7 @@ const PortalScreen: React.FC<{ onNavigate: (view: ViewState | string, label: str
             >
               <div className="absolute top-0 right-0 p-8 opacity-[0.03] group-hover:opacity-[0.1] transition-opacity"><item.icon size={150} /></div>
               <div className="relative z-10 flex flex-col">
-                <div className={`mb-3 md:mb-6 p-3 md:p-4 rounded-2xl w-fit ${item.color === 'brand' ? 'bg-brand text-white' : 'bg-white/10 text-white'} group-hover:scale-110 transition-transform`}><item.icon size={24} /></div>
+                <div className={`mb-3 md:mb-6 p-3 md:p-4 rounded-2xl w-fit ${item.color === 'brand' ? 'bg-brand text-white' : 'bg-white/10 text-white'}`}><item.icon size={24} /></div>
                 <span className="text-white/40 text-[8px] md:text-[10px] font-black uppercase tracking-[0.4em] mb-2">{item.sub}</span>
                 <span className="text-xl md:text-4xl font-black text-white uppercase tracking-tighter group-hover:text-brand transition-colors">{item.label}</span>
               </div>
@@ -644,9 +607,7 @@ const App: React.FC = () => {
   const [view, setView] = useState<ViewState>('landing');
   const [activeIndex, setActiveIndex] = useState(0);
   const [isCenterFlipped, setIsCenterFlipped] = useState(false);
-  const [isReady, setIsReady] = useState(false);
   const [playbackKey, setPlaybackKey] = useState(0);
-  
   const [lockModal, setLockModal] = useState<{ isOpen: boolean, label: string, targetView: ViewState } | null>(null);
 
   useEffect(() => {
@@ -663,14 +624,11 @@ const App: React.FC = () => {
       setLockModal({ isOpen: true, label, targetView: target as ViewState });
       return;
     }
-
-    if (target === 'showcase') setIsReady(true);
     setView(target as ViewState);
   };
 
   const handleUnlock = () => {
     if (lockModal) {
-      if (lockModal.targetView === 'showcase') setIsReady(true);
       setView(lockModal.targetView);
       setLockModal(null);
     }
@@ -683,7 +641,6 @@ const App: React.FC = () => {
     const absOffset = Math.abs(offset);
     const inTrio = absOffset <= 1;
     const isMobile = typeof window !== 'undefined' && window.innerWidth < 768;
-    
     const trioSpacing = isMobile ? 105 : 170; 
     let translateX = offset === 0 ? 0 : offset === 1 ? trioSpacing : offset === -1 ? -trioSpacing : offset > 1 ? trioSpacing + 80 + (offset - 1) * 35 : -trioSpacing - 80 + (offset + 1) * 35;
     
@@ -700,15 +657,7 @@ const App: React.FC = () => {
   
   return (
     <>
-      {lockModal?.isOpen && (
-        <PasswordModal 
-          targetLabel={lockModal.label} 
-          targetView={lockModal.targetView}
-          onUnlock={handleUnlock}
-          onClose={() => setLockModal(null)} 
-        />
-      )}
-
+      {lockModal?.isOpen && <PasswordModal targetLabel={lockModal.label} targetView={lockModal.targetView} onUnlock={handleUnlock} onClose={() => setLockModal(null)} />}
       {view === 'portal' && <PortalScreen onNavigate={handleNavigate} />}
       {view === 'intro' && <IntroPage onBack={() => setView('portal')} />}
       {view === 'pulitzer' && <PulitzerAwardPage onBack={() => setView('portal')} />}
@@ -740,9 +689,6 @@ const App: React.FC = () => {
 
       {view === 'showcase' && (
         <div className="min-h-screen bg-neutral-950 text-white relative overflow-hidden flex flex-col font-sans animate-[fadeIn_1s]">
-          <div className="absolute top-10 left-1/2 -translate-x-1/2 z-0 opacity-15 pointer-events-none">
-             <DiamondLogo className="w-[85vw] h-[35vh]" />
-          </div>
           <main className="relative flex-grow flex flex-col items-center justify-center z-10 w-full overflow-visible">
             <button onClick={() => setView('portal')} className="fixed top-6 left-6 z-[300] p-4 bg-black/50 border border-white/10 rounded-full hover:bg-brand transition-all shadow-xl"><Home size={24} /></button>
             <button onClick={prevSlide} className="fixed left-2 md:left-8 top-1/2 -translate-y-1/2 z-[300] p-3 bg-black/60 border border-white/10 rounded-full hover:bg-brand transition-all hover:scale-110"><ChevronLeft size={36} /></button>
@@ -769,7 +715,7 @@ const App: React.FC = () => {
             </div>
             <div className="flex items-center gap-8">
                <DiamondLogo className="w-20 h-8 opacity-60 hover:opacity-100 transition-opacity" />
-               <button onClick={() => handleNavigate('org_chart', '바보이반 조직도')} className="p-4 bg-white/5 border border-white/10 rounded-full hover:bg-brand transition-all shadow-lg hover:rotate-90 transition-transform duration-500"><LayoutDashboard size={22} /></button>
+               <button onClick={() => setView('org_chart')} className="p-4 bg-white/5 border border-white/10 rounded-full hover:bg-brand transition-all shadow-lg hover:rotate-90 duration-500"><LayoutDashboard size={22} /></button>
             </div>
           </div>
         </div>

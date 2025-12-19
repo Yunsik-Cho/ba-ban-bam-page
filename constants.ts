@@ -1,6 +1,9 @@
+
 import { Character } from './types.ts';
 
-const BASE_URL = 'https://vyz3k5asflxz0n5o.public.blob.vercel-storage.com/fashion-king';
+// Vercel Blob 스토리지의 루트 URL
+export const BLOB_ROOT_URL = 'https://vyz3k5asflxz0n5o.public.blob.vercel-storage.com';
+const BASE_URL = `${BLOB_ROOT_URL}/fashion-king`;
 
 // Shared constants for image/video fallbacks and error handling
 export const SAMPLE_IMAGE = 'https://images.unsplash.com/photo-1539571696357-5a69c17a67c6?q=80&w=1000&auto=format&fit=crop';
