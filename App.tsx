@@ -20,7 +20,6 @@ const NAME_MAPPING: Record<string, number> = {
   '이민재': 11, '전시완': 12, '조윤식': 13, '김상우': 14
 };
 
-// ID를 기반으로 이름을 찾기 위한 역방향 매핑
 const ID_TO_NAME: Record<number, string> = Object.entries(NAME_MAPPING).reduce((acc, [name, id]) => {
   acc[id] = name;
   return acc;
@@ -111,7 +110,7 @@ const PasswordModal: React.FC<{ onClose: () => void, onUnlock: () => void, targe
 
   return (
     <div className="fixed inset-0 z-[5000] flex items-center justify-center p-6 bg-black/90 backdrop-blur-2xl animate-[fadeIn_0.3s_ease-out]">
-      <div className="relative w-full max-w-md bg-neutral-900 border border-white/10 rounded-[2.5rem] p-8 md:p-12 shadow-[0_0_100px_rgba(252,110,34,0.15)] overflow-hidden">
+      <div className="relative w-full max-md bg-neutral-900 border border-white/10 rounded-[2.5rem] p-8 md:p-12 shadow-[0_0_100px_rgba(252,110,34,0.15)] overflow-hidden">
         <button onClick={onClose} className="absolute top-6 right-6 text-gray-500 hover:text-white transition-colors">
           <X size={24} />
         </button>
@@ -293,35 +292,56 @@ const PulitzerAwardPage: React.FC<{ onBack: () => void }> = ({ onBack }) => {
 
   const [userLikedIds, setUserLikedIds] = useState<Record<string, Set<string>>>({});
 
-  // 블롭 스토리지에서 기존 제출물 불러오기
   const fetchSubmissions = useCallback(async () => {
     setIsLoading(true);
     try {
-      const response = await fetch('/api/list');
-      if (response.ok) {
-        const blobs = await response.json();
-        const mapped: PulitzerSubmission[] = blobs.map((b: any) => {
-          // pathname 예시: pulitzer/13/1734567890000-file.jpg
-          const parts = b.pathname.split('/');
-          const userId = parseInt(parts[1]);
-          const name = ID_TO_NAME[userId] || 'Unknown';
-          return {
-            id: b.url,
-            userId,
-            userName: name,
-            imageUrl: b.url,
-            likes: 0, // 기본값 (좋아요 데이터는 별도 저장소가 없으므로 0으로 시작)
-            timestamp: new Date(b.uploadedAt).getTime(),
-          };
+      // 사진 목록과 좋아요 데이터를 병렬로 불러옵니다.
+      const [blobsRes, likesRes] = await Promise.all([
+        fetch('/api/list'),
+        fetch('/api/likes')
+      ]);
+
+      let blobs = [];
+      let likesMap: Record<string, string[]> = {};
+
+      if (blobsRes.ok) blobs = await blobsRes.json();
+      if (likesRes.ok) likesMap = await likesRes.json();
+
+      const mapped: PulitzerSubmission[] = blobs.map((b: any) => {
+        const parts = b.pathname.split('/');
+        const userId = parseInt(parts[1]);
+        const name = ID_TO_NAME[userId] || 'Unknown';
+        const submissionLikes = likesMap[b.url] || [];
+        
+        return {
+          id: b.url,
+          userId,
+          userName: name,
+          imageUrl: b.url,
+          likes: submissionLikes.length,
+          timestamp: new Date(b.uploadedAt).getTime(),
+          isLiked: userName ? submissionLikes.includes(userName) : false,
+        };
+      });
+
+      // 현재 사용자의 좋아요 상태 업데이트
+      if (userName) {
+        const newUserLikedIds: Record<string, Set<string>> = { [userName]: new Set() };
+        Object.entries(likesMap).forEach(([url, users]) => {
+          if (users.includes(userName)) {
+            newUserLikedIds[userName].add(url);
+          }
         });
-        setSubmissions(mapped);
+        setUserLikedIds(newUserLikedIds);
       }
+
+      setSubmissions(mapped);
     } catch (err) {
       console.error("Failed to load submissions", err);
     } finally {
       setIsLoading(false);
     }
-  }, []);
+  }, [userName]);
 
   useEffect(() => {
     if (userName) {
@@ -334,7 +354,7 @@ const PulitzerAwardPage: React.FC<{ onBack: () => void }> = ({ onBack }) => {
       if (b.likes !== a.likes) {
         return b.likes - a.likes;
       }
-      return b.timestamp - a.timestamp; // 최신순
+      return b.timestamp - a.timestamp;
     });
   }, [submissions]);
 
@@ -359,7 +379,6 @@ const PulitzerAwardPage: React.FC<{ onBack: () => void }> = ({ onBack }) => {
       const userId = NAME_MAPPING[userName];
       const timestamp = Date.now();
       const safeFileName = selectedFile.name.replace(/\s+/g, '_');
-      
       const blobPath = `pulitzer/${userId}/${timestamp}-${safeFileName}`;
       
       const response = await fetch(`/api/upload?filename=${encodeURIComponent(blobPath)}`, {
@@ -376,6 +395,7 @@ const PulitzerAwardPage: React.FC<{ onBack: () => void }> = ({ onBack }) => {
           imageUrl: data.url,
           likes: 0,
           timestamp,
+          isLiked: false,
         };
         setSubmissions(prev => [newSubmission, ...prev]);
         setSelectedFile(null);
@@ -388,21 +408,23 @@ const PulitzerAwardPage: React.FC<{ onBack: () => void }> = ({ onBack }) => {
     }
   };
 
-  const handleLike = (id: string, e?: React.MouseEvent) => {
+  const handleLike = async (id: string, e?: React.MouseEvent) => {
     e?.stopPropagation();
     if (!userName) return;
 
+    // 낙관적 업데이트
+    let alreadyLiked = false;
     setUserLikedIds(prev => {
       const currentLikes = prev[userName] ? new Set(prev[userName]) : new Set<string>();
-      const alreadyLiked = currentLikes.has(id);
+      alreadyLiked = currentLikes.has(id);
       
       if (alreadyLiked) currentLikes.delete(id);
       else currentLikes.add(id);
 
       setSubmissions(prevSubs => prevSubs.map(s => {
         if (s.id === id) {
-          const nextLikes = alreadyLiked ? s.likes - 1 : s.likes + 1;
-          const updatedSub = { ...s, likes: nextLikes, isLiked: !alreadyLiked };
+          const nextLikesCount = alreadyLiked ? s.likes - 1 : s.likes + 1;
+          const updatedSub = { ...s, likes: nextLikesCount, isLiked: !alreadyLiked };
           if (lightboxSub?.id === id) setLightboxSub(updatedSub);
           return updatedSub;
         }
@@ -411,6 +433,18 @@ const PulitzerAwardPage: React.FC<{ onBack: () => void }> = ({ onBack }) => {
 
       return { ...prev, [userName]: currentLikes };
     });
+
+    // 서버 동기화
+    try {
+      await fetch('/api/likes', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ imageUrl: id, userName }),
+      });
+    } catch (err) {
+      console.error("Failed to sync like", err);
+      // 에러 발생 시 원래 상태로 복구하는 로직은 복잡도를 고려하여 생략하거나 간단한 알림만 추가
+    }
   };
 
   const isLikedByUser = (id: string) => userName && userLikedIds[userName]?.has(id);
