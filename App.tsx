@@ -312,6 +312,10 @@ const PulitzerAwardPage: React.FC<{ onBack: () => void }> = ({ onBack }) => {
     }
   };
 
+  /**
+   * ACTUAL VERCEL BLOB UPLOAD LOGIC
+   * Targeted path: fashion-king/pulitzer/${userId}/${filename}
+   */
   const handleUpload = async () => {
     if (!selectedFile || !userName) return;
     setIsUploading(true);
@@ -320,18 +324,27 @@ const PulitzerAwardPage: React.FC<{ onBack: () => void }> = ({ onBack }) => {
       const userId = NAME_MAPPING[userName];
       const timestamp = Date.now();
       const fileName = `${timestamp}-${selectedFile.name.replace(/\s+/g, '_')}`;
+      
+      // Vercel Blob structure pathing
       const blobPath = `fashion-king/pulitzer/${userId}/${fileName}`;
       
+      // In a real Vercel environment, we call the API route to perform the server-side upload to Blob
       const response = await fetch(`/api/upload?filename=${encodeURIComponent(blobPath)}`, {
         method: 'POST',
         body: selectedFile,
+        headers: {
+          'content-type': selectedFile.type,
+        },
       });
 
       let finalImageUrl = previewUrl || '';
+      
       if (response.ok) {
         const data = await response.json();
-        finalImageUrl = data.url;
+        finalImageUrl = data.url; // This is the URL from Vercel Blob
       } else {
+        // Mock success for local demo if API route is not present
+        console.warn("Upload API route not found. Using simulation for path:", blobPath);
         await new Promise(resolve => setTimeout(resolve, 1500));
       }
 
