@@ -8,7 +8,8 @@ import {
   ShieldCheck, PieChart, Briefcase, Heart, Rocket, Building2,
   Users, LayoutDashboard, Crown, Camera, ArrowRight, Home, Info, X,
   Heart as HeartIcon, Plus, Maximize2, CheckCircle2, Upload, Trophy, Medal,
-  Gift, Scissors, Shirt, AlertTriangle, MessageSquare, MapPin, Calendar, Clock
+  Gift, Scissors, Shirt, AlertTriangle, MessageSquare, MapPin, Calendar, Clock,
+  Lock, KeyRound, CalendarDays
 } from 'lucide-react';
 
 type ViewState = 'landing' | 'portal' | 'showcase' | 'org_chart' | 'pulitzer' | 'intro';
@@ -19,18 +20,8 @@ const NAME_MAPPING: Record<string, number> = {
   '이민재': 11, '전시완': 12, '조윤식': 13, '김상우': 14
 };
 
-// Define SORTED_NAMES at top level so all components can access it
 const SORTED_NAMES = Object.keys(NAME_MAPPING).sort((a, b) => a.localeCompare(b, 'ko'));
-
-const INITIAL_SUBMISSIONS: PulitzerSubmission[] = [
-  { id: 'p1', userId: 13, userName: '조윤식', imageUrl: 'https://images.unsplash.com/photo-1492691527719-9d1e07e534b4?q=80&w=800', likes: 124, timestamp: Date.now() - 86400000 },
-  { id: 'p2', userId: 1, userName: '안치훈', imageUrl: 'https://images.unsplash.com/photo-1542038784456-1ea8e935640e?q=80&w=800', likes: 89, timestamp: Date.now() - 172800000 },
-  { id: 'p3', userId: 10, userName: '신준휘', imageUrl: 'https://images.unsplash.com/photo-1554080353-a576cf803bda?q=80&w=800', likes: 210, timestamp: Date.now() - 43200000 },
-  { id: 'p4', userId: 3, userName: '김성휘', imageUrl: 'https://images.unsplash.com/photo-1516035069371-29a1b244cc32?q=80&w=800', likes: 56, timestamp: Date.now() - 259200000 },
-  { id: 'p5', userId: 14, userName: '김상우', imageUrl: 'https://images.unsplash.com/photo-1520390138845-fd2d229dd553?q=80&w=800', likes: 342, timestamp: Date.now() - 500000 },
-  { id: 'p6', userId: 5, userName: '김태훈', imageUrl: 'https://images.unsplash.com/photo-1470071459604-3b5ec3a7fe05?q=80&w=800', likes: 77, timestamp: Date.now() - 1200000 },
-  { id: 'p7', userId: 11, userName: '이민재', imageUrl: 'https://images.unsplash.com/photo-1493246507139-91e8bef99c02?q=80&w=800', likes: 450, timestamp: Date.now() - 300000 },
-];
+const INITIAL_SUBMISSIONS: PulitzerSubmission[] = [];
 
 export const DiamondLogo = ({ className = "w-20 h-8", color = "text-brand" }) => (
   <svg viewBox="0 0 240 80" className={`${color} filter drop-shadow-[0_0_8px_rgba(252,110,34,0.5)] ${className}`}>
@@ -90,6 +81,56 @@ const LandingScreen: React.FC<{ onEnter: () => void }> = ({ onEnter }) => {
           <MousePointer2 size={18} />
           <span className="text-sm font-bold tracking-[0.4em] uppercase">Click to Enter</span>
         </div>
+      </div>
+    </div>
+  );
+};
+
+const PasswordModal: React.FC<{ onClose: () => void, onUnlock: () => void, targetLabel: string }> = ({ onClose, onUnlock, targetLabel }) => {
+  const [password, setPassword] = useState('');
+  const [error, setError] = useState(false);
+
+  const handleVerify = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (password === '4851') {
+      onUnlock();
+      setError(false);
+    } else {
+      setError(true);
+      setPassword('');
+    }
+  };
+
+  return (
+    <div className="fixed inset-0 z-[5000] flex items-center justify-center p-6 bg-black/90 backdrop-blur-2xl animate-[fadeIn_0.3s_ease-out]">
+      <div className="relative w-full max-w-md bg-neutral-900 border border-white/10 rounded-[2.5rem] p-8 md:p-12 shadow-[0_0_100px_rgba(252,110,34,0.15)] overflow-hidden">
+        <button onClick={onClose} className="absolute top-6 right-6 text-gray-500 hover:text-white transition-colors">
+          <X size={24} />
+        </button>
+
+        <form onSubmit={handleVerify} className="flex flex-col items-center text-center">
+          <div className={`p-5 rounded-3xl mb-8 transition-colors ${error ? 'bg-red-500/20 text-red-500 animate-shake' : 'bg-brand/20 text-brand'}`}>
+            <Lock size={32} />
+          </div>
+          <h3 className="text-2xl font-black text-white uppercase italic tracking-tighter mb-2">{targetLabel}</h3>
+          <p className="text-brand text-sm font-black uppercase italic tracking-widest mb-10">D-Day에 오픈 예정입니다.</p>
+          
+          <input 
+            type="password" 
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            placeholder="••••"
+            autoFocus
+            className={`w-full bg-white/5 border ${error ? 'border-red-500/50' : 'border-white/10'} rounded-2xl py-5 text-center text-3xl tracking-[0.5em] font-black text-white focus:outline-none focus:border-brand/50 transition-all mb-8`}
+          />
+          
+          <button type="submit" className="w-full py-5 bg-brand text-white font-black text-lg rounded-2xl hover:brightness-110 transition-all shadow-xl uppercase tracking-widest flex items-center justify-center gap-3">
+            <KeyRound size={20} />
+            Unlock Access
+          </button>
+          
+          {error && <p className="mt-6 text-red-500 text-[10px] font-black uppercase tracking-widest animate-pulse">Incorrect Password</p>}
+        </form>
       </div>
     </div>
   );
@@ -247,7 +288,12 @@ const PulitzerAwardPage: React.FC<{ onBack: () => void }> = ({ onBack }) => {
   const [userLikedIds, setUserLikedIds] = useState<Record<string, Set<string>>>({});
 
   const sortedSubmissions = useMemo(() => {
-    return [...submissions].sort((a, b) => b.likes - a.likes);
+    return [...submissions].sort((a, b) => {
+      if (b.likes !== a.likes) {
+        return b.likes - a.likes;
+      }
+      return a.timestamp - b.timestamp;
+    });
   }, [submissions]);
 
   const top3 = useMemo(() => sortedSubmissions.slice(0, 3), [sortedSubmissions]);
@@ -394,8 +440,13 @@ const PulitzerAwardPage: React.FC<{ onBack: () => void }> = ({ onBack }) => {
           <h1 className="text-4xl md:text-8xl font-black text-white mb-4 uppercase tracking-tighter italic drop-shadow-2xl">
             바보이반 <span className="text-brand">퓰리처상</span>
           </h1>
-          <p className="text-gray-500 text-xs md:text-sm font-bold uppercase tracking-[0.2em] mb-12">Official Photo Archive Feed</p>
+          <p className="text-gray-500 text-xs md:text-sm font-bold uppercase tracking-[0.2em] mb-4">Official Photo Archive Feed</p>
+          <div className="inline-flex items-center gap-3 px-6 py-2 rounded-full bg-white/5 border border-white/10 mb-12">
+             <Info size={14} className="text-brand" />
+             <span className="text-[11px] font-black text-gray-400 uppercase tracking-widest">가장 많은 좋아요를 받은 이미지 순으로 표시됩니다 (동점 시 먼저 올린 순)</span>
+          </div>
           
+          <div className="block">
           {!previewUrl ? (
             <button 
               onClick={() => fileInputRef.current?.click()} 
@@ -424,85 +475,98 @@ const PulitzerAwardPage: React.FC<{ onBack: () => void }> = ({ onBack }) => {
               </button>
             </div>
           )}
+          </div>
         </div>
       </header>
 
-      {/* Top 3 Section - Pyramid structure on mobile */}
-      <section className="relative z-10 w-full max-w-7xl mx-auto px-6 mb-24">
-        <div className="flex items-center gap-4 mb-12">
-           <div className="h-px flex-grow bg-brand/30" />
-           <Trophy className="text-brand animate-pulse" size={32} />
-           <span className="text-2xl md:text-4xl font-black text-white uppercase tracking-tighter italic">HALL OF FAME</span>
-           <div className="h-px flex-grow bg-brand/30" />
-        </div>
-        
-        <div className="grid grid-cols-2 sm:grid-cols-3 gap-6 md:gap-10">
-           {top3.map((sub, idx) => (
-             <div 
-              key={`top-${sub.id}`} 
-              onClick={() => setLightboxSub(sub)} 
-              className={`group relative aspect-[3/4] bg-neutral-900 rounded-[2rem] overflow-hidden cursor-pointer border-2 border-white/10 hover:border-brand transition-all duration-700 hover:-translate-y-2 
-                ${idx === 0 ? 'col-span-2 sm:col-span-1 sm:order-2 scale-105 z-20 shadow-[0_20px_60px_rgba(252,110,34,0.2)]' : idx === 1 ? 'sm:order-1' : 'sm:order-3'}`}
-              >
-               <img src={sub.imageUrl} className="w-full h-full object-cover transition-all duration-1000 group-hover:scale-110" alt={`Top ${idx+1}`} />
-               <div className="absolute top-4 left-4 flex items-center gap-2 bg-black/60 backdrop-blur-xl px-3 py-1.5 rounded-full border border-white/20">
-                  <Medal size={14} className={idx === 0 ? 'text-yellow-400' : idx === 1 ? 'text-gray-300' : 'text-orange-400'} />
-                  <span className="text-[9px] font-black uppercase tracking-widest">RANK #{idx+1}</span>
-               </div>
-               <div className="absolute inset-0 bg-gradient-to-t from-black via-transparent to-transparent p-6 flex flex-col justify-end">
-                  <div className="flex items-end justify-between">
-                    <div className="flex flex-col">
-                      <h4 className="text-xl md:text-2xl font-black text-white uppercase tracking-tighter italic">{sub.userName}</h4>
-                    </div>
-                    <button 
-                      onClick={(e) => handleLike(sub.id, e)}
-                      className={`flex items-center gap-1.5 text-xl font-black transition-colors ${isLikedByUser(sub.id) ? 'text-brand' : 'text-white/60 hover:text-brand'}`}
-                    >
-                       <HeartIcon size={20} fill={isLikedByUser(sub.id) ? "currentColor" : "none"} />
-                       <span className="tabular-nums">{sub.likes}</span>
-                    </button>
-                  </div>
-               </div>
-             </div>
-           ))}
-        </div>
-      </section>
-
-      {/* Main Gallery */}
-      <main className="relative z-10 w-full max-w-[1800px] mx-auto px-4 md:px-8">
-        <div className="flex items-center gap-4 mb-8">
-           <div className="h-px flex-grow bg-white/5" />
-           <span className="text-[10px] font-black text-gray-600 uppercase tracking-[0.5em]">Global Archive</span>
-           <div className="h-px flex-grow bg-white/5" />
-        </div>
-        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-2 md:gap-4">
-          {rest.map((sub, idx) => (
-            <div key={sub.id} onClick={() => setLightboxSub(sub)} className="group relative aspect-[3/4] bg-neutral-900 rounded-lg md:rounded-2xl overflow-hidden cursor-pointer border border-white/5 hover:border-brand/40 transition-all duration-700 hover:-translate-y-1 animate-[fadeInUp_0.8s_ease-out_forwards] opacity-0" style={{ animationDelay: `${0.1 + idx * 0.05}s` }}>
-              <img src={sub.imageUrl} className="w-full h-full object-cover transition-all duration-1000 group-hover:scale-110" />
-              <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/20 to-transparent opacity-0 group-hover:opacity-100 transition-opacity p-4 flex flex-col justify-end">
-                <div className="flex items-center justify-between">
-                  <div className="flex flex-col">
-                    <span className="text-sm font-black text-white uppercase tracking-tighter italic">{sub.userName}</span>
-                  </div>
-                  <button onClick={(e) => handleLike(sub.id, e)} className={`flex items-center gap-1 px-3 py-1.5 rounded-full backdrop-blur-md border transition-all ${isLikedByUser(sub.id) ? 'bg-brand/20 border-brand text-brand shadow-[0_0_10px_brand]' : 'bg-black/40 border-white/20 text-white hover:bg-brand'}`}>
-                    <HeartIcon size={12} fill={isLikedByUser(sub.id) ? "currentColor" : "none"} />
-                    <span className="text-[10px] font-black tabular-nums">{sub.likes}</span>
-                  </button>
-                </div>
-              </div>
+      {submissions.length > 0 ? (
+        <>
+          <section className="relative z-10 w-full max-w-7xl mx-auto px-6 mb-24">
+            <div className="flex items-center gap-4 mb-12">
+               <div className="h-px flex-grow bg-brand/30" />
+               <Trophy className="text-brand animate-pulse" size={32} />
+               <span className="text-2xl md:text-4xl font-black text-white uppercase tracking-tighter italic">HALL OF FAME</span>
+               <div className="h-px flex-grow bg-brand/30" />
             </div>
-          ))}
+            
+            <div className="grid grid-cols-2 sm:grid-cols-3 gap-6 md:gap-10">
+               {top3.map((sub, idx) => (
+                 <div 
+                  key={`top-${sub.id}`} 
+                  onClick={() => setLightboxSub(sub)} 
+                  className={`group relative aspect-[3/4] bg-neutral-900 rounded-[2rem] overflow-hidden cursor-pointer border-2 border-white/10 hover:border-brand transition-all duration-700 hover:-translate-y-2 
+                    ${idx === 0 ? 'col-span-2 sm:col-span-1 sm:order-2 scale-105 z-20 shadow-[0_20px_60px_rgba(252,110,34,0.2)]' : idx === 1 ? 'sm:order-1' : 'sm:order-3'}`}
+                  >
+                   <img src={sub.imageUrl} className="w-full h-full object-cover transition-all duration-1000 group-hover:scale-110" alt={`Top ${idx+1}`} />
+                   <div className="absolute top-4 left-4 flex items-center gap-2 bg-black/60 backdrop-blur-xl px-3 py-1.5 rounded-full border border-white/20">
+                      <Medal size={14} className={idx === 0 ? 'text-yellow-400' : idx === 1 ? 'text-gray-300' : 'text-orange-400'} />
+                      <span className="text-[9px] font-black uppercase tracking-widest">RANK #{idx+1}</span>
+                   </div>
+                   <div className="absolute inset-0 bg-gradient-to-t from-black via-transparent to-transparent p-6 flex flex-col justify-end">
+                      <div className="flex items-end justify-between">
+                        <div className="flex flex-col">
+                          <h4 className="text-xl md:text-2xl font-black text-white uppercase tracking-tighter italic">{sub.userName}</h4>
+                        </div>
+                        <button 
+                          onClick={(e) => handleLike(sub.id, e)}
+                          className={`flex items-center gap-1.5 text-xl font-black transition-colors ${isLikedByUser(sub.id) ? 'text-brand' : 'text-white/60 hover:text-brand'}`}
+                        >
+                           <HeartIcon size={20} fill={isLikedByUser(sub.id) ? "currentColor" : "none"} />
+                           <span className="tabular-nums">{sub.likes}</span>
+                        </button>
+                      </div>
+                   </div>
+                 </div>
+               ))}
+            </div>
+          </section>
+
+          <main className="relative z-10 w-full max-w-[1800px] mx-auto px-4 md:px-8">
+            <div className="flex items-center gap-4 mb-8">
+               <div className="h-px flex-grow bg-white/5" />
+               <span className="text-[10px] font-black text-gray-600 uppercase tracking-[0.5em]">Global Archive</span>
+               <div className="h-px flex-grow bg-white/5" />
+            </div>
+            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-2 md:gap-4">
+              {rest.map((sub, idx) => (
+                <div key={sub.id} onClick={() => setLightboxSub(sub)} className="group relative aspect-[3/4] bg-neutral-900 rounded-lg md:rounded-2xl overflow-hidden cursor-pointer border border-white/5 hover:border-brand/40 transition-all duration-700 hover:-translate-y-1 animate-[fadeInUp_0.8s_ease-out_forwards] opacity-0" style={{ animationDelay: `${0.1 + idx * 0.05}s` }}>
+                  <img src={sub.imageUrl} className="w-full h-full object-cover transition-all duration-1000 group-hover:scale-110" />
+                  <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/20 to-transparent opacity-0 group-hover:opacity-100 transition-opacity p-4 flex flex-col justify-end">
+                    <div className="flex items-center justify-between">
+                      <div className="flex flex-col">
+                        <span className="text-sm font-black text-white uppercase tracking-tighter italic">{sub.userName}</span>
+                      </div>
+                      <button onClick={(e) => handleLike(sub.id, e)} className={`flex items-center gap-1 px-3 py-1.5 rounded-full backdrop-blur-md border transition-all ${isLikedByUser(sub.id) ? 'bg-brand/20 border-brand text-brand shadow-[0_0_10px_brand]' : 'bg-black/40 border-white/20 text-white hover:bg-brand'}`}>
+                        <HeartIcon size={12} fill={isLikedByUser(sub.id) ? "currentColor" : "none"} />
+                        <span className="text-[10px] font-black tabular-nums">{sub.likes}</span>
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </main>
+        </>
+      ) : (
+        <div className="flex-grow flex flex-col items-center justify-center p-12 text-center">
+           <div className="p-12 rounded-[3rem] border border-white/5 bg-white/[0.02] backdrop-blur-3xl">
+              <Camera size={64} className="text-gray-700 mx-auto mb-8 opacity-20" />
+              <h3 className="text-2xl font-black text-white uppercase tracking-tighter italic mb-4">아직 제출된 작품이 없습니다</h3>
+              <p className="text-gray-500 text-sm max-w-sm leading-relaxed font-medium">
+                바보이반 최고의 순간을 담은 사진을 가장 먼저 제출하고 명예의 전당 주인공이 되어보세요!
+              </p>
+           </div>
         </div>
-      </main>
+      )}
     </div>
   );
 };
 
-const PortalScreen: React.FC<{ onNavigate: (view: ViewState | string) => void }> = ({ onNavigate }) => {
+const PortalScreen: React.FC<{ onNavigate: (view: ViewState | string, label: string) => void }> = ({ onNavigate }) => {
   const menuItems = [
     { id: 'intro', label: '바보이반의 밤 소개', sub: 'The Eve Guide', icon: Info, color: 'brand' },
     { id: 'pulitzer', label: '바보이반 퓰리처상 지원', sub: 'Photo Awards', icon: Camera, color: 'brand' },
-    { id: 'fashion', label: '도전 패션왕', sub: 'Fashion Contest', icon: Crown, color: 'white', url: 'https://ba-ban-qzvuzmv46-yunsik-chos-projects.vercel.app/' },
+    { id: 'fashion', label: '도전 패션왕', sub: 'Fashion Contest', icon: Crown, color: 'white' },
     { id: 'showcase', label: '바보이반 멤버들', sub: 'The Members', icon: Users, color: 'brand' },
     { id: 'org_chart', label: '바보이반 조직도', sub: 'Architecture', icon: LayoutDashboard, color: 'white' },
   ];
@@ -520,7 +584,7 @@ const PortalScreen: React.FC<{ onNavigate: (view: ViewState | string) => void }>
           {menuItems.map((item, i) => (
             <button
               key={item.id}
-              onClick={() => item.url ? window.open(item.url, '_blank') : onNavigate(item.id as ViewState)}
+              onClick={() => onNavigate(item.id as ViewState, item.label)}
               className="group relative flex items-center p-6 md:p-10 rounded-[2rem] md:rounded-[3rem] bg-white/[0.03] border border-white/10 hover:border-brand/50 hover:bg-brand/5 transition-all duration-700 overflow-hidden text-left animate-[fadeInUp_0.8s_ease-out_forwards] opacity-0"
               style={{ animationDelay: `${0.1 + i * 0.1}s` }}
             >
@@ -545,6 +609,8 @@ const App: React.FC = () => {
   const [isCenterFlipped, setIsCenterFlipped] = useState(false);
   const [isReady, setIsReady] = useState(false);
   const [playbackKey, setPlaybackKey] = useState(0);
+  
+  const [lockModal, setLockModal] = useState<{ isOpen: boolean, label: string, targetView: ViewState } | null>(null);
 
   useEffect(() => {
     setIsCenterFlipped(false);
@@ -554,9 +620,23 @@ const App: React.FC = () => {
   const nextSlide = useCallback(() => setActiveIndex(p => (p + 1) % CHARACTERS.length), []);
   const prevSlide = useCallback(() => setActiveIndex(p => (p - 1 + CHARACTERS.length) % CHARACTERS.length), []);
 
-  const handleNavigate = (target: ViewState) => {
+  const handleNavigate = (target: ViewState | string, label: string) => {
+    const lockedViews = ['fashion', 'showcase', 'org_chart'];
+    if (lockedViews.includes(target)) {
+      setLockModal({ isOpen: true, label, targetView: target as ViewState });
+      return;
+    }
+
     if (target === 'showcase') setIsReady(true);
-    setView(target);
+    setView(target as ViewState);
+  };
+
+  const handleUnlock = () => {
+    if (lockModal) {
+      if (lockModal.targetView === 'showcase') setIsReady(true);
+      setView(lockModal.targetView);
+      setLockModal(null);
+    }
   };
 
   const getCardStyle = (index: number) => {
@@ -580,82 +660,83 @@ const App: React.FC = () => {
   };
 
   if (view === 'landing') return <LandingScreen onEnter={() => setView('portal')} />;
-  if (view === 'portal') return <PortalScreen onNavigate={handleNavigate} />;
-  if (view === 'intro') return <IntroPage onBack={() => setView('portal')} />;
-  if (view === 'pulitzer') return <PulitzerAwardPage onBack={() => setView('portal')} />;
-
-  if (view === 'org_chart') {
-    const CEO = CHARACTERS.find(c => c.id === '13') || CHARACTERS[0];
-    const getM = (ids: string[]) => CHARACTERS.filter(c => ids.includes(c.id));
-    return (
-      <div className="min-h-screen bg-neutral-950 text-white flex flex-col items-center py-20 md:py-48 px-6 animate-[fadeIn_1s]">
-        <button onClick={() => setView('portal')} className="fixed top-6 right-6 md:top-12 md:right-12 z-[100] p-4 bg-white/5 border border-white/10 rounded-full hover:bg-brand transition-all shadow-2xl"><Home size={24} /></button>
-        <header className="text-center mb-40 md:mb-64">
-          <DiamondLogo className="w-48 h-20 mx-auto mb-12" />
-          <h2 className="text-6xl md:text-[14rem] font-black uppercase tracking-tighter italic mb-6">바보이반</h2>
-          <p className="text-[14px] md:text-[24px] font-mono tracking-[0.5em] text-brand uppercase font-black">Organization Chart</p>
-        </header>
-        <div className="w-full max-w-[3200px] flex flex-col items-center">
-          <div className="mb-40 md:mb-80 relative">
-             <OrgNode character={CEO} label="중앙 관리 본부" delay={0.2} size="lg" badge="호카게" />
-          </div>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-x-8 gap-y-32 w-full">
-            <OrgSection title="경영지원" icon={Building2} members={getM(['10', '7', '14', '12'])} delayStart={0.6} />
-            <OrgSection title="재무관리" icon={PieChart} members={getM(['5'])} delayStart={0.8} />
-            <OrgSection title="법무준법" icon={ShieldCheck} members={getM(['2', '6'])} delayStart={1.0} />
-            <OrgSection title="글로벌마케팅" icon={Rocket} members={getM(['3', '8'])} delayStart={1.2} />
-            <OrgSection title="생활문화" icon={Heart} members={getM(['4', '9'])} delayStart={1.4} />
-            <OrgSection title="사업전략" icon={Briefcase} members={getM(['1', '11'])} delayStart={1.6} />
-          </div>
-        </div>
-        <button onClick={() => setView('portal')} className="mt-40 group flex items-center gap-6 px-10 py-6 bg-brand text-white font-black text-xl rounded-2xl hover:bg-white hover:text-brand transition-all shadow-2xl"><RefreshCw size={24} />Return to Portal</button>
-      </div>
-    );
-  }
-
+  
   return (
-    <div className="min-h-screen bg-neutral-950 text-white relative overflow-hidden flex flex-col font-sans animate-[fadeIn_1s]">
-      <div className="absolute top-10 left-1/2 -translate-x-1/2 z-0 opacity-15 pointer-events-none">
-         <DiamondLogo className="w-[85vw] h-[35vh]" />
-      </div>
+    <>
+      {lockModal?.isOpen && (
+        <PasswordModal 
+          targetLabel={lockModal.label} 
+          onUnlock={handleUnlock}
+          onClose={() => setLockModal(null)} 
+        />
+      )}
 
-      <main className="relative flex-grow flex flex-col items-center justify-center z-10 w-full overflow-visible">
-        <button onClick={() => setView('portal')} className="fixed top-6 left-6 z-[300] p-4 bg-black/50 border border-white/10 rounded-full hover:bg-brand transition-all shadow-xl"><Home size={24} /></button>
-        <button onClick={prevSlide} className="fixed left-2 md:left-8 top-1/2 -translate-y-1/2 z-[300] p-3 bg-black/60 border border-white/10 rounded-full hover:bg-brand transition-all hover:scale-110"><ChevronLeft size={36} /></button>
-        <button onClick={nextSlide} className="fixed right-2 md:right-8 top-1/2 -translate-y-1/2 z-[300] p-3 bg-black/60 border border-white/10 rounded-full hover:bg-brand transition-all hover:scale-110"><ChevronRight size={36} /></button>
-        
-        <div className="relative w-full flex-grow flex items-center justify-center perspective-[3000px] mt-10">
-          {CHARACTERS.map((char, index) => {
-             const dist = Math.abs(((index - activeIndex + CHARACTERS.length) % CHARACTERS.length) - (CHARACTERS.length / 2) > CHARACTERS.length / 2 ? (index - activeIndex + CHARACTERS.length) % CHARACTERS.length - CHARACTERS.length : (index - activeIndex + CHARACTERS.length) % CHARACTERS.length);
-             const isCenter = dist === 0;
-             const inTrio = dist <= 1;
-             return (
-              <div key={`cw-${char.id}`} className="absolute w-[90vw] max-w-[460px] h-[60vh] md:h-[700px] transition-all duration-1000 transform-style-3d" style={getCardStyle(index)}>
-                <CharacterCard 
-                  character={char} 
-                  isCenter={isCenter}
-                  isReady={isReady} 
-                  playbackKey={playbackKey}
-                  shouldFlip={isCenter && isCenterFlipped} 
-                  onVideoEnded={isCenter ? () => setIsCenterFlipped(true) : undefined}
-                  onClick={() => setActiveIndex(index)} 
-                />
-              </div>
-             );
-          })}
-        </div>
-      </main>
+      {view === 'portal' && <PortalScreen onNavigate={handleNavigate} />}
+      {view === 'intro' && <IntroPage onBack={() => setView('portal')} />}
+      {view === 'pulitzer' && <PulitzerAwardPage onBack={() => setView('portal')} />}
 
-      <div className="relative z-20 px-8 pb-10 w-full flex items-center justify-between gap-12">
-        <div className="flex-grow flex gap-1.5 h-1">
-          {CHARACTERS.map((_, i) => <button key={`i-${i}`} onClick={() => setActiveIndex(i)} className={`flex-grow h-full rounded-full transition-all duration-500 ${i === activeIndex ? 'bg-brand shadow-[0_0_15px_brand] scale-y-[4]' : 'bg-neutral-800'}`} />)}
+      {view === 'org_chart' && (
+        <div className="min-h-screen bg-neutral-950 text-white flex flex-col items-center py-20 md:py-48 px-6 animate-[fadeIn_1s]">
+          <button onClick={() => setView('portal')} className="fixed top-6 right-6 md:top-12 md:right-12 z-[100] p-4 bg-white/5 border border-white/10 rounded-full hover:bg-brand transition-all shadow-2xl"><Home size={24} /></button>
+          <header className="text-center mb-40 md:mb-64">
+            <DiamondLogo className="w-48 h-20 mx-auto mb-12" />
+            <h2 className="text-6xl md:text-[14rem] font-black uppercase tracking-tighter italic mb-6">바보이반</h2>
+            <p className="text-[14px] md:text-[24px] font-mono tracking-[0.5em] text-brand uppercase font-black">Organization Chart</p>
+          </header>
+          <div className="w-full max-w-[3200px] flex flex-col items-center">
+            <div className="mb-40 md:mb-80 relative">
+               <OrgNode character={CHARACTERS.find(c => c.id === '13') || CHARACTERS[0]} label="중앙 관리 본부" delay={0.2} size="lg" badge="호카게" />
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-x-8 gap-y-32 w-full">
+              <OrgSection title="경영지원" icon={Building2} members={CHARACTERS.filter(c => ['10', '7', '14', '12'].includes(c.id))} delayStart={0.6} />
+              <OrgSection title="재무관리" icon={PieChart} members={CHARACTERS.filter(c => ['5'].includes(c.id))} delayStart={0.8} />
+              <OrgSection title="법무준법" icon={ShieldCheck} members={CHARACTERS.filter(c => ['2', '6'].includes(c.id))} delayStart={1.0} />
+              <OrgSection title="글로벌마케팅" icon={Rocket} members={CHARACTERS.filter(c => ['3', '8'].includes(c.id))} delayStart={1.2} />
+              <OrgSection title="생활문화" icon={Heart} members={CHARACTERS.filter(c => ['4', '9'].includes(c.id))} delayStart={1.4} />
+              <OrgSection title="사업전략" icon={Briefcase} members={CHARACTERS.filter(c => ['1', '11'].includes(c.id))} delayStart={1.6} />
+            </div>
+          </div>
+          <button onClick={() => setView('portal')} className="mt-40 group flex items-center gap-6 px-10 py-6 bg-brand text-white font-black text-xl rounded-2xl hover:bg-white hover:text-brand transition-all shadow-2xl"><RefreshCw size={24} />Return to Portal</button>
         </div>
-        <div className="flex items-center gap-8">
-           <DiamondLogo className="w-20 h-8 opacity-60 hover:opacity-100 transition-opacity" />
-           <button onClick={() => setView('org_chart')} className="p-4 bg-white/5 border border-white/10 rounded-full hover:bg-brand transition-all shadow-lg hover:rotate-90 transition-transform duration-500"><LayoutDashboard size={22} /></button>
+      )}
+
+      {view === 'showcase' && (
+        <div className="min-h-screen bg-neutral-950 text-white relative overflow-hidden flex flex-col font-sans animate-[fadeIn_1s]">
+          <div className="absolute top-10 left-1/2 -translate-x-1/2 z-0 opacity-15 pointer-events-none">
+             <DiamondLogo className="w-[85vw] h-[35vh]" />
+          </div>
+          <main className="relative flex-grow flex flex-col items-center justify-center z-10 w-full overflow-visible">
+            <button onClick={() => setView('portal')} className="fixed top-6 left-6 z-[300] p-4 bg-black/50 border border-white/10 rounded-full hover:bg-brand transition-all shadow-xl"><Home size={24} /></button>
+            <button onClick={prevSlide} className="fixed left-2 md:left-8 top-1/2 -translate-y-1/2 z-[300] p-3 bg-black/60 border border-white/10 rounded-full hover:bg-brand transition-all hover:scale-110"><ChevronLeft size={36} /></button>
+            <button onClick={nextSlide} className="fixed right-2 md:right-8 top-1/2 -translate-y-1/2 z-[300] p-3 bg-black/60 border border-white/10 rounded-full hover:bg-brand transition-all hover:scale-110"><ChevronRight size={36} /></button>
+            <div className="relative w-full flex-grow flex items-center justify-center perspective-[3000px] mt-10">
+              {CHARACTERS.map((char, index) => (
+                <div key={`cw-${char.id}`} className="absolute w-[90vw] max-w-[460px] h-[60vh] md:h-[700px] transition-all duration-1000 transform-style-3d" style={getCardStyle(index)}>
+                  <CharacterCard 
+                    character={char} 
+                    isCenter={Math.abs(((index - activeIndex + CHARACTERS.length) % CHARACTERS.length)) === 0}
+                    isReady={true} 
+                    playbackKey={playbackKey}
+                    shouldFlip={Math.abs(((index - activeIndex + CHARACTERS.length) % CHARACTERS.length)) === 0 && isCenterFlipped} 
+                    onVideoEnded={Math.abs(((index - activeIndex + CHARACTERS.length) % CHARACTERS.length)) === 0 ? () => setIsCenterFlipped(true) : undefined}
+                    onClick={() => setActiveIndex(index)} 
+                  />
+                </div>
+              ))}
+            </div>
+          </main>
+          <div className="relative z-20 px-8 pb-10 w-full flex items-center justify-between gap-12">
+            <div className="flex-grow flex gap-1.5 h-1">
+              {CHARACTERS.map((_, i) => <button key={`i-${i}`} onClick={() => setActiveIndex(i)} className={`flex-grow h-full rounded-full transition-all duration-500 ${i === activeIndex ? 'bg-brand shadow-[0_0_15px_brand] scale-y-[4]' : 'bg-neutral-800'}`} />)}
+            </div>
+            <div className="flex items-center gap-8">
+               <DiamondLogo className="w-20 h-8 opacity-60 hover:opacity-100 transition-opacity" />
+               <button onClick={() => handleNavigate('org_chart', '바보이반 조직도')} className="p-4 bg-white/5 border border-white/10 rounded-full hover:bg-brand transition-all shadow-lg hover:rotate-90 transition-transform duration-500"><LayoutDashboard size={22} /></button>
+            </div>
+          </div>
         </div>
-      </div>
-    </div>
+      )}
+    </>
   );
 };
 
