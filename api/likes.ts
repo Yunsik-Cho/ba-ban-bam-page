@@ -3,6 +3,7 @@ import { put, list } from '@vercel/blob';
 export const config = {
   runtime: 'nodejs',
 };
+export const dynamic = 'force-dynamic';
 
 const LIKES_PATH = 'pulitzer_metadata/likes.json';
 
@@ -48,7 +49,7 @@ async function getLikesData() {
   }
 }
 
-export async function GET() {
+export async function GET(request: Request) {
   console.log('[API/likes GET] Received request.');
   try {
     const data = await getLikesData();

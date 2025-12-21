@@ -3,8 +3,9 @@ import { list } from '@vercel/blob';
 export const config = {
   runtime: 'nodejs',
 };
+export const dynamic = 'force-dynamic';
 
-export async function GET() {
+export async function GET(request: Request) {
   console.log('[API/list GET] Received request.');
   try {
     // pulitzer/ 접두사가 붙은 모든 블롭 목록을 가져옵니다.
