@@ -50,16 +50,22 @@ async function fetchWithRetry(url: string, options?: RequestInit, maxRetries = 3
   throw lastError || new Error(`Failed to fetch ${url} after ${maxRetries} retries`);
 }
 
-export const DiamondLogo = ({ className = "w-20 h-8", color = "text-brand" }) => (
-  <svg viewBox="0 0 240 80" className={`${color} filter drop-shadow-[0_0_8px_rgba(252,110,34,0.5)] ${className}`}>
-    <g fill="none" stroke="currentColor" strokeWidth="4" strokeLinejoin="round">
-      <path d="M20 40 L50 10 L80 40 L50 70 Z" /><line x1="20" y1="40" x2="80" y2="40" />
-      <path d="M70 40 L100 10 L130 40 L100 70 Z" /><line x1="70" y1="40" x2="130" y2="40" />
-      <path d="M120 40 L150 10 L180 40 L150 70 Z" className="text-white" />
-      <path d="M170 40 L200 10 L230 40 L200 70 Z" /><line x1="170" y1="40" x2="230" y2="40" />
-    </g>
-  </svg>
-);
+// Refactored DiamondLogo component to explicitly handle className prop
+// to avoid any potential attribute name collision with the root <svg> element.
+export const DiamondLogo = ({ className: customClassName, color = "text-brand" }) => {
+  const defaultClassName = "w-20 h-8";
+  const finalClassName = `${color} filter drop-shadow-[0_0_8px_rgba(252,110,34,0.5)] ${customClassName || defaultClassName}`;
+  return (
+    <svg viewBox="0 0 240 80" className={finalClassName}>
+      <g fill="none" stroke="currentColor" strokeWidth="4" strokeLinejoin="round">
+        <path d="M20 40 L50 10 L80 40 L50 70 Z" /><line x1="20" y1="40" x2="80" y1="40" />
+        <path d="M70 40 L100 10 L130 40 L100 70 Z" /><line x1="70" y1="40" x2="130" y1="40" />
+        <path d="M120 40 L150 10 L180 40 L150 70 Z" className="text-white" />
+        <path d="M170 40 L200 10 L230 40 L200 70 Z" /><line x1="170" y1="40" x2="230" y1="40" />
+      </g>
+    </svg>
+  );
+};
 
 const LandingScreen: React.FC<{ onEnter: () => void }> = ({ onEnter }) => {
   const [timeLeft, setTimeLeft] = useState({ days: 0, hours: 0, minutes: 0, seconds: 0 });
@@ -91,7 +97,6 @@ const LandingScreen: React.FC<{ onEnter: () => void }> = ({ onEnter }) => {
           <div className="h-px w-8 md:w-16 bg-brand/50" />
           <Sparkles className="text-brand w-6 h-6 md:w-8 md:h-8 animate-pulse" />
           <span className="text-brand text-sm md:text-xl font-black tracking-[1em] uppercase">babanbam</span>
-          {/* Fix: Corrected duplicated className attribute */}
           <Sparkles className="w-6 h-6 md:w-8 md:h-8 animate-pulse" />
           <div className="h-px w-8 md:w-16 bg-brand/50" />
         </div>
@@ -811,7 +816,7 @@ const OrgSection: React.FC<{ title: string, icon: any, members: any[], delayStar
   </div>
 );
 
-const App: React.FC = () => {
+export default function App() { // Changed to export default function App()
   const [view, setView] = useState<ViewState>('landing');
   const [activeIndex, setActiveIndex] = useState(0);
   const [isCenterFlipped, setIsCenterFlipped] = useState(false);
@@ -859,7 +864,8 @@ const App: React.FC = () => {
   const handleUnlock = () => {
     if (lockModal) {
       if (lockModal.targetExternalUrl) {
-        window.open(lockModal.targetExternalUrl, '_blank');
+        // Fix: Navigate in the current window instead of opening a new tab.
+        window.location.href = lockModal.targetExternalUrl;
       } else if (lockModal.targetView === 'showcase') {
         setActiveIndex(0);
         setIsCenterFlipped(false);
@@ -976,6 +982,4 @@ const App: React.FC = () => {
       )}
     </>
   );
-};
-
-export default App;
+}

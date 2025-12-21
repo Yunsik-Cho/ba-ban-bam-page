@@ -88,7 +88,12 @@ export async function POST(request: Request) {
       access: 'public',
       addRandomSuffix: false,
       contentType: 'application/json',
-      cacheControlMaxAge: 0
+      cacheControlMaxAge: 0, // 표준 HTTP Cache-Control 헤더 설정
+      // Vercel CDN에 대한 명시적인 캐시 제어 헤더 추가
+      headers: {
+        'Vercel-CDN-Cache-Control': 'max-age=0, must-revalidate',
+        'CDN-Cache-Control': 'max-age=0, must-revalidate', 
+      },
     });
 
     console.log('Updated likes metadata at:', updatedBlob.url);
