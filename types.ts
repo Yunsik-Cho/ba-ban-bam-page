@@ -25,5 +25,4 @@ export interface PulitzerSubmission {
   imageUrl: string;
   likes: number;
   timestamp: number;
-  isLiked?: boolean;
 }

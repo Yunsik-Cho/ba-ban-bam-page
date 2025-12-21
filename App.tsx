@@ -28,11 +28,20 @@ const SORTED_NAMES = Object.keys(NAME_MAPPING).sort((a, b) => a.localeCompare(b,
 const INITIAL_SUBMISSIONS: PulitzerSubmission[] = [];
 
 // 지수 백오프를 이용한 fetch 래퍼 함수
-async function fetchWithRetry(url: string, options?: RequestInit, maxRetries = 3): Promise<Response> {
+async function fetchWithRetry(url: string, options: RequestInit = {}, maxRetries = 3): Promise<Response> {
+  const defaultOptions: RequestInit = {
+    cache: 'no-store',
+    headers: {
+      'Pragma': 'no-cache',
+      'Cache-Control': 'no-cache, no-store, must-revalidate',
+    },
+    ...options
+  };
+
   let lastError: any;
   for (let i = 0; i < maxRetries; i++) {
     try {
-      const response = await fetch(url, options);
+      const response = await fetch(url, defaultOptions);
       if (response.status === 429) {
         const delay = Math.pow(2, i) * 1000;
         console.warn(`429 Error detected for ${url}. Retrying in ${delay}ms...`);
@@ -62,26 +71,12 @@ export const DiamondLogo = ({ className: customClassName, color = "text-brand" }
   return (
     <svg viewBox="0 0 240 80" className={finalClassName}>
       <g fill="none" stroke="currentColor" strokeWidth="4" strokeLinejoin="round">
-        {/*
-          The reported errors on lines 64, 68, and 74 indicate "JSX elements cannot have multiple attributes with the same name."
-          However, the code on these lines only contains a single `d` attribute. This suggests a potential misinterpretation by
-          the JSX parser or linter regarding inherited or default SVG attributes conflicting with an implicit interpretation.
-          To address this, `fill="none"` and `stroke="currentColor"` are explicitly added to all `<path>` elements within the `<g>` group.
-          These values are consistent with the inherited attributes from the parent `<g>` element, making them explicit and potentially
-          resolving any parser confusion that might lead to a "duplicate attribute" error, even if not directly visible.
-        */}
         <path d="M20 40 L50 10 L80 40 L50 70 Z" fill="none" stroke="currentColor" />
-
         <line x1="20" y1="40" x2="80" y2="40" />
-
         <path d="M70 40 L100 10 L130 40 L100 70 Z" fill="none" stroke="currentColor" />
-
         <line x1="70" y1="40" x2="130" y2="40" />
-
         <path d="M120 40 L150 10 L180 40 L150 70 Z" className="text-white" fill="none" stroke="currentColor" />
-
         <path d="M170 40 L200 10 L230 40 L200 70 Z" fill="none" stroke="currentColor" />
-
         <line x1="170" y1="40" x2="230" y2="40" />
       </g>
     </svg>
@@ -146,7 +141,6 @@ const PasswordModal: React.FC<{ onClose: () => void, onUnlock: () => void, targe
 
   const handleVerify = (e: React.FormEvent) => {
     e.preventDefault();
-    // 'showcase'는 0314, 'fashion'과 'org_chart'는 4851
     let requiredPassword = '';
     if (targetView === 'showcase') {
       requiredPassword = '0314';
@@ -349,15 +343,31 @@ const PulitzerAwardPage: React.FC<{ onBack: () => void }> = ({ onBack }) => {
 
   const [userLikedIds, setUserLikedIds] = useState<Record<string, Set<string>>>({});
 
+  // 사용자가 변경될 때 상태를 확실하게 초기화하는 핸들러
+  const handleUserChange = (newName: string) => {
+    // 1. 이름을 변경하고
+    setUserName(newName);
+    
+    // 2. 중요: 즉시 상태를 비워버립니다. (로딩 상태 유발 & 이전 데이터 잔상 제거)
+    if (newName) {
+      setSubmissions([]); // 리스트 비움
+      setUserLikedIds({}); // 좋아요 데이터 비움
+      setIsLoading(true); // 로딩 표시
+    }
+  };
+
   const fetchSubmissions = useCallback(async () => {
+    if (!userName) return;
+
     setIsLoading(true);
     setErrorMsg(null); // Reset error before fetch
     try {
-      // 캐시 방지를 위해 타임스탬프 추가 및 재시도 로직 적용
-      const t = Date.now();
+      // 캐시 방지를 위해 타임스탬프 추가 (더 정교하게)
+      const t = `${Date.now()}-${Math.random().toString(36).substring(7)}`;
+      
       const [blobsRes, likesRes] = await Promise.all([
         fetchWithRetry(`/api/list?t=${t}`),
-        fetchWithRetry(`/api/likes?t=${t}`, { cache: 'no-store' }) // 캐시 무효화를 위해 cache: 'no-store' 옵션 추가
+        fetchWithRetry(`/api/likes?t=${t}`)
       ]);
       
       if (!blobsRes.ok) throw new Error(`Failed to fetch list: ${blobsRes.status}`);
@@ -390,19 +400,18 @@ const PulitzerAwardPage: React.FC<{ onBack: () => void }> = ({ onBack }) => {
           imageUrl: b.url,
           likes: submissionLikes.length,
           timestamp: b.uploadedAt ? new Date(b.uploadedAt).getTime() : Date.now(),
-          isLiked: userName ? submissionLikes.includes(userName) : false,
+          // isLiked is removed from object to prevent stale data usage
         };
       }).filter((item): item is PulitzerSubmission => item !== null);
 
-      if (userName) {
-        const newUserLikedIds: Record<string, Set<string>> = { [userName]: new Set() };
-        Object.entries(likesMap).forEach(([url, users]) => {
-          if (Array.isArray(users) && users.includes(userName)) {
-            newUserLikedIds[userName].add(url);
-          }
-        });
-        setUserLikedIds(newUserLikedIds);
-      }
+      // 현재 사용자에 대한 좋아요 상태를 새로 구축
+      const newUserLikedIds: Record<string, Set<string>> = { [userName]: new Set() };
+      Object.entries(likesMap).forEach(([url, users]) => {
+        if (Array.isArray(users) && users.includes(userName)) {
+          newUserLikedIds[userName].add(url);
+        }
+      });
+      setUserLikedIds(newUserLikedIds);
 
       setSubmissions(mapped);
     } catch (err: any) {
@@ -476,7 +485,6 @@ const PulitzerAwardPage: React.FC<{ onBack: () => void }> = ({ onBack }) => {
           imageUrl: data.url,
           likes: 0,
           timestamp,
-          isLiked: false,
         };
         setSubmissions(prev => [newSubmission, ...prev]);
         setSelectedFile(null);
@@ -499,7 +507,6 @@ const PulitzerAwardPage: React.FC<{ onBack: () => void }> = ({ onBack }) => {
       return;
     }
     if (isCommittingLike === id) {
-      console.log(`[handleLike] Already committing like for ${id}. Ignoring.`);
       return; // Prevent multiple rapid clicks on the same item
     }
 
@@ -508,7 +515,10 @@ const PulitzerAwardPage: React.FC<{ onBack: () => void }> = ({ onBack }) => {
 
     // Capture current state for potential rollback
     const prevSubmissions = [...submissions];
-    const prevUserLikedIds = { ...userLikedIds, [userName]: new Set(userLikedIds[userName]) };
+    const prevUserLikedIds = { ...userLikedIds };
+    if (prevUserLikedIds[userName]) {
+      prevUserLikedIds[userName] = new Set(prevUserLikedIds[userName]);
+    }
 
     // Optimistic UI Update
     let alreadyLiked = false;
@@ -518,17 +528,15 @@ const PulitzerAwardPage: React.FC<{ onBack: () => void }> = ({ onBack }) => {
       
       if (alreadyLiked) {
         currentLikes.delete(id);
-        console.log(`[handleLike] Optimistically unliked ${id}`);
       }
       else {
         currentLikes.add(id);
-        console.log(`[handleLike] Optimistically liked ${id}`);
       }
 
       setSubmissions(prevSubs => prevSubs.map(s => {
         if (s.id === id) {
           const nextLikesCount = alreadyLiked ? s.likes - 1 : s.likes + 1;
-          const updatedSub = { ...s, likes: nextLikesCount, isLiked: !alreadyLiked };
+          const updatedSub = { ...s, likes: nextLikesCount };
           if (lightboxSub?.id === id) setLightboxSub(updatedSub);
           return updatedSub;
         }
@@ -541,15 +549,17 @@ const PulitzerAwardPage: React.FC<{ onBack: () => void }> = ({ onBack }) => {
     try {
       const res = await fetch('/api/likes', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 
+          'Content-Type': 'application/json',
+          'Cache-Control': 'no-store'
+        },
         body: JSON.stringify({ imageUrl: id, userName }),
       });
       
       if (!res.ok) {
-          const errorText = await res.text();
-          throw new Error(`API Sync failed with status ${res.status}: ${errorText}`);
+          throw new Error(`API Sync failed`);
       }
-      console.log(`[handleLike] API call successful for ${id}. UI state is now consistent with server.`);
+      console.log(`[handleLike] API call successful for ${id}.`);
     } catch (err) {
       console.error("[handleLike] 좋아요 동기화 중 오류 발생: UI를 이전 상태로 롤백합니다.", err);
       // Rollback UI to previous state on API failure
@@ -557,11 +567,10 @@ const PulitzerAwardPage: React.FC<{ onBack: () => void }> = ({ onBack }) => {
       setUserLikedIds(prevUserLikedIds);
     } finally {
       setIsCommittingLike(null); // Clear committing state regardless of success or failure
-      // NOTE: Removed fetchSubmissions() from here to prevent UI refreshing/loading spinner.
-      // The optimistic update is sufficient, and we only rollback on error.
     }
   };
 
+  // 실시간 렌더링을 위해 컴포넌트 내부에서 계산 (상태로 관리하지 않음)
   const isLikedByUser = (id: string) => userName && userLikedIds[userName]?.has(id);
 
   if (!userName) {
@@ -576,7 +585,7 @@ const PulitzerAwardPage: React.FC<{ onBack: () => void }> = ({ onBack }) => {
           {SORTED_NAMES.map(name => (
             <button
               key={name}
-              onClick={() => setUserName(name)}
+              onClick={() => handleUserChange(name)}
               className="group relative py-6 px-4 bg-white/5 border border-white/10 rounded-2xl hover:border-brand hover:bg-brand/10 transition-all duration-500 overflow-hidden"
             >
               <div className="absolute inset-0 bg-brand translate-y-full group-hover:translate-y-0 transition-transform duration-500 opacity-20" />
@@ -635,7 +644,7 @@ const PulitzerAwardPage: React.FC<{ onBack: () => void }> = ({ onBack }) => {
           <div className="flex items-center gap-4 bg-brand/10 px-4 py-2 rounded-full border border-brand/20">
             <Users size={14} className="text-brand" />
             <span className="text-[10px] font-black text-white uppercase tracking-widest">{userName} 님</span>
-            <button onClick={() => setUserName('')} className="text-brand/50 hover:text-brand transition-colors"><RefreshCw size={14} /></button>
+            <button onClick={() => handleUserChange('')} className="text-brand/50 hover:text-brand transition-colors"><RefreshCw size={14} /></button>
           </div>
         </div>
 
