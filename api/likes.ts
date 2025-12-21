@@ -24,8 +24,8 @@ async function getLikesData() {
     const response = await fetch(`${targetBlob.url}?t=${Date.now()}`, {
       cache: 'no-store',
       headers: {
-        'Pragma': 'no-cache',
-        'Cache-Control': 'no-cache'
+        'Pragma': 'no-cache', // Pragma is a legacy header, but kept for maximum compatibility.
+        'Cache-Control': 'no-cache, no-store, must-revalidate'
       }
     });
     
@@ -49,8 +49,7 @@ export async function GET() {
       status: 200,
       headers: { 
         'Content-Type': 'application/json',
-        'Cache-Control': 'no-store, no-cache, must-revalidate',
-        'Pragma': 'no-cache'
+        'Cache-Control': 'no-store, no-cache, must-revalidate', // Ensure no caching for GET requests
       },
     });
   } catch (error) {
@@ -102,7 +101,7 @@ export async function POST(request: Request) {
       status: 200,
       headers: { 
         'Content-Type': 'application/json',
-        'Cache-Control': 'no-store' 
+        'Cache-Control': 'no-store, no-cache, must-revalidate' // Ensure no caching for POST responses
       }
     });
   } catch (error) {
