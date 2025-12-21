@@ -1,7 +1,8 @@
+
 import React, { useState, useEffect, useRef } from 'react';
 import { Character } from '../types.ts';
 import { AlertCircle } from 'lucide-react';
-import { SAMPLE_IMAGE, SAMPLE_VIDEO, EXTENSIONS } from '../constants.ts';
+import { SAMPLE_IMAGE, SAMPLE_VIDEO, EXTENSIONS, VIDEO_EXTENSIONS } from '../constants.ts';
 
 interface EnhancedCharacterCardProps {
   character: Character;
@@ -24,6 +25,7 @@ export const CharacterCard: React.FC<EnhancedCharacterCardProps> = ({
 }) => {
   const [isVideoLoaded, setIsVideoLoaded] = useState(false);
   const [videoSrc, setVideoSrc] = useState(`${character.videoUrl}?id=${character.id}`);
+  const [videoRetryIdx, setVideoRetryIdx] = useState(0);
   
   const initialBackUrl = `${character.backImageUrl}${character.backImageUrl.includes('?') ? '&' : '?'}v=${character.id}`;
 
@@ -45,6 +47,7 @@ export const CharacterCard: React.FC<EnhancedCharacterCardProps> = ({
     setBackImg(freshBack);
     setBackRetryIdx(0);
     setVideoSrc(freshVideo);
+    setVideoRetryIdx(0);
     setLoadError(null);
     setIsVideoLoaded(false);
   }, [character.id]);
@@ -65,8 +68,17 @@ export const CharacterCard: React.FC<EnhancedCharacterCardProps> = ({
   }, [isCenter, isReady, playbackKey]);
 
   const handleVideoError = () => {
-    setLoadError({ type: 'Video', url: videoSrc });
-    if (videoSrc !== SAMPLE_VIDEO) {
+    const originalUrl = character.videoUrl;
+    const urlParts = originalUrl.split('?')[0].split('.');
+    const currentExt = '.' + urlParts.pop();
+    const availableExts = VIDEO_EXTENSIONS.filter(ext => ext !== currentExt);
+
+    if (videoRetryIdx < availableExts.length) {
+      const nextPath = `${getBasePath(originalUrl)}${availableExts[videoRetryIdx]}?id=${character.id}&vr=${videoRetryIdx}`;
+      setVideoSrc(nextPath);
+      setVideoRetryIdx(prev => prev + 1);
+    } else if (videoSrc !== SAMPLE_VIDEO) {
+      setLoadError({ type: 'Video', url: videoSrc });
       setVideoSrc(SAMPLE_VIDEO);
     }
   };

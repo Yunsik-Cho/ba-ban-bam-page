@@ -9,7 +9,7 @@ import {
   Users, LayoutDashboard, Crown, Camera, ArrowRight, Home, Info, X,
   Heart as HeartIcon, Plus, Maximize2, CheckCircle2, Upload, Trophy, Medal,
   Gift, Scissors, Shirt, AlertTriangle, MessageSquare, MapPin, Calendar, Clock,
-  Lock, KeyRound, CalendarDays
+  Lock, KeyRound, Zap
 } from 'lucide-react';
 
 type ViewState = 'landing' | 'portal' | 'showcase' | 'org_chart' | 'pulitzer' | 'intro';
@@ -27,6 +27,28 @@ const ID_TO_NAME: Record<number, string> = Object.entries(NAME_MAPPING).reduce((
 
 const SORTED_NAMES = Object.keys(NAME_MAPPING).sort((a, b) => a.localeCompare(b, 'ko'));
 const INITIAL_SUBMISSIONS: PulitzerSubmission[] = [];
+
+// 지수 백오프를 이용한 fetch 래퍼 함수
+async function fetchWithRetry(url: string, options?: RequestInit, maxRetries = 3): Promise<Response> {
+  let lastError: any;
+  for (let i = 0; i < maxRetries; i++) {
+    try {
+      const response = await fetch(url, options);
+      if (response.status === 429) {
+        const delay = Math.pow(2, i) * 1000;
+        console.warn(`429 Error detected. Retrying in ${delay}ms...`);
+        await new Promise(resolve => setTimeout(resolve, delay));
+        continue;
+      }
+      return response;
+    } catch (error) {
+      lastError = error;
+      const delay = Math.pow(2, i) * 1000;
+      await new Promise(resolve => setTimeout(resolve, delay));
+    }
+  }
+  throw lastError || new Error(`Failed after ${maxRetries} retries`);
+}
 
 export const DiamondLogo = ({ className = "w-20 h-8", color = "text-brand" }) => (
   <svg viewBox="0 0 240 80" className={`${color} filter drop-shadow-[0_0_8px_rgba(252,110,34,0.5)] ${className}`}>
@@ -110,7 +132,7 @@ const PasswordModal: React.FC<{ onClose: () => void, onUnlock: () => void, targe
 
   return (
     <div className="fixed inset-0 z-[5000] flex items-center justify-center p-6 bg-black/90 backdrop-blur-2xl animate-[fadeIn_0.3s_ease-out]">
-      <div className="relative w-full max-md bg-neutral-900 border border-white/10 rounded-[2.5rem] p-8 md:p-12 shadow-[0_0_100px_rgba(252,110,34,0.15)] overflow-hidden">
+      <div className="relative w-full max-w-md bg-neutral-900 border border-white/10 rounded-[2.5rem] p-8 md:p-12 shadow-[0_0_100px_rgba(252,110,34,0.15)] overflow-hidden">
         <button onClick={onClose} className="absolute top-6 right-6 text-gray-500 hover:text-white transition-colors">
           <X size={24} />
         </button>
@@ -295,23 +317,32 @@ const PulitzerAwardPage: React.FC<{ onBack: () => void }> = ({ onBack }) => {
   const fetchSubmissions = useCallback(async () => {
     setIsLoading(true);
     try {
-      // 사진 목록과 좋아요 데이터를 병렬로 불러옵니다.
+      // 캐시 방지를 위해 타임스탬프 추가 및 재시도 로직 적용
+      const t = Date.now();
       const [blobsRes, likesRes] = await Promise.all([
-        fetch('/api/list'),
-        fetch('/api/likes')
+        fetchWithRetry(`/api/list?t=${t}`),
+        fetchWithRetry(`/api/likes?t=${t}`)
       ]);
 
-      let blobs = [];
+      let blobs: any[] = [];
       let likesMap: Record<string, string[]> = {};
 
-      if (blobsRes.ok) blobs = await blobsRes.json();
-      if (likesRes.ok) likesMap = await likesRes.json();
+      if (blobsRes.ok) {
+          const res = await blobsRes.json();
+          blobs = Array.isArray(res) ? res : [];
+      }
+      if (likesRes.ok) {
+          const res = await likesRes.json();
+          likesMap = res && typeof res === 'object' ? res : {};
+      }
 
-      const mapped: PulitzerSubmission[] = blobs.map((b: any) => {
+      // Explicitly define the return type of map to resolve type predicate assignability error.
+      const mapped: PulitzerSubmission[] = blobs.map((b: any): PulitzerSubmission | null => {
+        if (!b || !b.pathname) return null;
         const parts = b.pathname.split('/');
         const userId = parseInt(parts[1]);
         const name = ID_TO_NAME[userId] || 'Unknown';
-        const submissionLikes = likesMap[b.url] || [];
+        const submissionLikes = Array.isArray(likesMap[b.url]) ? likesMap[b.url] : [];
         
         return {
           id: b.url,
@@ -319,16 +350,15 @@ const PulitzerAwardPage: React.FC<{ onBack: () => void }> = ({ onBack }) => {
           userName: name,
           imageUrl: b.url,
           likes: submissionLikes.length,
-          timestamp: new Date(b.uploadedAt).getTime(),
+          timestamp: b.uploadedAt ? new Date(b.uploadedAt).getTime() : Date.now(),
           isLiked: userName ? submissionLikes.includes(userName) : false,
         };
-      });
+      }).filter((item): item is PulitzerSubmission => item !== null);
 
-      // 현재 사용자의 좋아요 상태 업데이트
       if (userName) {
         const newUserLikedIds: Record<string, Set<string>> = { [userName]: new Set() };
         Object.entries(likesMap).forEach(([url, users]) => {
-          if (users.includes(userName)) {
+          if (Array.isArray(users) && users.includes(userName)) {
             newUserLikedIds[userName].add(url);
           }
         });
@@ -337,7 +367,7 @@ const PulitzerAwardPage: React.FC<{ onBack: () => void }> = ({ onBack }) => {
 
       setSubmissions(mapped);
     } catch (err) {
-      console.error("Failed to load submissions", err);
+      console.error("퓰리처상 데이터 로드 중 치명적 오류:", err);
     } finally {
       setIsLoading(false);
     }
@@ -366,7 +396,11 @@ const PulitzerAwardPage: React.FC<{ onBack: () => void }> = ({ onBack }) => {
       const file = e.target.files[0];
       setSelectedFile(file);
       const reader = new FileReader();
-      reader.onloadend = () => setPreviewUrl(reader.result as string);
+      reader.onloadend = () => {
+          if (reader.result) {
+            setPreviewUrl(reader.result as string);
+          }
+      };
       reader.readAsDataURL(file);
     }
   };
@@ -402,7 +436,7 @@ const PulitzerAwardPage: React.FC<{ onBack: () => void }> = ({ onBack }) => {
         setPreviewUrl(null);
       }
     } catch (err) {
-      console.error("Upload failed", err);
+      console.error("업로드 중 오류 발생:", err);
     } finally {
       setIsUploading(false);
     }
@@ -412,7 +446,7 @@ const PulitzerAwardPage: React.FC<{ onBack: () => void }> = ({ onBack }) => {
     e?.stopPropagation();
     if (!userName) return;
 
-    // 낙관적 업데이트
+    // Optimistic UI Update
     let alreadyLiked = false;
     setUserLikedIds(prev => {
       const currentLikes = prev[userName] ? new Set(prev[userName]) : new Set<string>();
@@ -434,16 +468,19 @@ const PulitzerAwardPage: React.FC<{ onBack: () => void }> = ({ onBack }) => {
       return { ...prev, [userName]: currentLikes };
     });
 
-    // 서버 동기화
     try {
-      await fetch('/api/likes', {
+      const res = await fetch('/api/likes', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ imageUrl: id, userName }),
       });
+      
+      if (!res.ok) {
+          throw new Error('Sync failed');
+      }
     } catch (err) {
-      console.error("Failed to sync like", err);
-      // 에러 발생 시 원래 상태로 복구하는 로직은 복잡도를 고려하여 생략하거나 간단한 알림만 추가
+      console.error("좋아요 동기화 중 오류 발생 (롤백 생략):", err);
+      // 복잡성을 피하기 위해 롤백은 생략하나 로그를 남김
     }
   };
 
@@ -679,10 +716,88 @@ const PortalScreen: React.FC<{ onNavigate: (view: ViewState | string, label: str
   );
 };
 
+const OrgNode: React.FC<{ character: any, label?: string, delay?: number, size?: 'sm' | 'lg', badge?: string, isFlipped?: boolean }> = ({ character, label, delay = 0, size = 'sm', badge, isFlipped = false }) => {
+  const [frontSrc, setFrontSrc] = useState(`${character.orgImageUrl}?v=${character.id}`);
+  const [frontRetryIdx, setFrontRetryIdx] = useState(0);
+
+  const getV2Path = (url: string) => {
+    const urlWithoutQuery = url.split('?')[0];
+    const pathParts = urlWithoutQuery.split('.');
+    const ext = pathParts.pop();
+    const base = pathParts.join('.');
+    return `${base}_v2.${ext}`;
+  };
+
+  const [backSrc, setBackSrc] = useState(`${getV2Path(character.orgImageUrl)}?v=${character.id}`);
+  const [backRetryIdx, setBackRetryIdx] = useState(0);
+
+  const handleFrontImgError = () => {
+    if (frontRetryIdx < EXTENSIONS.length) {
+      const basePath = character.orgImageUrl.split('?')[0].replace(/\.[^/.]+$/, "");
+      setFrontSrc(`${basePath}${EXTENSIONS[frontRetryIdx]}?id=${character.id}&retry=${frontRetryIdx}`);
+      setFrontRetryIdx(prev => prev + 1);
+    } else if (frontRetryIdx === EXTENSIONS.length) {
+      setFrontSrc(SAMPLE_IMAGE);
+      setFrontRetryIdx(prev => prev + 1);
+    }
+  };
+
+  const handleBackImgError = () => {
+    const originalV2 = getV2Path(character.orgImageUrl);
+    if (backRetryIdx < EXTENSIONS.length) {
+      const basePath = originalV2.replace(/\.[^/.]+$/, "");
+      setBackSrc(`${basePath}${EXTENSIONS[backRetryIdx]}?id=${character.id}&v2r=${backRetryIdx}`);
+      setBackRetryIdx(prev => prev + 1);
+    } else if (backRetryIdx === EXTENSIONS.length) {
+      setBackSrc(frontSrc);
+      setBackRetryIdx(prev => prev + 1);
+    }
+  };
+
+  return (
+    <div className="flex flex-col items-center animate-[fadeInUp_0.8s_ease-out_forwards] opacity-0 group perspective-[2000px]" style={{ animationDelay: `${delay}s` }}>
+      {badge && <div className="mb-4 md:mb-6 animate-pulse"><span className="text-3xl md:text-7xl font-black text-brand drop-shadow-2xl italic tracking-widest">{badge}</span></div>}
+      
+      <div className={`relative mb-6 ${size === 'lg' ? 'w-48 h-64 md:w-96 md:h-[35rem]' : 'w-40 h-52 md:w-72 md:h-[26rem]'} transform-style-3d transition-all duration-1000 ${isFlipped ? 'rotate-y-180' : ''}`}>
+        
+        <div className="absolute inset-0 w-full h-full backface-hidden rounded-[2rem] md:rounded-[4rem] border-2 border-white/10 overflow-hidden group-hover:border-brand transition-all duration-700 bg-neutral-900 shadow-2xl">
+          <img src={frontSrc} alt={character.name} className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-1000" onError={handleFrontImgError} crossOrigin="anonymous" />
+        </div>
+
+        <div className="absolute inset-0 w-full h-full backface-hidden rotate-y-180 rounded-[2rem] md:rounded-[4rem] border-2 border-brand overflow-hidden group-hover:border-white transition-all duration-700 bg-neutral-900 shadow-[0_0_50px_rgba(252,110,34,0.3)]">
+          <img src={backSrc} alt={`${character.name} V2`} className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-1000" onError={handleBackImgError} crossOrigin="anonymous" />
+          <div className="absolute inset-0 bg-brand/10 pointer-events-none" />
+          <div className="absolute top-4 right-4 md:top-8 md:right-8 bg-brand px-3 py-1 md:px-4 md:py-2 rounded-full shadow-lg">
+             <span className="text-[8px] md:text-[12px] font-black text-white uppercase tracking-widest">Special V2</span>
+          </div>
+        </div>
+
+      </div>
+
+      <p className={`${size === 'lg' ? 'text-2xl md:text-6xl' : 'text-xl md:text-5xl'} font-black text-white uppercase tracking-tighter mb-2 group-hover:text-brand transition-colors`}>{character.name}</p>
+      {label && <p className="text-[10px] md:text-[18px] font-extrabold text-white uppercase tracking-widest bg-white/5 px-4 md:px-10 py-2 md:py-4 rounded-xl border border-white/10 group-hover:bg-brand transition-colors">{label}</p>}
+    </div>
+  );
+};
+
+const OrgSection: React.FC<{ title: string, icon: any, members: any[], delayStart: number, isFlipped?: boolean }> = ({ title, icon: Icon, members, delayStart, isFlipped = false }) => (
+  <div className="relative flex flex-col items-center p-8 md:p-20 rounded-[3rem] md:rounded-[5rem] bg-white/[0.03] border border-white/5 backdrop-blur-3xl group/section hover:bg-white/[0.06] transition-all shadow-inner">
+    <div className="absolute -top-8 md:-top-12 left-1/2 -translate-x-1/2 p-4 md:p-8 px-8 md:px-16 border border-brand/30 rounded-[2rem] md:rounded-[3rem] bg-neutral-900 flex items-center gap-4 z-20 group-hover/section:scale-105 transition-transform shadow-2xl">
+      <Icon size={24} className="text-brand animate-pulse" /><span className="text-[14px] md:text-[24px] font-black text-white uppercase tracking-widest">{title}</span>
+    </div>
+    <div className="flex flex-col gap-16 md:gap-32 w-full mt-4">
+      {members.map((member, i) => (
+        <OrgNode key={`org-${member.id}`} character={member} label={member.role} delay={delayStart + 0.3 + (i * 0.3)} isFlipped={isFlipped} />
+      ))}
+    </div>
+  </div>
+);
+
 const App: React.FC = () => {
   const [view, setView] = useState<ViewState>('landing');
   const [activeIndex, setActiveIndex] = useState(0);
   const [isCenterFlipped, setIsCenterFlipped] = useState(false);
+  const [isOrgFlipped, setIsOrgFlipped] = useState(false);
   const [playbackKey, setPlaybackKey] = useState(0);
   const [lockModal, setLockModal] = useState<{ isOpen: boolean, label: string, targetView: ViewState } | null>(null);
 
@@ -700,11 +815,24 @@ const App: React.FC = () => {
       setLockModal({ isOpen: true, label, targetView: target as ViewState });
       return;
     }
+    
+    // 바보이반 멤버들(showcase) 입장 시 조윤식(인덱스 0)이 첫 화면에 보이도록 초기화
+    if (target === 'showcase') {
+      setActiveIndex(0);
+      setIsCenterFlipped(false);
+      setPlaybackKey(prev => prev + 1);
+    }
+    
     setView(target as ViewState);
   };
 
   const handleUnlock = () => {
     if (lockModal) {
+      if (lockModal.targetView === 'showcase') {
+        setActiveIndex(0);
+        setIsCenterFlipped(false);
+        setPlaybackKey(prev => prev + 1);
+      }
       setView(lockModal.targetView);
       setLockModal(null);
     }
@@ -739,24 +867,39 @@ const App: React.FC = () => {
       {view === 'pulitzer' && <PulitzerAwardPage onBack={() => setView('portal')} />}
 
       {view === 'org_chart' && (
-        <div className="min-h-screen bg-neutral-950 text-white flex flex-col items-center py-20 md:py-48 px-6 animate-[fadeIn_1s]">
+        <div className="min-h-screen bg-neutral-950 text-white flex flex-col items-center py-20 md:py-48 px-6 animate-[fadeIn_1s] overflow-x-hidden">
           <button onClick={() => setView('portal')} className="fixed top-6 right-6 md:top-12 md:right-12 z-[100] p-4 bg-white/5 border border-white/10 rounded-full hover:bg-brand transition-all shadow-2xl"><Home size={24} /></button>
+          
+          <div className="fixed top-6 left-6 md:top-12 md:left-12 z-[100] flex flex-col items-start gap-4">
+             <button 
+               onClick={() => setIsOrgFlipped(!isOrgFlipped)} 
+               className={`group flex items-center gap-4 px-6 py-4 rounded-2xl border transition-all shadow-2xl ${isOrgFlipped ? 'bg-brand text-white border-brand scale-105' : 'bg-white/5 border-white/10 hover:border-brand/50'}`}
+             >
+               <Zap size={20} className={isOrgFlipped ? 'animate-bounce' : ''} />
+               <div className="flex flex-col items-start">
+                  <span className="text-[10px] font-black uppercase tracking-widest leading-none mb-1">Architecture</span>
+                  <span className="text-sm font-black uppercase italic tracking-tighter">{isOrgFlipped ? 'V2 - SPECIAL MODE' : 'V1 - STANDARD'}</span>
+               </div>
+             </button>
+          </div>
+
           <header className="text-center mb-40 md:mb-64">
             <DiamondLogo className="w-48 h-20 mx-auto mb-12" />
             <h2 className="text-6xl md:text-[14rem] font-black uppercase tracking-tighter italic mb-6">바보이반</h2>
             <p className="text-[14px] md:text-[24px] font-mono tracking-[0.5em] text-brand uppercase font-black">Organization Chart</p>
           </header>
+          
           <div className="w-full max-w-[3200px] flex flex-col items-center">
             <div className="mb-40 md:mb-80 relative">
-               <OrgNode character={CHARACTERS.find(c => c.id === '13') || CHARACTERS[0]} label="중앙 관리 본부" delay={0.2} size="lg" badge="호카게" />
+               <OrgNode character={CHARACTERS.find(c => c.id === '13') || CHARACTERS[0]} label="중앙 관리 본부" delay={0.2} size="lg" badge="호카게" isFlipped={isOrgFlipped} />
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-x-8 gap-y-32 w-full">
-              <OrgSection title="경영지원" icon={Building2} members={CHARACTERS.filter(c => ['10', '7', '14', '12'].includes(c.id))} delayStart={0.6} />
-              <OrgSection title="재무관리" icon={PieChart} members={CHARACTERS.filter(c => ['5'].includes(c.id))} delayStart={0.8} />
-              <OrgSection title="법무준법" icon={ShieldCheck} members={CHARACTERS.filter(c => ['2', '6'].includes(c.id))} delayStart={1.0} />
-              <OrgSection title="글로벌마케팅" icon={Rocket} members={CHARACTERS.filter(c => ['3', '8'].includes(c.id))} delayStart={1.2} />
-              <OrgSection title="생활문화" icon={Heart} members={CHARACTERS.filter(c => ['4', '9'].includes(c.id))} delayStart={1.4} />
-              <OrgSection title="사업전략" icon={Briefcase} members={CHARACTERS.filter(c => ['1', '11'].includes(c.id))} delayStart={1.6} />
+              <OrgSection title="경영지원" icon={Building2} members={CHARACTERS.filter(c => ['10', '7', '14', '12'].includes(c.id))} delayStart={0.6} isFlipped={isOrgFlipped} />
+              <OrgSection title="재무관리" icon={PieChart} members={CHARACTERS.filter(c => ['5'].includes(c.id))} delayStart={0.8} isFlipped={isOrgFlipped} />
+              <OrgSection title="법무준법" icon={ShieldCheck} members={CHARACTERS.filter(c => ['2', '6'].includes(c.id))} delayStart={1.0} isFlipped={isOrgFlipped} />
+              <OrgSection title="글로벌마케팅" icon={Rocket} members={CHARACTERS.filter(c => ['3', '8'].includes(c.id))} delayStart={1.2} isFlipped={isOrgFlipped} />
+              <OrgSection title="생활문화" icon={Heart} members={CHARACTERS.filter(c => ['4', '9'].includes(c.id))} delayStart={1.4} isFlipped={isOrgFlipped} />
+              <OrgSection title="사업전략" icon={Briefcase} members={CHARACTERS.filter(c => ['1', '11'].includes(c.id))} delayStart={1.6} isFlipped={isOrgFlipped} />
             </div>
           </div>
           <button onClick={() => setView('portal')} className="mt-40 group flex items-center gap-6 px-10 py-6 bg-brand text-white font-black text-xl rounded-2xl hover:bg-white hover:text-brand transition-all shadow-2xl"><RefreshCw size={24} />Return to Portal</button>
@@ -778,7 +921,7 @@ const App: React.FC = () => {
                     isReady={true} 
                     playbackKey={playbackKey}
                     shouldFlip={Math.abs(((index - activeIndex + CHARACTERS.length) % CHARACTERS.length)) === 0 && isCenterFlipped} 
-                    onVideoEnded={Math.abs(((index - activeIndex + CHARACTERS.length) % CHARACTERS.length)) === 0 ? () => setIsCenterFlipped(true) : undefined}
+                    onVideoEnded={undefined}
                     onClick={() => setActiveIndex(index)} 
                   />
                 </div>
@@ -799,45 +942,5 @@ const App: React.FC = () => {
     </>
   );
 };
-
-const OrgNode: React.FC<{ character: any, label?: string, delay?: number, size?: 'sm' | 'lg', badge?: string }> = ({ character, label, delay = 0, size = 'sm', badge }) => {
-  const [imgSrc, setImgSrc] = useState(`${character.orgImageUrl}?v=${character.id}`);
-  const [retryIdx, setRetryIdx] = useState(0);
-
-  const handleImgError = () => {
-    if (retryIdx < EXTENSIONS.length) {
-      const basePath = character.orgImageUrl.split('?')[0].replace(/\.[^/.]+$/, "");
-      setImgSrc(`${basePath}${EXTENSIONS[retryIdx]}?id=${character.id}&retry=${retryIdx}`);
-      setRetryIdx(prev => prev + 1);
-    } else if (retryIdx === EXTENSIONS.length) {
-      setImgSrc(SAMPLE_IMAGE);
-      setRetryIdx(prev => prev + 1);
-    }
-  };
-
-  return (
-    <div className="flex flex-col items-center animate-[fadeInUp_0.8s_ease-out_forwards] opacity-0 group" style={{ animationDelay: `${delay}s` }}>
-      {badge && <div className="mb-4 md:mb-6 animate-pulse"><span className="text-3xl md:text-7xl font-black text-brand drop-shadow-2xl italic tracking-widest">{badge}</span></div>}
-      <div className={`relative mb-6 ${size === 'lg' ? 'w-48 h-64 md:w-96 md:h-[35rem]' : 'w-40 h-52 md:w-72 md:h-[26rem]'} rounded-[2rem] md:rounded-[4rem] border-2 border-white/10 overflow-hidden group-hover:border-brand transition-all duration-700 bg-neutral-900 shadow-2xl`}>
-        <img src={imgSrc} alt={character.name} className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-1000" onError={handleImgError} crossOrigin="anonymous" />
-      </div>
-      <p className={`${size === 'lg' ? 'text-2xl md:text-6xl' : 'text-xl md:text-5xl'} font-black text-white uppercase tracking-tighter mb-2 group-hover:text-brand transition-colors`}>{character.name}</p>
-      {label && <p className="text-[10px] md:text-[18px] font-extrabold text-white uppercase tracking-widest bg-white/5 px-4 md:px-10 py-2 md:py-4 rounded-xl border border-white/10 group-hover:bg-brand transition-colors">{label}</p>}
-    </div>
-  );
-};
-
-const OrgSection: React.FC<{ title: string, icon: any, members: any[], delayStart: number }> = ({ title, icon: Icon, members, delayStart }) => (
-  <div className="relative flex flex-col items-center p-8 md:p-20 rounded-[3rem] md:rounded-[5rem] bg-white/[0.03] border border-white/5 backdrop-blur-3xl group/section hover:bg-white/[0.06] transition-all shadow-inner">
-    <div className="absolute -top-8 md:-top-12 left-1/2 -translate-x-1/2 p-4 md:p-8 px-8 md:px-16 border border-brand/30 rounded-[2rem] md:rounded-[3rem] bg-neutral-900 flex items-center gap-4 z-20 group-hover/section:scale-105 transition-transform shadow-2xl">
-      <Icon size={24} className="text-brand animate-pulse" /><span className="text-[14px] md:text-[24px] font-black text-white uppercase tracking-widest">{title}</span>
-    </div>
-    <div className="flex flex-col gap-16 md:gap-32 w-full mt-4">
-      {members.map((member, i) => (
-        <OrgNode key={`org-${member.id}`} character={member} label={member.role} delay={delayStart + 0.3 + (i * 0.3)} />
-      ))}
-    </div>
-  </div>
-);
 
 export default App;

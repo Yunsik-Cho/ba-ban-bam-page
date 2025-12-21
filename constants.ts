@@ -9,6 +9,7 @@ const BASE_URL = `${BLOB_ROOT_URL}/fashion-king`;
 export const SAMPLE_IMAGE = 'https://images.unsplash.com/photo-1539571696357-5a69c17a67c6?q=80&w=1000&auto=format&fit=crop';
 export const SAMPLE_VIDEO = 'https://assets.mixkit.co/videos/preview/mixkit-fashion-model-on-a-yellow-background-34446-large.mp4';
 export const EXTENSIONS = ['.jpg', '.png', '.jpeg', '.JPG', '.PNG', '.JPEG'];
+export const VIDEO_EXTENSIONS = ['.mp4', '.MP4', '.mov', '.MOV'];
 
 export const CHARACTERS: Character[] = [
   {
@@ -18,7 +19,7 @@ export const CHARACTERS: Character[] = [
     description: '바보이반의 정점이자 비전을 제시하는 리더입니다.',
     orgImageUrl: `${BASE_URL}/13/upper_image.png`,
     backImageUrl: `${BASE_URL}/13/fashion_image.jpg`,
-    videoUrl: `${BASE_URL}/13/video.mp4`,
+    videoUrl: `${BASE_URL}/13/video.MP4`,
   },
   {
     id: '10',

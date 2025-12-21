@@ -1,4 +1,3 @@
-
 import { put, list } from '@vercel/blob';
 
 export const config = {
@@ -7,62 +6,102 @@ export const config = {
 
 const LIKES_PATH = 'pulitzer_metadata/likes.json';
 
+/**
+ * Vercel Blob 스토리지에서 좋아요 메타데이터를 가져옵니다.
+ * 항상 최신 데이터를 얻기 위해 캐시를 무효화하는 쿼리 스트링을 추가합니다.
+ */
 async function getLikesData() {
   try {
-    const { blobs } = await list({ prefix: LIKES_PATH });
-    if (blobs.length === 0) return {};
+    const { blobs } = await list({ prefix: 'pulitzer_metadata/' });
+    const targetBlob = blobs.find(b => b.pathname === LIKES_PATH);
     
-    // 가장 최근의 likes.json 파일을 가져옵니다.
-    const latestBlob = blobs.sort((a, b) => b.uploadedAt.getTime() - a.uploadedAt.getTime())[0];
-    const response = await fetch(latestBlob.url);
-    if (!response.ok) return {};
-    return await response.json();
+    if (!targetBlob) {
+      console.log('No existing likes metadata found.');
+      return {};
+    }
+    
+    // 캐시 방지를 위해 타임스탬프를 추가하여 Fetch
+    const response = await fetch(`${targetBlob.url}?t=${Date.now()}`, {
+      cache: 'no-store',
+      headers: {
+        'Pragma': 'no-cache',
+        'Cache-Control': 'no-cache'
+      }
+    });
+    
+    if (!response.ok) {
+      console.error('Failed to fetch likes file from Blob Storage');
+      return {};
+    }
+    
+    const data = await response.json();
+    return data && typeof data === 'object' ? data : {};
   } catch (error) {
-    console.error('Error fetching likes:', error);
+    console.error('Error fetching likes metadata:', error);
     return {};
   }
 }
 
 export async function GET() {
-  const data = await getLikesData();
-  return new Response(JSON.stringify(data), {
-    status: 200,
-    headers: { 'Content-Type': 'application/json' },
-  });
+  try {
+    const data = await getLikesData();
+    return new Response(JSON.stringify(data), {
+      status: 200,
+      headers: { 
+        'Content-Type': 'application/json',
+        'Cache-Control': 'no-store, no-cache, must-revalidate',
+        'Pragma': 'no-cache'
+      },
+    });
+  } catch (error) {
+    return new Response(JSON.stringify({ error: 'Internal Server Error' }), { status: 500 });
+  }
 }
 
 export async function POST(request: Request) {
   try {
-    const { imageUrl, userName } = await request.json();
+    const body = await request.json();
+    const { imageUrl, userName } = body;
+    
     if (!imageUrl || !userName) {
       return new Response('Missing imageUrl or userName', { status: 400 });
     }
 
+    // 1. 쓰기 직전에 최신 데이터를 다시 가져옴
     const likesData = await getLikesData();
     
-    // 해당 이미지의 좋아요 리스트 가져오기
-    const currentLikes = likesData[imageUrl] || [];
+    // 2. 좋아요 상태 토글
+    const currentLikes = Array.isArray(likesData[imageUrl]) ? likesData[imageUrl] : [];
     const userIndex = currentLikes.indexOf(userName);
 
     if (userIndex > -1) {
-      // 이미 좋아요를 눌렀다면 제거 (토글)
-      currentLikes.splice(userIndex, 1);
+      currentLikes.splice(userIndex, 1); // 좋아요 취소
     } else {
-      // 새로 좋아요 추가
-      currentLikes.push(userName);
+      currentLikes.push(userName); // 좋아요 추가
     }
 
     likesData[imageUrl] = currentLikes;
 
-    // 업데이트된 데이터를 다시 Blob에 저장 (기존 파일 덮어쓰기 유도)
-    const blob = await put(LIKES_PATH, JSON.stringify(likesData), {
+    // 3. 갱신된 데이터를 다시 저장
+    // addRandomSuffix: false를 사용하여 동일한 경로의 파일을 덮어쓰도록 유도
+    const updatedBlob = await put(LIKES_PATH, JSON.stringify(likesData), {
       access: 'public',
-      addRandomSuffix: false, // 고정된 경로 사용
+      addRandomSuffix: false,
+      contentType: 'application/json',
+      cacheControlMaxAge: 0
     });
 
-    return new Response(JSON.stringify(likesData), { status: 200 });
+    console.log('Updated likes metadata at:', updatedBlob.url);
+
+    return new Response(JSON.stringify(likesData), { 
+      status: 200,
+      headers: { 
+        'Content-Type': 'application/json',
+        'Cache-Control': 'no-store' 
+      }
+    });
   } catch (error) {
-    console.error('Error updating likes:', error);
-    return new Response('Update failed', { status: 500 });
+    console.error('Error in POST /api/likes:', error);
+    return new Response('Error updating likes', { status: 500 });
   }
 }
