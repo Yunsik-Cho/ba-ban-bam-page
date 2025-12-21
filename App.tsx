@@ -11,7 +11,7 @@ import {
   Lock, KeyRound, Zap
 } from 'lucide-react';
 
-type ViewState = 'landing' | 'portal' | 'showcase' | 'org_chart' | 'pulitzer' | 'intro';
+type ViewState = 'landing' | 'portal' | 'showcase' | 'org_chart' | 'pulitzer' | 'intro' | 'fashion';
 
 const NAME_MAPPING: Record<string, number> = {
   '안치훈': 1, '김성민': 2, '김성휘': 3, '김태호': 4, '김태훈': 5,
@@ -38,6 +38,10 @@ async function fetchWithRetry(url: string, options?: RequestInit, maxRetries = 3
         console.warn(`429 Error detected for ${url}. Retrying in ${delay}ms...`);
         await new Promise(resolve => setTimeout(resolve, delay));
         continue;
+      }
+      // 500번대 에러도 재시도 대상에 포함 (일시적 서버 오류)
+      if (response.status >= 500) {
+        throw new Error(`Server error ${response.status}`);
       }
       return response;
     } catch (error) {
@@ -68,17 +72,17 @@ export const DiamondLogo = ({ className: customClassName, color = "text-brand" }
         */}
         <path d="M20 40 L50 10 L80 40 L50 70 Z" fill="none" stroke="currentColor" />
 
-        <line x1="20" y1="40" x2="80" y1="40" />
+        <line x1="20" y1="40" x2="80" y2="40" />
 
         <path d="M70 40 L100 10 L130 40 L100 70 Z" fill="none" stroke="currentColor" />
 
-        <line x1="70" y1="40" x2="130" y1="40" />
+        <line x1="70" y1="40" x2="130" y2="40" />
 
         <path d="M120 40 L150 10 L180 40 L150 70 Z" className="text-white" fill="none" stroke="currentColor" />
 
         <path d="M170 40 L200 10 L230 40 L200 70 Z" fill="none" stroke="currentColor" />
 
-        <line x1="170" y1="40" x2="230" y1="40" />
+        <line x1="170" y1="40" x2="230" y2="40" />
       </g>
     </svg>
   );
@@ -338,6 +342,7 @@ const PulitzerAwardPage: React.FC<{ onBack: () => void }> = ({ onBack }) => {
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [isUploading, setIsUploading] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null); // New error state
   const [lightboxSub, setLightboxSub] = useState<PulitzerSubmission | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [isCommittingLike, setIsCommittingLike] = useState<string | null>(null); // Track which submission is currently committing a like
@@ -346,6 +351,7 @@ const PulitzerAwardPage: React.FC<{ onBack: () => void }> = ({ onBack }) => {
 
   const fetchSubmissions = useCallback(async () => {
     setIsLoading(true);
+    setErrorMsg(null); // Reset error before fetch
     try {
       // 캐시 방지를 위해 타임스탬프 추가 및 재시도 로직 적용
       const t = Date.now();
@@ -353,6 +359,9 @@ const PulitzerAwardPage: React.FC<{ onBack: () => void }> = ({ onBack }) => {
         fetchWithRetry(`/api/list?t=${t}`),
         fetchWithRetry(`/api/likes?t=${t}`, { cache: 'no-store' }) // 캐시 무효화를 위해 cache: 'no-store' 옵션 추가
       ]);
+      
+      if (!blobsRes.ok) throw new Error(`Failed to fetch list: ${blobsRes.status}`);
+      if (!likesRes.ok) throw new Error(`Failed to fetch likes: ${likesRes.status}`);
 
       let blobs: any[] = [];
       let likesMap: Record<string, string[]> = {};
@@ -396,8 +405,16 @@ const PulitzerAwardPage: React.FC<{ onBack: () => void }> = ({ onBack }) => {
       }
 
       setSubmissions(mapped);
-    } catch (err) {
+    } catch (err: any) {
       console.error("퓰리처상 데이터 로드 중 치명적 오류:", err);
+      // 에러 메시지 설정
+      let msg = "데이터를 불러오는데 실패했습니다.";
+      if (err.message && err.message.includes('500')) {
+        msg += " (서버 설정 오류: Vercel Blob Token을 확인하세요)";
+      } else {
+        msg += " (네트워크 상태를 확인해주세요)";
+      }
+      setErrorMsg(msg);
     } finally {
       setIsLoading(false);
     }
@@ -464,9 +481,12 @@ const PulitzerAwardPage: React.FC<{ onBack: () => void }> = ({ onBack }) => {
         setSubmissions(prev => [newSubmission, ...prev]);
         setSelectedFile(null);
         setPreviewUrl(null);
+      } else {
+        throw new Error('Upload failed');
       }
     } catch (err) {
       console.error("업로드 중 오류 발생:", err);
+      alert("이미지 업로드에 실패했습니다. Vercel Blob 설정을 확인해주세요.");
     } finally {
       setIsUploading(false);
     }
@@ -537,11 +557,8 @@ const PulitzerAwardPage: React.FC<{ onBack: () => void }> = ({ onBack }) => {
       setUserLikedIds(prevUserLikedIds);
     } finally {
       setIsCommittingLike(null); // Clear committing state regardless of success or failure
-      // After any like/unlike attempt (success or failure), re-fetch the latest state to ensure
-      // full consistency with the backend, especially crucial after a rollback or if multiple
-      // users are interacting simultaneously.
-      console.log("[handleLike] Refetching submissions to ensure UI is fully synchronized with server after operation.");
-      fetchSubmissions();
+      // NOTE: Removed fetchSubmissions() from here to prevent UI refreshing/loading spinner.
+      // The optimistic update is sufficient, and we only rollback on error.
     }
   };
 
@@ -660,6 +677,15 @@ const PulitzerAwardPage: React.FC<{ onBack: () => void }> = ({ onBack }) => {
           </div>
         </div>
       </header>
+
+      {/* 에러 메시지 표시 영역 추가 */}
+      {errorMsg && (
+        <div className="w-full max-w-md mx-auto mb-8 p-4 bg-red-500/10 border border-red-500/20 rounded-2xl flex items-center gap-3 animate-[fadeIn_0.5s]">
+          <AlertTriangle className="text-red-500 shrink-0" size={24} />
+          <p className="text-red-400 text-sm font-bold">{errorMsg}</p>
+          <button onClick={() => fetchSubmissions()} className="ml-auto text-red-500 hover:text-white transition-colors"><RefreshCw size={16} /></button>
+        </div>
+      )}
 
       {isLoading ? (
         <div className="flex-grow flex flex-col items-center justify-center py-20">
