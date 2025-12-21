@@ -98,11 +98,13 @@ export async function POST(request: Request) {
     }
 
     likesData[imageUrl] = currentLikes;
+    // 디버깅용 로그는 한 줄로 유지
     console.log('[API/likes POST] Likes data after modification:', JSON.stringify(likesData));
 
     // 3. 갱신된 데이터를 다시 저장
     // addRandomSuffix: false를 사용하여 동일한 경로의 파일을 덮어쓰도록 유도
-    const updatedBlob = await put(LIKES_PATH, JSON.stringify(likesData), {
+    // JSON.stringify(likesData, null, 2) 옵션을 사용하여 JSON을 보기 좋게(Pretty Print) 저장
+    const updatedBlob = await put(LIKES_PATH, JSON.stringify(likesData, null, 2), {
       access: 'public',
       addRandomSuffix: false, // 동일한 경로를 덮어쓰도록 지시
       contentType: 'application/json',
