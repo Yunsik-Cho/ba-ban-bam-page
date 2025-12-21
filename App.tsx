@@ -1,4 +1,3 @@
-
 import React, { useState, useEffect, useCallback, useRef, useMemo } from 'react';
 import { CharacterCard } from './components/CharacterCard.tsx';
 import { CHARACTERS, SAMPLE_IMAGE, EXTENSIONS } from './constants.ts';
@@ -59,13 +58,19 @@ export const DiamondLogo = ({ className: customClassName, color = "text-brand" }
   return (
     <svg viewBox="0 0 240 80" className={finalClassName}>
       <g fill="none" stroke="currentColor" strokeWidth="4" strokeLinejoin="round">
-        {/* Fix: Separate consecutive self-closing elements onto new lines */}
+        {/* Fix: Separate consecutive self-closing elements onto new lines more strictly */}
         <path d="M20 40 L50 10 L80 40 L50 70 Z" />
+
         <line x1="20" y1="40" x2="80" y1="40" />
+
         <path d="M70 40 L100 10 L130 40 L100 70 Z" />
+
         <line x1="70" y1="40" x2="130" y1="40" />
+
         <path d="M120 40 L150 10 L180 40 L150 70 Z" className="text-white" />
+
         <path d="M170 40 L200 10 L230 40 L200 70 Z" />
+
         <line x1="170" y1="40" x2="230" y1="40" />
       </g>
     </svg>
@@ -328,6 +333,7 @@ const PulitzerAwardPage: React.FC<{ onBack: () => void }> = ({ onBack }) => {
   const [isLoading, setIsLoading] = useState(false);
   const [lightboxSub, setLightboxSub] = useState<PulitzerSubmission | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const [isCommittingLike, setIsCommittingLike] = useState<string | null>(null); // Track which submission is currently committing a like
 
   const [userLikedIds, setUserLikedIds] = useState<Record<string, Set<string>>>({});
 
@@ -465,8 +471,13 @@ const PulitzerAwardPage: React.FC<{ onBack: () => void }> = ({ onBack }) => {
       console.warn("좋아요 기능을 사용하려면 먼저 참가자로 로그인해야 합니다.");
       return;
     }
+    if (isCommittingLike === id) {
+      console.log(`[handleLike] Already committing like for ${id}. Ignoring.`);
+      return; // Prevent multiple rapid clicks on the same item
+    }
 
     console.log(`[handleLike] Attempting to toggle like for ${id} by user ${userName}`);
+    setIsCommittingLike(id); // Set committing state for this ID
 
     // Optimistic UI Update
     let alreadyLiked = false;
@@ -516,6 +527,7 @@ const PulitzerAwardPage: React.FC<{ onBack: () => void }> = ({ onBack }) => {
       // API 호출 성공/실패 여부와 관계없이 서버의 실제 상태를 다시 가져와 UI를 동기화
       console.log("[handleLike] Refetching submissions to sync UI with server state.");
       fetchSubmissions();
+      setIsCommittingLike(null); // Clear committing state
     }
   };
 
@@ -566,9 +578,15 @@ const PulitzerAwardPage: React.FC<{ onBack: () => void }> = ({ onBack }) => {
                 <div className="h-px bg-white/10 w-full" />
                 <button 
                   onClick={() => handleLike(lightboxSub.id)}
-                  className={`flex items-center justify-center gap-3 px-8 py-4 rounded-2xl border transition-all duration-300 w-full ${isLikedByUser(lightboxSub.id) ? 'bg-brand/20 border-brand text-brand shadow-[0_0_30px_rgba(252,110,34,0.3)]' : 'bg-white/5 border-white/10 text-white hover:bg-white/10'}`}
+                  disabled={isCommittingLike === lightboxSub.id}
+                  className={`flex items-center justify-center gap-3 px-8 py-4 rounded-2xl border transition-all duration-300 w-full 
+                    ${isCommittingLike === lightboxSub.id ? 'bg-white/10 border-white/20 text-white/50 cursor-not-allowed' : isLikedByUser(lightboxSub.id) ? 'bg-brand/20 border-brand text-brand shadow-[0_0_30px_rgba(252,110,34,0.3)]' : 'bg-white/5 border-white/10 text-white hover:bg-white/10'}`}
                 >
-                  <HeartIcon size={24} fill={isLikedByUser(lightboxSub.id) ? "currentColor" : "none"} />
+                  {isCommittingLike === lightboxSub.id ? (
+                    <Zap size={24} className="animate-pulse" /> // Use Zap icon as a loading indicator
+                  ) : (
+                    <HeartIcon size={24} fill={isLikedByUser(lightboxSub.id) ? "currentColor" : "none"} />
+                  )}
                   <span className="text-xl font-black tabular-nums">{lightboxSub.likes}</span>
                 </button>
               </div>
@@ -664,9 +682,14 @@ const PulitzerAwardPage: React.FC<{ onBack: () => void }> = ({ onBack }) => {
                         </div>
                         <button 
                           onClick={(e) => handleLike(sub.id, e)}
-                          className={`flex items-center gap-1.5 text-xl font-black transition-colors ${isLikedByUser(sub.id) ? 'text-brand' : 'text-white/60 hover:text-brand'}`}
+                          disabled={isCommittingLike === sub.id}
+                          className={`flex items-center gap-1.5 text-xl font-black transition-colors ${isCommittingLike === sub.id ? 'text-white/50 cursor-not-allowed' : isLikedByUser(sub.id) ? 'text-brand' : 'text-white/60 hover:text-brand'}`}
                         >
-                           <HeartIcon size={20} fill={isLikedByUser(sub.id) ? "currentColor" : "none"} />
+                           {isCommittingLike === sub.id ? (
+                            <Zap size={20} className="animate-pulse" />
+                           ) : (
+                            <HeartIcon size={20} fill={isLikedByUser(sub.id) ? "currentColor" : "none"} />
+                           )}
                            <span className="tabular-nums">{sub.likes}</span>
                         </button>
                       </div>
@@ -685,8 +708,16 @@ const PulitzerAwardPage: React.FC<{ onBack: () => void }> = ({ onBack }) => {
                     <div className="flex flex-col">
                         <span className="text-sm font-black text-white uppercase tracking-tighter italic">{sub.userName}</span>
                       </div>
-                      <button onClick={(e) => handleLike(sub.id, e)} className={`flex items-center gap-1 px-3 py-1.5 rounded-full backdrop-blur-md border transition-all ${isLikedByUser(sub.id) ? 'bg-brand/20 border-brand text-brand shadow-[0_0_10px_brand]' : 'bg-black/40 border-white/20 text-white hover:bg-brand'}`}>
-                        <HeartIcon size={12} fill={isLikedByUser(sub.id) ? "currentColor" : "none"} />
+                      <button 
+                        onClick={(e) => handleLike(sub.id, e)} 
+                        disabled={isCommittingLike === sub.id}
+                        className={`flex items-center gap-1 px-3 py-1.5 rounded-full backdrop-blur-md border transition-all 
+                          ${isCommittingLike === sub.id ? 'bg-black/20 border-white/10 text-white/50 cursor-not-allowed' : isLikedByUser(sub.id) ? 'bg-brand/20 border-brand text-brand shadow-[0_0_10px_brand]' : 'bg-black/40 border-white/20 text-white hover:bg-brand'}`}>
+                        {isCommittingLike === sub.id ? (
+                          <Zap size={12} className="animate-pulse" />
+                        ) : (
+                          <HeartIcon size={12} fill={isLikedByUser(sub.id) ? "currentColor" : "none"} />
+                        )}
                         <span className="text-[10px] font-black tabular-nums">{sub.likes}</span>
                       </button>
                     </div>
