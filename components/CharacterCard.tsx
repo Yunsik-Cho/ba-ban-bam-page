@@ -1,4 +1,5 @@
 
+
 import React, { useState, useEffect, useRef } from 'react';
 import { Character } from '../types.ts';
 import { AlertCircle } from 'lucide-react';
@@ -11,7 +12,7 @@ interface EnhancedCharacterCardProps {
   playbackKey: number;
   shouldFlip: boolean;
   onVideoEnded?: () => void;
-  onClick: (character: Character) => void;
+  onClick: () => void; // Changed from (index: number) to ()
 }
 
 export const CharacterCard: React.FC<EnhancedCharacterCardProps> = ({ 
@@ -102,7 +103,7 @@ export const CharacterCard: React.FC<EnhancedCharacterCardProps> = ({
   return (
     <div 
       className={`group relative w-full h-full cursor-pointer perspective-2000 transition-all duration-700 ${isCenter ? 'z-50' : 'z-10'}`}
-      onClick={() => onClick(character)}
+      onClick={onClick} // Changed to directly use onClick prop
     >
       <div className={`relative w-full h-full transition-transform duration-1000 transform-style-3d ${shouldFlip ? 'rotate-y-180' : ''}`}>
         

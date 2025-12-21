@@ -10,7 +10,7 @@ export interface Character {
 
 export interface CharacterCardProps {
   character: Character;
-  onClick: (character: Character) => void;
+  onClick: () => void;
 }
 
 export interface VideoOverlayProps {

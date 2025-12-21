@@ -1,4 +1,3 @@
-
 import React, { useState, useEffect, useCallback, useRef, useMemo } from 'react';
 import { CharacterCard } from './components/CharacterCard.tsx';
 import { CHARACTERS, SAMPLE_IMAGE, EXTENSIONS } from './constants.ts';
@@ -36,7 +35,7 @@ async function fetchWithRetry(url: string, options?: RequestInit, maxRetries = 3
       const response = await fetch(url, options);
       if (response.status === 429) {
         const delay = Math.pow(2, i) * 1000;
-        console.warn(`429 Error detected. Retrying in ${delay}ms...`);
+        console.warn(`429 Error detected for ${url}. Retrying in ${delay}ms...`);
         await new Promise(resolve => setTimeout(resolve, delay));
         continue;
       }
@@ -44,10 +43,11 @@ async function fetchWithRetry(url: string, options?: RequestInit, maxRetries = 3
     } catch (error) {
       lastError = error;
       const delay = Math.pow(2, i) * 1000;
+      console.error(`Fetch error for ${url}, retrying in ${delay}ms:`, error);
       await new Promise(resolve => setTimeout(resolve, delay));
     }
   }
-  throw lastError || new Error(`Failed after ${maxRetries} retries`);
+  throw lastError || new Error(`Failed to fetch ${url} after ${maxRetries} retries`);
 }
 
 export const DiamondLogo = ({ className = "w-20 h-8", color = "text-brand" }) => (
@@ -91,7 +91,8 @@ const LandingScreen: React.FC<{ onEnter: () => void }> = ({ onEnter }) => {
           <div className="h-px w-8 md:w-16 bg-brand/50" />
           <Sparkles className="text-brand w-6 h-6 md:w-8 md:h-8 animate-pulse" />
           <span className="text-brand text-sm md:text-xl font-black tracking-[1em] uppercase">babanbam</span>
-          <Sparkles className="text-brand w-6 h-6 md:w-8 md:h-8 animate-pulse" />
+          {/* Fix: Changed duplicated `text-6` to `w-6` */}
+          <Sparkles className="w-6 h-6 md:w-8 md:h-8 animate-pulse" />
           <div className="h-px w-8 md:w-16 bg-brand/50" />
         </div>
         <h1 className="text-6xl md:text-[12rem] font-black tracking-tighter text-white mb-12 uppercase italic leading-none">바보이반의 밤</h1>
@@ -113,13 +114,19 @@ const LandingScreen: React.FC<{ onEnter: () => void }> = ({ onEnter }) => {
   );
 };
 
-const PasswordModal: React.FC<{ onClose: () => void, onUnlock: () => void, targetLabel: string, targetView: ViewState }> = ({ onClose, onUnlock, targetLabel, targetView }) => {
+const PasswordModal: React.FC<{ onClose: () => void, onUnlock: () => void, targetLabel: string, targetView: ViewState, targetExternalUrl?: string }> = ({ onClose, onUnlock, targetLabel, targetView, targetExternalUrl }) => {
   const [password, setPassword] = useState('');
   const [error, setError] = useState(false);
 
   const handleVerify = (e: React.FormEvent) => {
     e.preventDefault();
-    const requiredPassword = targetView === 'showcase' ? '0314' : '4851';
+    // 'showcase'는 0314, 'fashion'과 'org_chart'는 4851
+    let requiredPassword = '';
+    if (targetView === 'showcase') {
+      requiredPassword = '0314';
+    } else if (targetView === 'fashion' || targetView === 'org_chart') {
+      requiredPassword = '4851';
+    }
     
     if (password === requiredPassword) {
       onUnlock();
@@ -675,11 +682,11 @@ const PulitzerAwardPage: React.FC<{ onBack: () => void }> = ({ onBack }) => {
   );
 };
 
-const PortalScreen: React.FC<{ onNavigate: (view: ViewState | string, label: string) => void }> = ({ onNavigate }) => {
+const PortalScreen: React.FC<{ onNavigate: (view: ViewState | string, label: string, externalUrl?: string) => void }> = ({ onNavigate }) => {
   const menuItems = [
     { id: 'intro', label: '바보이반의 밤 소개', sub: 'babanbam Guide', icon: Info, color: 'brand' },
     { id: 'pulitzer', label: '바보이반 퓰리처상 지원', sub: 'Photo Awards', icon: Camera, color: 'brand' },
-    { id: 'fashion', label: '도전 패션왕', sub: 'Fashion Contest', icon: Crown, color: 'white' },
+    { id: 'fashion', label: '도전 패션왕', sub: 'Fashion Contest', icon: Crown, color: 'white', externalUrl: 'https://ba-ban-bam.vercel.app/' },
     { id: 'showcase', label: '바보이반 멤버들', sub: 'The Members', icon: Users, color: 'brand' },
     { id: 'org_chart', label: '바보이반 조직도', sub: 'Architecture', icon: LayoutDashboard, color: 'white' },
   ];
@@ -697,7 +704,7 @@ const PortalScreen: React.FC<{ onNavigate: (view: ViewState | string, label: str
           {menuItems.map((item, i) => (
             <button
               key={item.id}
-              onClick={() => onNavigate(item.id as ViewState, item.label)}
+              onClick={() => onNavigate(item.id as ViewState, item.label, item.externalUrl)}
               className="group relative flex items-center p-6 md:p-10 rounded-[2rem] md:rounded-[3rem] bg-white/[0.03] border border-white/10 hover:border-brand/50 hover:bg-brand/5 transition-all duration-700 overflow-hidden text-left animate-[fadeInUp_0.8s_ease-out_forwards] opacity-0"
               style={{ animationDelay: `${0.1 + i * 0.1}s` }}
             >
@@ -754,38 +761,49 @@ const OrgNode: React.FC<{ character: any, label?: string, delay?: number, size?:
     }
   };
 
+  const baseClasses = "relative mb-4 aspect-[3/4] transform-style-3d transition-all duration-1000"; // Reduced mb
+  const sizeClasses = size === 'lg' 
+    ? "w-full max-w-[200px] sm:max-w-[250px] md:max-w-[300px] lg:max-w-[380px]" // Larger for 'lg' size, though not used for Hokage anymore
+    // Reduced max-width values for 'sm' size to make images consistently smaller
+    : "w-full max-w-[100px] sm:max-w-[120px] md:max-w-[140px] lg:max-w-[160px]"; 
+
   return (
     <div className="flex flex-col items-center animate-[fadeInUp_0.8s_ease-out_forwards] opacity-0 group perspective-[2000px]" style={{ animationDelay: `${delay}s` }}>
-      {badge && <div className="mb-4 md:mb-6 animate-pulse"><span className="text-3xl md:text-7xl font-black text-brand drop-shadow-2xl italic tracking-widest">{badge}</span></div>}
+      {badge && <div className="mb-2 md:mb-4 animate-pulse"><span className="text-xl md:text-5xl font-black text-brand drop-shadow-2xl italic tracking-widest">{badge}</span></div>} {/* Reduced badge font size and mb */}
       
-      <div className={`relative mb-6 ${size === 'lg' ? 'w-48 h-64 md:w-96 md:h-[35rem]' : 'w-40 h-52 md:w-72 md:h-[26rem]'} transform-style-3d transition-all duration-1000 ${isFlipped ? 'rotate-y-180' : ''}`}>
+      <div className={`${baseClasses} ${sizeClasses} ${isFlipped ? 'rotate-y-180' : ''}`}>
         
-        <div className="absolute inset-0 w-full h-full backface-hidden rounded-[2rem] md:rounded-[4rem] border-2 border-white/10 overflow-hidden group-hover:border-brand transition-all duration-700 bg-neutral-900 shadow-2xl">
+        <div className="absolute inset-0 w-full h-full backface-hidden rounded-[1rem] md:rounded-[2rem] border-2 border-white/10 overflow-hidden group-hover:border-brand transition-all duration-700 bg-neutral-900 shadow-2xl"> {/* Reduced border radius */}
           <img src={frontSrc} alt={character.name} className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-1000" onError={handleFrontImgError} crossOrigin="anonymous" />
         </div>
 
-        <div className="absolute inset-0 w-full h-full backface-hidden rotate-y-180 rounded-[2rem] md:rounded-[4rem] border-2 border-brand overflow-hidden group-hover:border-white transition-all duration-700 bg-neutral-900 shadow-[0_0_50px_rgba(252,110,34,0.3)]">
+        {/* BACK SIDE (V2 mode) - Removed V2 badge and brand filter */}
+        <div className={`absolute inset-0 w-full h-full backface-hidden rotate-y-180 rounded-[1rem] md:rounded-[2rem] border-2 overflow-hidden bg-neutral-900 transition-all duration-700 
+          ${isFlipped ? 'border-white/10 shadow-2xl' : 'border-brand shadow-[0_0_50px_rgba(252,110,34,0.3)]'}`}> {/* Conditional styling for V2 */}
           <img src={backSrc} alt={`${character.name} V2`} className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-1000" onError={handleBackImgError} crossOrigin="anonymous" />
-          <div className="absolute inset-0 bg-brand/10 pointer-events-none" />
-          <div className="absolute top-4 right-4 md:top-8 md:right-8 bg-brand px-3 py-1 md:px-4 md:py-2 rounded-full shadow-lg">
-             <span className="text-[8px] md:text-[12px] font-black text-white uppercase tracking-widest">Special V2</span>
-          </div>
+          {/* V2 badge and brand filter removed for flipped state */}
         </div>
 
       </div>
 
-      <p className={`${size === 'lg' ? 'text-2xl md:text-6xl' : 'text-xl md:text-5xl'} font-black text-white uppercase tracking-tighter mb-2 group-hover:text-brand transition-colors`}>{character.name}</p>
-      {label && <p className="text-[10px] md:text-[18px] font-extrabold text-white uppercase tracking-widest bg-white/5 px-4 md:px-10 py-2 md:py-4 rounded-xl border border-white/10 group-hover:bg-brand transition-colors">{label}</p>}
+      <p className={`${size === 'lg' ? 'text-lg md:text-3xl' : 'text-md md:text-xl'} font-black text-white uppercase tracking-tighter mb-1 group-hover:text-brand transition-colors text-center`}>{character.name}</p> {/* Reduced font size and mb */}
+      {/* Adjusted font size and padding for label, and added whitespace-nowrap */}
+      {label && <p className="text-[8px] md:text-[10px] font-extrabold text-white uppercase tracking-widest bg-white/5 px-1.5 md:px-2 py-0.5 md:py-1 rounded-lg border border-white/10 group-hover:bg-brand transition-colors whitespace-nowrap text-center">{label}</p>}
     </div>
   );
 };
 
 const OrgSection: React.FC<{ title: string, icon: any, members: any[], delayStart: number, isFlipped?: boolean }> = ({ title, icon: Icon, members, delayStart, isFlipped = false }) => (
-  <div className="relative flex flex-col items-center p-8 md:p-20 rounded-[3rem] md:rounded-[5rem] bg-white/[0.03] border border-white/5 backdrop-blur-3xl group/section hover:bg-white/[0.06] transition-all shadow-inner">
-    <div className="absolute -top-8 md:-top-12 left-1/2 -translate-x-1/2 p-4 md:p-8 px-8 md:px-16 border border-brand/30 rounded-[2rem] md:rounded-[3rem] bg-neutral-900 flex items-center gap-4 z-20 group-hover/section:scale-105 transition-transform shadow-2xl">
-      <Icon size={24} className="text-brand animate-pulse" /><span className="text-[14px] md:text-[24px] font-black text-white uppercase tracking-widest">{title}</span>
+  // Increased vertical padding (pt/pb) for OrgSection to create space for the title badge.
+  // The px-4 md:px-6 is kept for horizontal padding.
+  <div className="relative flex flex-col items-center py-10 md:py-14 px-4 md:px-6 rounded-[1.5rem] md:rounded-[2.5rem] bg-white/[0.03] border border-white/5 backdrop-blur-3xl group/section hover:bg-white/[0.06] transition-all shadow-inner">
+    {/* Adjusted -top- value to sit higher relative to the increased parent padding.
+        Adjusted horizontal padding (px) and font size for the title container */}
+    <div className="absolute -top-6 md:-top-8 left-1/2 -translate-x-1/2 p-2 md:p-4 px-6 md:px-10 border border-brand/30 rounded-[1rem] md:rounded-[1.5rem] bg-neutral-900 flex items-center gap-2 z-20 group-hover/section:scale-105 transition-transform shadow-2xl">
+      <Icon size={20} className="text-brand animate-pulse" />
+      <span className="text-[10px] md:text-[14px] font-black text-white uppercase tracking-widest whitespace-nowrap">{title}</span>
     </div>
-    <div className="flex flex-col gap-16 md:gap-32 w-full mt-4">
+    <div className="flex flex-col gap-y-4 md:gap-y-8 w-full mt-4"> {/* mt-4 is applied relative to the parent's padding-top, providing spacing below the badge. */}
       {members.map((member, i) => (
         <OrgNode key={`org-${member.id}`} character={member} label={member.role} delay={delayStart + 0.3 + (i * 0.3)} isFlipped={isFlipped} />
       ))}
@@ -799,24 +817,36 @@ const App: React.FC = () => {
   const [isCenterFlipped, setIsCenterFlipped] = useState(false);
   const [isOrgFlipped, setIsOrgFlipped] = useState(false);
   const [playbackKey, setPlaybackKey] = useState(0);
-  const [lockModal, setLockModal] = useState<{ isOpen: boolean, label: string, targetView: ViewState } | null>(null);
+  const [lockModal, setLockModal] = useState<{ isOpen: boolean, label: string, targetView: ViewState, targetExternalUrl?: string } | null>(null);
+
+  // Sort CHARACTERS alphabetically by name for the showcase view
+  const sortedShowcaseCharacters = useMemo(() => {
+    return [...CHARACTERS].sort((a, b) => a.name.localeCompare(b.name, 'ko'));
+  }, [CHARACTERS]);
 
   useEffect(() => {
     setIsCenterFlipped(false);
-    setPlaybackKey(prev => prev + 1);
+    // When activeIndex changes, reset playback to ensure video restarts if it's the center card
+    setPlaybackKey(prev => prev + 1); 
   }, [activeIndex]);
 
-  const nextSlide = useCallback(() => setActiveIndex(p => (p + 1) % CHARACTERS.length), []);
-  const prevSlide = useCallback(() => setActiveIndex(p => (p - 1 + CHARACTERS.length) % CHARACTERS.length), []);
+  // Updated to use sortedShowcaseCharacters.length
+  const nextSlide = useCallback(() => {
+    setActiveIndex(p => (p + 1) % sortedShowcaseCharacters.length);
+  }, [sortedShowcaseCharacters.length]);
 
-  const handleNavigate = (target: ViewState | string, label: string) => {
-    const lockedViews = ['fashion', 'showcase', 'org_chart'];
+  // Updated to use sortedShowcaseCharacters.length
+  const prevSlide = useCallback(() => {
+    setActiveIndex(p => (p - 1 + sortedShowcaseCharacters.length) % sortedShowcaseCharacters.length);
+  }, [sortedShowcaseCharacters.length]);
+
+  const handleNavigate = (target: ViewState | string, label: string, externalUrl?: string) => {
+    const lockedViews = ['fashion', 'showcase', 'org_chart']; 
     if (lockedViews.includes(target)) {
-      setLockModal({ isOpen: true, label, targetView: target as ViewState });
+      setLockModal({ isOpen: true, label, targetView: target as ViewState, targetExternalUrl: externalUrl });
       return;
     }
     
-    // 바보이반 멤버들(showcase) 입장 시 조윤식(인덱스 0)이 첫 화면에 보이도록 초기화
     if (target === 'showcase') {
       setActiveIndex(0);
       setIsCenterFlipped(false);
@@ -828,18 +858,20 @@ const App: React.FC = () => {
 
   const handleUnlock = () => {
     if (lockModal) {
-      if (lockModal.targetView === 'showcase') {
+      if (lockModal.targetExternalUrl) {
+        window.open(lockModal.targetExternalUrl, '_blank');
+      } else if (lockModal.targetView === 'showcase') {
         setActiveIndex(0);
         setIsCenterFlipped(false);
         setPlaybackKey(prev => prev + 1);
       }
-      setView(lockModal.targetView);
+      setView(lockModal.targetView); // setView for internal views
       setLockModal(null);
     }
   };
 
   const getCardStyle = (index: number) => {
-    const total = CHARACTERS.length;
+    const total = sortedShowcaseCharacters.length; // Use sorted characters length
     let offset = (index - activeIndex + total) % total;
     if (offset > total / 2) offset -= total;
     const absOffset = Math.abs(offset);
@@ -861,39 +893,41 @@ const App: React.FC = () => {
   
   return (
     <>
-      {lockModal?.isOpen && <PasswordModal targetLabel={lockModal.label} targetView={lockModal.targetView} onUnlock={handleUnlock} onClose={() => setLockModal(null)} />}
+      {lockModal?.isOpen && <PasswordModal targetLabel={lockModal.label} targetView={lockModal.targetView} targetExternalUrl={lockModal.targetExternalUrl} onUnlock={handleUnlock} onClose={() => setLockModal(null)} />}
       {view === 'portal' && <PortalScreen onNavigate={handleNavigate} />}
       {view === 'intro' && <IntroPage onBack={() => setView('portal')} />}
       {view === 'pulitzer' && <PulitzerAwardPage onBack={() => setView('portal')} />}
 
       {view === 'org_chart' && (
-        <div className="min-h-screen bg-neutral-950 text-white flex flex-col items-center py-20 md:py-48 px-6 animate-[fadeIn_1s] overflow-x-hidden">
-          <button onClick={() => setView('portal')} className="fixed top-6 right-6 md:top-12 md:right-12 z-[100] p-4 bg-white/5 border border-white/10 rounded-full hover:bg-brand transition-all shadow-2xl"><Home size={24} /></button>
+        <div className="min-h-screen bg-neutral-950 text-white flex flex-col items-center py-10 md:py-20 px-4 animate-[fadeIn_1s] overflow-x-hidden">
+          <button onClick={() => setView('portal')} className="fixed top-4 right-4 md:top-8 md:right-8 z-[100] p-3 bg-white/5 border border-white/10 rounded-full hover:bg-brand transition-all shadow-xl"><Home size={20} /></button>
           
-          <div className="fixed top-6 left-6 md:top-12 md:left-12 z-[100] flex flex-col items-start gap-4">
+          <div className="fixed top-4 left-4 md:top-8 md:left-8 z-[100] flex flex-col items-start gap-2">
              <button 
                onClick={() => setIsOrgFlipped(!isOrgFlipped)} 
-               className={`group flex items-center gap-4 px-6 py-4 rounded-2xl border transition-all shadow-2xl ${isOrgFlipped ? 'bg-brand text-white border-brand scale-105' : 'bg-white/5 border-white/10 hover:border-brand/50'}`}
+               className={`group flex items-center gap-2 px-4 py-2 rounded-xl border transition-all shadow-xl ${isOrgFlipped ? 'bg-brand text-white border-brand scale-105' : 'bg-white/5 border-white/10 hover:border-brand/50'}`}
              >
-               <Zap size={20} className={isOrgFlipped ? 'animate-bounce' : ''} />
+               <Zap size={16} className={isOrgFlipped ? 'animate-bounce' : ''} />
                <div className="flex flex-col items-start">
-                  <span className="text-[10px] font-black uppercase tracking-widest leading-none mb-1">Architecture</span>
-                  <span className="text-sm font-black uppercase italic tracking-tighter">{isOrgFlipped ? 'V2 - SPECIAL MODE' : 'V1 - STANDARD'}</span>
+                  <span className="text-[8px] font-black uppercase tracking-widest leading-none mb-0.5">Architecture</span>
+                  <span className="text-xs font-black uppercase italic tracking-tighter">{isOrgFlipped ? 'V2 - SPECIAL MODE' : 'V1 - STANDARD'}</span>
                </div>
              </button>
           </div>
 
-          <header className="text-center mb-40 md:mb-64">
-            <DiamondLogo className="w-48 h-20 mx-auto mb-12" />
-            <h2 className="text-6xl md:text-[14rem] font-black uppercase tracking-tighter italic mb-6">바보이반</h2>
-            <p className="text-[14px] md:text-[24px] font-mono tracking-[0.5em] text-brand uppercase font-black">Organization Chart</p>
+          <header className="text-center mb-16 md:mb-24">
+            <DiamondLogo className="w-32 h-12 mx-auto mb-8" />
+            <h2 className="text-4xl md:text-7xl font-black uppercase tracking-tighter italic mb-4 leading-none">바보이반</h2>
+            <p className="text-[10px] md:text-[14px] font-mono tracking-[0.4em] text-brand uppercase font-black">Organization Chart</p>
           </header>
           
-          <div className="w-full max-w-[3200px] flex flex-col items-center">
-            <div className="mb-40 md:mb-80 relative">
-               <OrgNode character={CHARACTERS.find(c => c.id === '13') || CHARACTERS[0]} label="중앙 관리 본부" delay={0.2} size="lg" badge="호카게" isFlipped={isOrgFlipped} />
+          <div className="w-full flex flex-col items-center max-w-[1400px] mx-auto">
+            <div className="mb-16 md:mb-24 relative">
+               {/* Hokage OrgNode now explicitly set to size="sm", which will use the newly adjusted smaller sizeClasses */}
+               <OrgNode character={CHARACTERS.find(c => c.id === '13') || CHARACTERS[0]} label="중앙 관리 본부" delay={0.2} size="sm" badge="호카게" isFlipped={isOrgFlipped} />
             </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-x-8 gap-y-32 w-full">
+            {/* V2 (flipped) mode will now use the same multi-column grid as V1. */}
+            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6 gap-x-2 gap-y-8 w-full">
               <OrgSection title="경영지원" icon={Building2} members={CHARACTERS.filter(c => ['10', '7', '14', '12'].includes(c.id))} delayStart={0.6} isFlipped={isOrgFlipped} />
               <OrgSection title="재무관리" icon={PieChart} members={CHARACTERS.filter(c => ['5'].includes(c.id))} delayStart={0.8} isFlipped={isOrgFlipped} />
               <OrgSection title="법무준법" icon={ShieldCheck} members={CHARACTERS.filter(c => ['2', '6'].includes(c.id))} delayStart={1.0} isFlipped={isOrgFlipped} />
@@ -902,7 +936,7 @@ const App: React.FC = () => {
               <OrgSection title="사업전략" icon={Briefcase} members={CHARACTERS.filter(c => ['1', '11'].includes(c.id))} delayStart={1.6} isFlipped={isOrgFlipped} />
             </div>
           </div>
-          <button onClick={() => setView('portal')} className="mt-40 group flex items-center gap-6 px-10 py-6 bg-brand text-white font-black text-xl rounded-2xl hover:bg-white hover:text-brand transition-all shadow-2xl"><RefreshCw size={24} />Return to Portal</button>
+          <button onClick={() => setView('portal')} className="mt-16 group flex items-center gap-4 px-6 py-3 bg-brand text-white font-black text-md rounded-xl hover:bg-white hover:text-brand transition-all shadow-xl"><RefreshCw size={20} />Return to Portal</button>
         </div>
       )}
 
@@ -913,15 +947,16 @@ const App: React.FC = () => {
             <button onClick={prevSlide} className="fixed left-2 md:left-8 top-1/2 -translate-y-1/2 z-[300] p-3 bg-black/60 border border-white/10 rounded-full hover:bg-brand transition-all hover:scale-110"><ChevronLeft size={36} /></button>
             <button onClick={nextSlide} className="fixed right-2 md:right-8 top-1/2 -translate-y-1/2 z-[300] p-3 bg-black/60 border border-white/10 rounded-full hover:bg-brand transition-all hover:scale-110"><ChevronRight size={36} /></button>
             <div className="relative w-full flex-grow flex items-center justify-center perspective-[3000px] mt-10">
-              {CHARACTERS.map((char, index) => (
+              {/* Use sortedShowcaseCharacters for mapping */}
+              {sortedShowcaseCharacters.map((char, index) => (
                 <div key={`cw-${char.id}`} className="absolute w-[90vw] max-w-[460px] h-[60vh] md:h-[700px] transition-all duration-1000 transform-style-3d" style={getCardStyle(index)}>
                   <CharacterCard 
                     character={char} 
-                    isCenter={Math.abs(((index - activeIndex + CHARACTERS.length) % CHARACTERS.length)) === 0}
+                    isCenter={Math.abs(((index - activeIndex + sortedShowcaseCharacters.length) % sortedShowcaseCharacters.length)) === 0}
                     isReady={true} 
                     playbackKey={playbackKey}
-                    shouldFlip={Math.abs(((index - activeIndex + CHARACTERS.length) % CHARACTERS.length)) === 0 && isCenterFlipped} 
-                    onVideoEnded={undefined}
+                    shouldFlip={Math.abs(((index - activeIndex + sortedShowcaseCharacters.length) % sortedShowcaseCharacters.length)) === 0 && isCenterFlipped} 
+                    onVideoEnded={Math.abs(((index - activeIndex + sortedShowcaseCharacters.length) % sortedShowcaseCharacters.length)) === 0 ? nextSlide : undefined} // Auto-advance on video end for the center card
                     onClick={() => setActiveIndex(index)} 
                   />
                 </div>
@@ -930,7 +965,7 @@ const App: React.FC = () => {
           </main>
           <div className="relative z-20 px-8 pb-10 w-full flex items-center justify-between gap-12">
             <div className="flex-grow flex gap-1.5 h-1">
-              {CHARACTERS.map((_, i) => <button key={`i-${i}`} onClick={() => setActiveIndex(i)} className={`flex-grow h-full rounded-full transition-all duration-500 ${i === activeIndex ? 'bg-brand shadow-[0_0_15px_brand] scale-y-[4]' : 'bg-neutral-800'}`} />)}
+              {sortedShowcaseCharacters.map((_, i) => <button key={`i-${i}`} onClick={() => setActiveIndex(i)} className={`flex-grow h-full rounded-full transition-all duration-500 ${i === activeIndex ? 'bg-brand shadow-[0_0_15px_brand] scale-y-[4]' : 'bg-neutral-800'}`} />)}
             </div>
             <div className="flex items-center gap-8">
                <DiamondLogo className="w-20 h-8 opacity-60 hover:opacity-100 transition-opacity" />
