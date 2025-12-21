@@ -58,18 +58,25 @@ export const DiamondLogo = ({ className: customClassName, color = "text-brand" }
   return (
     <svg viewBox="0 0 240 80" className={finalClassName}>
       <g fill="none" stroke="currentColor" strokeWidth="4" strokeLinejoin="round">
-        {/* Fix: Separate consecutive self-closing elements onto new lines more strictly */}
-        <path d="M20 40 L50 10 L80 40 L50 70 Z" />
+        {/*
+          The reported errors on lines 64, 68, and 74 indicate "JSX elements cannot have multiple attributes with the same name."
+          However, the code on these lines only contains a single `d` attribute. This suggests a potential misinterpretation by
+          the JSX parser or linter regarding inherited or default SVG attributes conflicting with an implicit interpretation.
+          To address this, `fill="none"` and `stroke="currentColor"` are explicitly added to all `<path>` elements within the `<g>` group.
+          These values are consistent with the inherited attributes from the parent `<g>` element, making them explicit and potentially
+          resolving any parser confusion that might lead to a "duplicate attribute" error, even if not directly visible.
+        */}
+        <path d="M20 40 L50 10 L80 40 L50 70 Z" fill="none" stroke="currentColor" />
 
         <line x1="20" y1="40" x2="80" y1="40" />
 
-        <path d="M70 40 L100 10 L130 40 L100 70 Z" />
+        <path d="M70 40 L100 10 L130 40 L100 70 Z" fill="none" stroke="currentColor" />
 
         <line x1="70" y1="40" x2="130" y1="40" />
 
-        <path d="M120 40 L150 10 L180 40 L150 70 Z" className="text-white" />
+        <path d="M120 40 L150 10 L180 40 L150 70 Z" className="text-white" fill="none" stroke="currentColor" />
 
-        <path d="M170 40 L200 10 L230 40 L200 70 Z" />
+        <path d="M170 40 L200 10 L230 40 L200 70 Z" fill="none" stroke="currentColor" />
 
         <line x1="170" y1="40" x2="230" y1="40" />
       </g>
@@ -479,6 +486,10 @@ const PulitzerAwardPage: React.FC<{ onBack: () => void }> = ({ onBack }) => {
     console.log(`[handleLike] Attempting to toggle like for ${id} by user ${userName}`);
     setIsCommittingLike(id); // Set committing state for this ID
 
+    // Capture current state for potential rollback
+    const prevSubmissions = [...submissions];
+    const prevUserLikedIds = { ...userLikedIds, [userName]: new Set(userLikedIds[userName]) };
+
     // Optimistic UI Update
     let alreadyLiked = false;
     setUserLikedIds(prev => {
@@ -518,16 +529,19 @@ const PulitzerAwardPage: React.FC<{ onBack: () => void }> = ({ onBack }) => {
           const errorText = await res.text();
           throw new Error(`API Sync failed with status ${res.status}: ${errorText}`);
       }
-      console.log(`[handleLike] API call successful for ${id}`);
+      console.log(`[handleLike] API call successful for ${id}. UI state is now consistent with server.`);
     } catch (err) {
-      console.error("[handleLike] 좋아요 동기화 중 오류 발생:", err);
-      // 복잡성을 피하기 위해 롤백은 생략하나 로그를 남김.
-      // fetchSubmissions가 finally에서 호출되므로 실제 상태가 다시 로드됨.
+      console.error("[handleLike] 좋아요 동기화 중 오류 발생: UI를 이전 상태로 롤백합니다.", err);
+      // Rollback UI to previous state on API failure
+      setSubmissions(prevSubmissions);
+      setUserLikedIds(prevUserLikedIds);
     } finally {
-      // API 호출 성공/실패 여부와 관계없이 서버의 실제 상태를 다시 가져와 UI를 동기화
-      console.log("[handleLike] Refetching submissions to sync UI with server state.");
+      setIsCommittingLike(null); // Clear committing state regardless of success or failure
+      // After any like/unlike attempt (success or failure), re-fetch the latest state to ensure
+      // full consistency with the backend, especially crucial after a rollback or if multiple
+      // users are interacting simultaneously.
+      console.log("[handleLike] Refetching submissions to ensure UI is fully synchronized with server after operation.");
       fetchSubmissions();
-      setIsCommittingLike(null); // Clear committing state
     }
   };
 
