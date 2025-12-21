@@ -91,7 +91,7 @@ const LandingScreen: React.FC<{ onEnter: () => void }> = ({ onEnter }) => {
           <div className="h-px w-8 md:w-16 bg-brand/50" />
           <Sparkles className="text-brand w-6 h-6 md:w-8 md:h-8 animate-pulse" />
           <span className="text-brand text-sm md:text-xl font-black tracking-[1em] uppercase">babanbam</span>
-          {/* Fix: Changed duplicated `text-6` to `w-6` */}
+          {/* Fix: Corrected duplicated className attribute */}
           <Sparkles className="w-6 h-6 md:w-8 md:h-8 animate-pulse" />
           <div className="h-px w-8 md:w-16 bg-brand/50" />
         </div>
@@ -328,7 +328,7 @@ const PulitzerAwardPage: React.FC<{ onBack: () => void }> = ({ onBack }) => {
       const t = Date.now();
       const [blobsRes, likesRes] = await Promise.all([
         fetchWithRetry(`/api/list?t=${t}`),
-        fetchWithRetry(`/api/likes?t=${t}`)
+        fetchWithRetry(`/api/likes?t=${t}`, { cache: 'no-store' }) // 캐시 무효화를 위해 cache: 'no-store' 옵션 추가
       ]);
 
       let blobs: any[] = [];
