@@ -1,6 +1,6 @@
 import { list } from '@vercel/blob';
-import { requireUser } from './_auth';
-import { galleryStorage } from './_galleryStorage';
+import { requireUser } from './_auth.js';
+import { galleryStorage } from './_galleryStorage.js';
 import { createHash } from 'node:crypto';
 
 export const config = {

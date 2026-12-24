@@ -1,5 +1,5 @@
 import { copy, list, put } from '@vercel/blob';
-import { requireUser } from './_auth';
+import { requireUser } from './_auth.js';
 import { createSupabaseContext } from '@supabase/server';
 
 export const config = { runtime: 'nodejs' };

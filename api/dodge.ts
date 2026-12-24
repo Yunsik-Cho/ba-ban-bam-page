@@ -1,8 +1,8 @@
 import { createSupabaseContext } from '@supabase/server';
-import { requireUser } from './_auth';
-import { galleryClient } from './_galleryStorage';
-import type { DodgeRecord, Keyframe } from '../lib/dodge';
-import { MAX_MS } from '../lib/dodge';
+import { requireUser } from './_auth.js';
+import { galleryClient } from './_galleryStorage.js';
+import type { DodgeRecord, Keyframe } from '../lib/dodge.js';
+import { MAX_MS } from '../lib/dodge.js';
 
 export async function GET(request: Request) {
   const auth = await requireUser(request);

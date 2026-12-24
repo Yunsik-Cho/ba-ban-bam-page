@@ -1,7 +1,7 @@
 import { createHash, randomUUID } from 'node:crypto';
 import { list } from '@vercel/blob';
-import { requireUser } from './_auth';
-import { galleryStorage } from './_galleryStorage';
+import { requireUser } from './_auth.js';
+import { galleryStorage } from './_galleryStorage.js';
 
 function commentPrefix(imageUrl: string) {
   return 'gallery_comments/' + createHash('sha256').update(imageUrl).digest('hex') + '/';

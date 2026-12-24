@@ -1,6 +1,6 @@
 import { createSupabaseContext } from '@supabase/server';
-import { requireUser } from './_auth';
-import { galleryClient } from './_galleryStorage';
+import { requireUser } from './_auth.js';
+import { galleryClient } from './_galleryStorage.js';
 
 export async function GET(request: Request) {
   const auth = await requireUser(request);

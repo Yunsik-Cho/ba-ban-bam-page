@@ -1,5 +1,5 @@
-import { galleryClient, galleryStorage } from './_galleryStorage';
-import { requireUser } from './_auth';
+import { galleryClient, galleryStorage } from './_galleryStorage.js';
+import { requireUser } from './_auth.js';
 
 async function readLikes(): Promise<Record<string, string[]>> {
   const bucket = galleryStorage().from('gallery-data');

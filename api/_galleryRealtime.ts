@@ -1,4 +1,4 @@
-import { galleryClient } from './_galleryStorage';
+import { galleryClient } from './_galleryStorage.js';
 
 export async function broadcastGalleryEvent(topic: string, event: string, payload: Record<string, unknown>) {
   const client = galleryClient();

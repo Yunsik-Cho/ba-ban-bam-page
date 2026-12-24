@@ -1,5 +1,5 @@
-import { requireUser } from './_auth';
-import { ensureGalleryBucket } from './_galleryStorage';
+import { requireUser } from './_auth.js';
+import { ensureGalleryBucket } from './_galleryStorage.js';
 import sharp from 'sharp';
 
 export const config = {

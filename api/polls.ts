@@ -1,9 +1,9 @@
 import { randomUUID } from 'node:crypto';
 import { createSupabaseContext } from '@supabase/server';
-import { requireUser } from './_auth';
-import { galleryClient } from './_galleryStorage';
-import { broadcastGalleryEvent } from './_galleryRealtime';
-import type { LivePoll, PollChoice, PollMember, PollPageData, PollPosition } from '../lib/polls';
+import { requireUser } from './_auth.js';
+import { galleryClient } from './_galleryStorage.js';
+import { broadcastGalleryEvent } from './_galleryRealtime.js';
+import type { LivePoll, PollChoice, PollMember, PollPageData, PollPosition } from '../lib/polls.js';
 
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const bucket = () => galleryClient().storage.from('gallery-data');
