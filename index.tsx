@@ -1,6 +1,15 @@
 import React from 'react';
 import ReactDOM from 'react-dom/client';
-import App from './App.tsx';
+import Landing from './Landing';
+import './styles.css';
+
+const App = React.lazy(() => import('./App.tsx'));
+
+function Root() {
+  const [entered, setEntered] = React.useState(false);
+  if (!entered) return <Landing onEnter={() => setEntered(true)} />;
+  return <React.Suspense fallback={<main className="min-h-screen grid place-items-center text-white">입장 중…</main>}><App /></React.Suspense>;
+}
 
 const rootElement = document.getElementById('root');
 if (!rootElement) {
@@ -10,6 +19,6 @@ if (!rootElement) {
 const root = ReactDOM.createRoot(rootElement);
 root.render(
   <React.StrictMode>
-    <App />
+    <Root />
   </React.StrictMode>
 );

@@ -3,7 +3,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Character } from '../types.ts';
 import { AlertCircle } from 'lucide-react';
-import { SAMPLE_IMAGE, SAMPLE_VIDEO, EXTENSIONS, VIDEO_EXTENSIONS } from '../constants.ts';
+import { SAMPLE_IMAGE, EXTENSIONS, VIDEO_EXTENSIONS } from '../constants.ts';
 
 interface EnhancedCharacterCardProps {
   character: Character;
@@ -78,9 +78,8 @@ export const CharacterCard: React.FC<EnhancedCharacterCardProps> = ({
       const nextPath = `${getBasePath(originalUrl)}${availableExts[videoRetryIdx]}?id=${character.id}&vr=${videoRetryIdx}`;
       setVideoSrc(nextPath);
       setVideoRetryIdx(prev => prev + 1);
-    } else if (videoSrc !== SAMPLE_VIDEO) {
+    } else {
       setLoadError({ type: 'Video', url: videoSrc });
-      setVideoSrc(SAMPLE_VIDEO);
     }
   };
 
@@ -110,23 +109,28 @@ export const CharacterCard: React.FC<EnhancedCharacterCardProps> = ({
         {/* FRONT SIDE */}
         <div className="absolute inset-0 w-full h-full backface-hidden rounded-3xl overflow-hidden bg-neutral-900 border border-white/10 shadow-2xl">
           <div className="relative w-full h-full bg-black overflow-hidden">
-            {isReady && (
+            {(!isCenter || !isReady || loadError) && (
+              <img src={character.orgImageUrl} alt={character.name} className="absolute inset-0 h-full w-full object-contain" />
+            )}
+            {isReady && isCenter && !loadError && (
               <video
                 ref={videoRef}
                 src={videoSrc}
+                poster={character.orgImageUrl}
+                preload="metadata"
                 muted
                 playsInline
                 onCanPlay={() => setIsVideoLoaded(true)}
                 onEnded={onVideoEnded}
                 onError={handleVideoError}
-                className={`w-full h-full object-cover transition-all duration-1000 ${
+                className={`w-full h-full object-contain transition-all duration-1000 ${
                   isVideoLoaded ? 'opacity-100' : 'opacity-0'
-                } ${!isCenter ? 'blur-xl scale-110 brightness-50 grayscale-[0.3]' : 'blur-0 scale-100 brightness-100 grayscale-0'}`}
+                }`}
               />
             )}
             
             {/* Loading Spinner for video */}
-            {(!isVideoLoaded || !isReady) && !loadError && (
+            {isCenter && isReady && !isVideoLoaded && !loadError && (
               <div className="absolute inset-0 flex items-center justify-center bg-black">
                  <div className="w-12 h-12 border-2 border-brand/20 border-t-brand rounded-full animate-spin-slow" />
               </div>
@@ -146,13 +150,13 @@ export const CharacterCard: React.FC<EnhancedCharacterCardProps> = ({
 
         {/* BACK SIDE */}
         <div className="absolute inset-0 w-full h-full backface-hidden rotate-y-180 bg-neutral-950 rounded-3xl overflow-hidden border border-brand shadow-[0_0_100px_rgba(252,110,34,0.3)]">
-            <img 
+            {isCenter && <img 
               src={backImg} 
               alt={`${character.name} back`} 
               onError={handleImageError}
-              className="w-full h-full object-cover" 
+              className="w-full h-full object-contain" 
               crossOrigin="anonymous"
-            />
+            />}
             {/* No text or overlays as per request */}
         </div>
       </div>

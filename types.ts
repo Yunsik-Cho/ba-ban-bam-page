@@ -23,6 +23,8 @@ export interface PulitzerSubmission {
   userId: number;
   userName: string;
   imageUrl: string;
+  thumbnailUrl?: string;
   likes: number;
   timestamp: number;
+  year?: number;
 }

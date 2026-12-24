@@ -1,120 +1,62 @@
-import { put, list } from '@vercel/blob';
+import { galleryClient, galleryStorage } from './_galleryStorage';
+import { requireUser } from './_auth';
 
-export const config = {
-  runtime: 'nodejs',
-};
-export const dynamic = 'force-dynamic';
-
-const LIKES_PATH = 'pulitzer_metadata/likes.json';
-
-/**
- * Vercel Blob 스토리지에서 좋아요 메타데이터를 가져옵니다.
- * 강력한 캐시 무효화를 적용하여 최신 상태를 보장합니다.
- */
-async function getLikesData() {
-  try {
-    // prefix를 파일 전체 경로로 지정하여 불필요한 스캔을 줄임
-    const { blobs } = await list({ prefix: LIKES_PATH, limit: 1 });
-    
-    // 정확히 일치하는 파일 찾기
-    const targetBlob = blobs.find(b => b.pathname === LIKES_PATH);
-    
-    if (!targetBlob) {
-      console.log(`[getLikesData] No existing likes metadata blob found at ${LIKES_PATH}. Returning empty object.`);
-      return {};
-    }
-    
-    console.log(`[getLikesData] Found blob URL: ${targetBlob.url}`);
-
-    // 캐시 방지를 위해 타임스탬프와 난수를 조합
-    const cacheBuster = `${Date.now()}-${Math.random()}`;
-    const response = await fetch(`${targetBlob.url}?t=${cacheBuster}`, {
-      cache: 'no-store',
-      headers: {
-        'Cache-Control': 'no-store, no-cache, must-revalidate',
-        'Pragma': 'no-cache',
-      }
-    });
-    
-    if (!response.ok) {
-      if (response.status === 404) return {}; // 파일이 진짜 없는 경우
-      throw new Error(`Failed to fetch blob: ${response.status} ${response.statusText}`);
-    }
-    
-    const data = await response.json();
-    return data && typeof data === 'object' ? data : {};
-  } catch (error) {
-    console.error('[getLikesData] Critical Error:', error);
-    throw error; // 에러를 상위로 전파하여 잘못된 덮어쓰기 방지
+async function readLikes(): Promise<Record<string, string[]>> {
+  const bucket = galleryStorage().from('gallery-data');
+  const { data, error } = await bucket.download('likes.json');
+  if (error) {
+    if (/not found/i.test(error.message)) return {};
+    throw error;
   }
+  return JSON.parse(await data.text());
 }
 
 export async function GET(request: Request) {
+  const auth = await requireUser(request);
+  if (auth.response) return auth.response;
   try {
-    const data = await getLikesData();
-    return new Response(JSON.stringify(data), {
-      status: 200,
-      headers: { 
-        'Content-Type': 'application/json',
-        'Cache-Control': 'no-store, no-cache, must-revalidate', 
-        'Pragma': 'no-cache',
-        'Expires': '0',
-      },
-    });
-  } catch (error) {
-    console.error('[API/likes GET] Error:', error);
-    // 읽기 실패 시 500 에러 반환 (빈 객체 반환 X)
-    return new Response(JSON.stringify({ error: 'Failed to sync data' }), { status: 500 });
+    return Response.json(await readLikes(), { headers: { 'Cache-Control': 'no-store' } });
+  } catch {
+    return Response.json({ error: '좋아요를 불러오지 못했습니다.' }, { status: 500 });
   }
 }
 
 export async function POST(request: Request) {
+  const auth = await requireUser(request);
+  if (auth.response) return auth.response;
   try {
-    const body = await request.json();
-    const { imageUrl, userName } = body;
-    
-    if (!imageUrl || !userName) {
-      return new Response('Missing imageUrl or userName', { status: 400 });
+    const { imageUrl, liked } = await request.json();
+    if (typeof imageUrl !== 'string' || typeof liked !== 'boolean') {
+      return Response.json({ error: '좋아요 요청을 확인해 주세요.' }, { status: 400 });
     }
-
-    // 1. 최신 데이터 읽기 (실패 시 여기서 에러 발생하여 중단됨)
-    const likesData = await getLikesData();
-    
-    // 2. 좋아요 상태 토글 (Set을 사용하여 중복 방지)
-    const currentLikesList = Array.isArray(likesData[imageUrl]) ? likesData[imageUrl] : [];
-    // Set으로 변환하여 중복 제거 및 빠른 조회
-    const likesSet = new Set(currentLikesList);
-
-    const wasLiked = likesSet.has(userName);
-
-    if (wasLiked) {
-      likesSet.delete(userName); // 좋아요 취소
-      console.log(`[API/likes] ${userName} unliked ${imageUrl}`);
-    } else {
-      likesSet.add(userName); // 좋아요 추가
-      console.log(`[API/likes] ${userName} liked ${imageUrl}`);
+    let filename: string;
+    try { filename = new URL(imageUrl).pathname.split('/').pop() || ''; }
+    catch { return Response.json({ error: '사진 주소를 확인해 주세요.' }, { status: 400 }); }
+    const year = Number(filename.match(/^(20\d{2})-/)?.[1] || 2025);
+    if (year === 2025) {
+      return Response.json({ error: '2025년 퓰리처상 좋아요는 종료되었습니다.' }, { status: 403 });
     }
-
-    // 다시 배열로 변환
-    likesData[imageUrl] = Array.from(likesSet);
-
-    // 3. 데이터 저장
-    const updatedBlob = await put(LIKES_PATH, JSON.stringify(likesData, null, 2), {
-      access: 'public',
-      addRandomSuffix: false,
-      contentType: 'application/json',
-      cacheControlMaxAge: 0,
-    });
-
-    return new Response(JSON.stringify(likesData), { 
-      status: 200,
-      headers: { 
-        'Content-Type': 'application/json',
-        'Cache-Control': 'no-store, no-cache, must-revalidate',
-      }
-    });
-  } catch (error) {
-    console.error('[API/likes POST] Error:', error);
-    return new Response('Internal Server Error', { status: 500 });
+    const likes = await readLikes();
+    const members = new Set(Array.isArray(likes[imageUrl]) ? likes[imageUrl] : []);
+    if (liked) members.add(auth.userId!);
+    else members.delete(auth.userId!);
+    likes[imageUrl] = [...members];
+    const bucket = galleryStorage().from('gallery-data');
+    const { error } = await bucket.upload('likes.json', JSON.stringify(likes), { contentType: 'application/json', upsert: true });
+    if (error) throw error;
+    // 저장이 완료된 뒤 서버에서 모든 갤러리 화면으로 변경된 수를 알립니다.
+    const realtime = galleryClient();
+    const channel = realtime.channel('gallery-updates');
+    try {
+      const result = await channel.httpSend('likes-changed', { imageUrl, count: members.size });
+      if (result.success === false) console.warn('좋아요 실시간 알림 전송 실패', result.status);
+    } catch (error) {
+      console.warn('좋아요 실시간 알림 전송 실패', error);
+    } finally {
+      await realtime.removeChannel(channel);
+    }
+    return Response.json(likes, { headers: { 'Cache-Control': 'no-store' } });
+  } catch {
+    return Response.json({ error: '좋아요를 저장하지 못했습니다.' }, { status: 500 });
   }
 }
