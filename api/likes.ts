@@ -1,5 +1,6 @@
 import { galleryClient, galleryStorage } from './_galleryStorage.js';
 import { requireUser } from './_auth.js';
+import { recordActivity } from './_activity.js';
 
 async function readLikes(): Promise<Record<string, string[]>> {
   const bucket = galleryStorage().from('gallery-data');
@@ -44,6 +45,7 @@ export async function POST(request: Request) {
     const bucket = galleryStorage().from('gallery-data');
     const { error } = await bucket.upload('likes.json', JSON.stringify(likes), { contentType: 'application/json', upsert: true });
     if (error) throw error;
+    await recordActivity(auth.userId!, 'like', imageUrl, !liked);
     // 저장이 완료된 뒤 서버에서 모든 갤러리 화면으로 변경된 수를 알립니다.
     const realtime = galleryClient();
     const channel = realtime.channel('gallery-updates');

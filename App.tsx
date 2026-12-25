@@ -1061,6 +1061,20 @@ const PulitzerAwardPage: React.FC<{ onBack: () => void; session: Session }> = ({
   export default function App() { // Changed to export default function App()
     const [view, setView] = useState<ViewState>('portal');
     const [session, setSession] = useState<Session | null>(null);
+    useEffect(() => {
+      if (!session?.user.id) return;
+      const key = 'babanbam-visit-' + session.user.id;
+      let visit = sessionStorage.getItem(key);
+      if (!visit) {
+        visit = crypto.randomUUID();
+        sessionStorage.setItem(key, visit);
+      }
+      void fetch('/api/activity', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + session.access_token },
+        body: JSON.stringify({ session: visit }),
+      }).catch(() => {});
+    }, [session?.user.id, session?.access_token]);
     const [currentMember, setCurrentMember] = useState<{ role: string; status: string; display_name: string } | null>(null);
     const [authOpen, setAuthOpen] = useState(false);
     const [avatars, setAvatars] = useState<Record<string, string>>({});

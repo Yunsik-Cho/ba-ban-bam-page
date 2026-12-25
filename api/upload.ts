@@ -1,6 +1,7 @@
 import { requireUser } from './_auth.js';
 import { ensureGalleryBucket } from './_galleryStorage.js';
 import sharp from 'sharp';
+import { recordActivity } from './_activity.js';
 
 export const config = {
   runtime: 'nodejs',
@@ -27,6 +28,7 @@ export async function POST(request: Request) {
     const bucket = await ensureGalleryBucket('photos', true);
     const { error } = await bucket.upload(filename, bytes, { contentType: 'image/jpeg' });
     if (error) throw error;
+    await recordActivity(auth.userId!, 'upload', filename);
     const { data } = bucket.getPublicUrl(filename);
     const thumbnailPath = filename.replace(/^pulitzer\//, 'gallery-thumbnails/').replace(/\.[^.]+$/, '.webp');
     let thumbnailUrl: string | undefined;

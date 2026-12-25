@@ -2,6 +2,7 @@ import { createHash, randomUUID } from 'node:crypto';
 import { list } from '@vercel/blob';
 import { requireUser } from './_auth.js';
 import { galleryStorage } from './_galleryStorage.js';
+import { recordActivity } from './_activity.js';
 
 function commentPrefix(imageUrl: string) {
   return 'gallery_comments/' + createHash('sha256').update(imageUrl).digest('hex') + '/';
@@ -70,6 +71,7 @@ export async function POST(request: Request) {
     const bucket = galleryStorage().from('gallery-data');
     const { error } = await bucket.upload(path, JSON.stringify(comment), { contentType: 'application/json' });
     if (error) throw error;
+    await recordActivity(auth.userId!, 'comment', comment.id);
     return Response.json(comment);
   } catch {
     return Response.json({ error: '댓글을 저장하지 못했습니다.' }, { status: 500 });

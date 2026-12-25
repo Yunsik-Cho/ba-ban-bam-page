@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import DiamondLogo from './DiamondLogo';
+import ActivityRankings from './ActivityRankings';
 
 export function YouthHub({ onBack, onDodge, onReaction }: { onBack: () => void; onDodge: () => void; onReaction: () => void }) {
   return <main className="min-h-screen bg-neutral-950 px-4 py-6 text-white sm:px-8">
@@ -61,6 +62,7 @@ export function HallOfFame({ token, onBack }: { token: string; onBack: () => voi
         </li>)}
       </ol>
       {rankings && !rankings[category].length && <p className="mt-4 text-gray-400">아직 기록이 없습니다.</p>}
+      <ActivityRankings token={token} />
     </div>
   </main>;
 }
