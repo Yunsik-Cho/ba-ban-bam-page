@@ -23,14 +23,19 @@ export async function GET(request: Request) {
   if (auth.response) return auth.response;
   try {
     const db = galleryClient();
+    const profiles = await db.from('profiles').select('id,display_name').eq('status', 'approved').order('display_name');
+    if (profiles.error) throw profiles.error;
     const counts: Record<string, { id: string; name: string; upload: number; like: number; comment: number; visit: number }> = {};
+    for (const profile of profiles.data || []) counts[profile.id] = {
+      id: profile.id, name: profile.display_name, upload: 0, like: 0, comment: 0, visit: 0,
+    };
     for (let offset = 0; ; offset += 1000) {
       const { data, error } = await db.from('member_activity')
-        .select('user_id,kind,profiles(display_name)').order('user_id').order('kind').order('item_key').range(offset, offset + 999);
+        .select('user_id,kind').order('user_id').order('kind').order('item_key').range(offset, offset + 999);
       if (error) throw error;
       for (const row of data || []) {
-        const profile = row.profiles as unknown as { display_name: string } | null;
-        const entry = counts[row.user_id] ||= { id: row.user_id, name: profile?.display_name || '회원', upload: 0, like: 0, comment: 0, visit: 0 };
+        const entry = counts[row.user_id];
+        if (!entry) continue;
         if (row.kind in entry && typeof entry[row.kind as keyof typeof entry] === 'number') {
           const key = row.kind as 'upload' | 'like' | 'comment' | 'visit';
           entry[key]++;

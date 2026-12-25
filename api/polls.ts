@@ -74,18 +74,18 @@ async function files(folder: string) {
 }
 
 async function context(request: Request, userId: string) {
-  const { data: session } = await createSupabaseContext(request, { auth: 'user' });
-  if (!session) throw new Error('회원 정보를 불러오지 못했습니다.');
-  const { data: current, error } = await session.supabase.from('profiles')
+  const { data: session, error: sessionError } = await createSupabaseContext(request, { auth: 'user' });
+  if (sessionError || !session) throw sessionError || new Error('회원 정보를 불러오지 못했습니다.');
+  // 일반 회원의 RLS 정책은 본인 프로필만 읽을 수 있으므로 전체 투표 참가자
+  // 목록은 서버 전용 service role로 가져옵니다.
+  const db = galleryClient();
+  const { data: current, error } = await db.from('profiles')
     .select('id, display_name, avatar_url, role').eq('id', userId).maybeSingle();
   if (error || !current) throw error || new Error('회원 정보가 없습니다.');
-  let rows = [current];
-  if (current.role === 'admin') {
-    const result = await session.supabase.from('profiles')
-      .select('id, display_name, avatar_url, role').eq('status', 'approved');
-    if (result.error) throw result.error;
-    rows = result.data || [];
-  }
+  const result = await db.from('profiles')
+    .select('id, display_name, avatar_url, role').eq('status', 'approved');
+  if (result.error) throw result.error;
+  const rows = result.data || [];
   const members = rows.map(row => ({ id: row.id, name: row.display_name, avatar: row.avatar_url }));
   const delegates: string[] = await readJson('poll-delegates.json', []);
   const isAdmin = current?.role === 'admin';
@@ -109,7 +109,7 @@ export async function GET(request: Request) {
     const result: PollPageData = {
       polls, canCreate: ctx.canCreate, isAdmin: ctx.isAdmin,
       delegates: ctx.isAdmin ? ctx.delegates : [],
-      members: ctx.isAdmin ? ctx.members : [],
+      members: ctx.members,
       me: ctx.current ? { id: ctx.current.id, name: ctx.current.display_name, avatar: ctx.current.avatar_url } : null,
     };
     return Response.json(result, { headers: { 'Cache-Control': 'no-store' } });
