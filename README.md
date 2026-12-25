@@ -28,3 +28,5 @@ Run these SQL files in the Supabase SQL Editor when setting up or updating the p
 1. `supabase/activity.sql` for activity rankings.
 2. `supabase/live_polls.sql` for live polls.
 3. `supabase/auto_approve_members.sql` to approve verified members automatically and approve existing pending members.
+
+If activity data still fails to load on an existing database, run `supabase/fix_activity_access.sql` to grant the API role access and create the activity table safely.

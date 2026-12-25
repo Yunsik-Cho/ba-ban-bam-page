@@ -8,3 +8,4 @@ create table if not exists public.member_activity (
 );
 alter table public.member_activity enable row level security;
 grant all on public.member_activity to service_role;
+grant select on public.profiles to service_role;

@@ -17,6 +17,8 @@ on public.profiles (lower(btrim(display_name)));
 
 alter table public.profiles enable row level security;
 grant select, update on public.profiles to authenticated;
+-- Server APIs use the service role to read approved member profiles.
+grant select on public.profiles to service_role;
 
 create or replace function public.is_member_admin()
 returns boolean
