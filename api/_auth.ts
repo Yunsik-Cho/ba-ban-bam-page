@@ -16,7 +16,7 @@ export async function requireUser(request: Request) {
     .maybeSingle();
   if (profileError || profile?.status !== 'approved') {
     return {
-      response: Response.json({ error: 'Membership approval required' }, { status: 403 }),
+      response: Response.json({ error: '승인된 회원만 이용할 수 있습니다.' }, { status: 403 }),
       userId: null,
     };
   }

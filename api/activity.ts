@@ -15,7 +15,10 @@ export async function POST(request: Request) {
     );
     if (error) throw error;
     return Response.json({ ok: true });
-  } catch { return Response.json({ error: '접속 기록 저장 실패' }, { status: 500 }); }
+  } catch (reason) {
+    console.error('[activity POST]', reason instanceof Error ? reason.message : reason);
+    return Response.json({ error: '접속 기록 저장 실패' }, { status: 500 });
+  }
 }
 
 export async function GET(request: Request) {
@@ -31,7 +34,7 @@ export async function GET(request: Request) {
     };
     for (let offset = 0; ; offset += 1000) {
       const { data, error } = await db.from('member_activity')
-        .select('user_id,kind').order('user_id').order('kind').order('item_key').range(offset, offset + 999);
+        .select('user_id,kind,item_key').order('user_id').order('kind').order('item_key').range(offset, offset + 999);
       if (error) throw error;
       for (const row of data || []) {
         const entry = counts[row.user_id];
@@ -44,5 +47,8 @@ export async function GET(request: Request) {
       if (!data || data.length < 1000) break;
     }
     return Response.json({ members: Object.values(counts), self: auth.userId }, { headers: { 'Cache-Control': 'no-store' } });
-  } catch { return Response.json({ error: '활동 통계를 불러오지 못했습니다.' }, { status: 500 }); }
+  } catch (reason) {
+    console.error('[activity GET]', reason instanceof Error ? reason.message : reason);
+    return Response.json({ error: '활동 통계를 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.' }, { status: 500 });
+  }
 }

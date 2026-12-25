@@ -12,7 +12,7 @@ function localApi(env: Record<string, string>): Plugin {
         if (env[name]) process.env[name] = env[name];
       }
       server.middlewares.use(async (req, res, next) => {
-        const match = req.url?.match(/^\/api\/(upload|list|likes|comments|avatars|polls|dodge|arcade)(?:\?|$)/);
+        const match = req.url?.match(/^\/api\/(upload|list|likes|comments|avatars|polls|dodge|arcade|activity)(?:\?|$)/);
         if (!match) return next();
         try {
           const module = await server.ssrLoadModule('/api/' + match[1] + '.ts');
