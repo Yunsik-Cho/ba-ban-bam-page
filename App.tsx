@@ -92,7 +92,7 @@ const AuthModal: React.FC<{ onClose: () => void }> = ({ onClose }) => {
     if (result.error) setMessage(isSignUp && /database error saving new user|duplicate|unique/i.test(result.error.message)
       ? '이미 사용 중인 이름인지 확인해 주세요. 다른 이름으로 다시 시도할 수 있습니다.'
       : result.error.message);
-    else if (isSignUp && !result.data.session) setMessage('가입 확인 이메일을 확인해 주세요.');
+    else if (isSignUp && !result.data.session) setMessage('인증 이메일의 링크를 눌러 주세요. 이메일 인증 후 별도 승인 없이 바로 이용할 수 있습니다.');
     else onClose();
   };
 
@@ -101,7 +101,7 @@ const AuthModal: React.FC<{ onClose: () => void }> = ({ onClose }) => {
       <div className="relative w-full max-w-md bg-neutral-900 border border-white/10 rounded-[2rem] p-8 shadow-2xl">
         <button onClick={onClose} aria-label="닫기" className="absolute top-5 right-5 text-gray-400 hover:text-white"><X size={22} /></button>
         <h2 className="text-3xl font-black text-white mb-2">{isSignUp ? '회원가입' : '로그인'}</h2>
-        <p className="text-gray-400 text-sm mb-7">이메일 계정으로 회원 기능을 이용하세요.</p>
+        <p className="text-gray-400 text-sm mb-7">{isSignUp ? '이메일 인증을 완료하면 별도 승인 없이 바로 이용할 수 있습니다.' : '이메일 계정으로 회원 기능을 이용하세요.'}</p>
         <form onSubmit={submit} className="space-y-4">
           <input type="email" required autoComplete="email" value={email} onChange={e => setEmail(e.target.value)} placeholder="이메일" className="w-full rounded-xl bg-white/5 border border-white/10 px-4 py-3 text-white outline-none focus:border-brand" />
           {isSignUp && <input type="text" required maxLength={40} value={displayName} onChange={e => setDisplayName(e.target.value)} placeholder="표시 이름" className="w-full rounded-xl bg-white/5 border border-white/10 px-4 py-3 text-white outline-none focus:border-brand" />}

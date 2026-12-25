@@ -5,7 +5,7 @@ create table if not exists public.profiles (
   avatar_url text,
   bio text not null default '',
   role text not null default 'member' check (role in ('member', 'admin')),
-  status text not null default 'pending' check (status in ('pending', 'approved', 'suspended')),
+  status text not null default 'approved' check (status in ('pending', 'approved', 'suspended')),
   created_at timestamptz not null default now()
 );
 
