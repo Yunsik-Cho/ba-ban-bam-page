@@ -9,6 +9,8 @@ type StoredRun = {
   area: '양천구' | '구로구' | '강서구';
   occupation: string;
   university: string;
+  major: string;
+  csat_score: number;
   ending: string;
   stats: { cash: number; health: number; friends: number; nerve: number; wisdom: number; luck: number; leadership: number; study: number };
   scenes: string[];
@@ -90,8 +92,9 @@ export async function POST(request: Request) {
     if (!isUuid(body.runId) || ![1996, 1997].includes(body.birthYear) ||
       !['양천구', '구로구', '강서구'].includes(body.area) || typeof body.occupation !== 'string' || body.occupation.length > 80 ||
       typeof body.university !== 'string' || !body.university.trim() || body.university.length > 100 ||
+      typeof body.major !== 'string' || !body.major.trim() || body.major.length > 80 || !Number.isInteger(body.csatScore) || body.csatScore < 35 || body.csatScore > 99 ||
       typeof body.ending !== 'string' || !body.ending.trim() || body.ending.length > 80 || !isStatRecord(body.stats) ||
-      !Array.isArray(body.scenes) || body.scenes.length < 8 || body.scenes.length > 13 || body.scenes.some((value: unknown) => typeof value !== 'string' || value.length > 120) ||
+      !Array.isArray(body.scenes) || body.scenes.length < 8 || body.scenes.length > 14 || body.scenes.some((value: unknown) => typeof value !== 'string' || value.length > 120) ||
       !Array.isArray(body.choices) || body.choices.length !== body.scenes.length || body.choices.some((value: unknown) => typeof value !== 'string' || value.length > 120)) {
       return Response.json({ error: '게임 결과를 확인해 주세요.' }, { status: 400 });
     }
@@ -107,6 +110,8 @@ export async function POST(request: Request) {
       area: body.area,
       occupation: body.occupation.trim() || '직업 없이 지냄',
       university: body.university.trim(),
+      major: body.major.trim(),
+      csat_score: body.csatScore,
       ending: body.ending.trim(),
       stats: body.stats,
       scenes: body.scenes,
