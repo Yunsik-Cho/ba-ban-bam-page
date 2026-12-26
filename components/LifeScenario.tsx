@@ -30,7 +30,7 @@ const chapters: Chapter[] = [
     { title: '내가 좋아하는 분야를 찾아본다', line: '관심 학과를 찾았고, 진로 설명회에서 질문을 세 개나 했다.', delta: { nerve: 2, friends: 1, study: 2 } },
     { title: '친구들과 서로 면접 연습', line: '“자기소개 해보세요”를 백 번 들은 뒤, 친구 이름을 자기소개에 넣을 뻔했다.', delta: { friends: 2, nerve: 1, study: 1 } },
   ] },
-  { age: 18, title: '수능 성적표가 도착했다', tag: '대학 진학 결정', story: '고3의 마지막 시험이 끝나고 성적표가 나왔다. 정시 합격에 도전할지, 학생부 전형으로 먼저 들어갈지, 한 번 더 준비할지 결정해야 한다.', choices: [
+  { age: 20, title: '수능 성적표가 도착했다', tag: '대학 진학 결정', story: '고3의 마지막 시험이 끝나고 성적표가 나왔다. 정시 합격에 도전할지, 학생부 전형으로 먼저 들어갈지, 한 번 더 준비할지 결정해야 한다.', choices: [
     { title: '중앙대에서 전공과 동아리 둘 다', line: '수업 끝나면 동아리방. 집에 가는 막차 시간도 외웠다.', delta: { friends: 2, health: -1, nerve: 1 } },
     { title: '숭실대에서 실속 있게 학점 관리', line: '공강을 잘 쓰는 법을 익혔다. 카페 사장님도 이제 너를 안다.', delta: { cash: 1, nerve: 2 } },
     { title: '홍익대에서 하고 싶은 것에 몰입', line: '과제와 전시, 공연을 오가다 보니 새벽이 낮처럼 익숙해졌다.', delta: { friends: 1, health: -1, nerve: 2 } },
@@ -300,7 +300,7 @@ function fantasyChapter(chapter: Chapter, returnToReality = false): Chapter {
 }
 
 function makeChapters(): Chapter[] {
-  const route = chapters.map((chapter, index) => {
+  const baseRoute = chapters.map((chapter, index) => {
     const variants = storyVariants[index];
     const variant = variants[Math.floor(Math.random() * variants.length)];
     const next = { ...chapter, ...variant };
@@ -315,6 +315,15 @@ function makeChapters(): Chapter[] {
     }
     return next;
   });
+  const middleHighGrades: Chapter[] = [
+    { age: 14, title: '중1, 첫 시험과 새 친구', tag: '중1', story: '교과서가 늘고 반 친구도 달라졌다. 첫 시험을 앞두고 공부 습관을 정할 때다.', choices: [{ title: '매일 조금씩 복습하기', line: '처음엔 20분이었는데 시험 전날 벼락치기 시간이 줄었다.', delta: { study: 2, wisdom: 1 } }, { title: '친구들과 문제를 서로 내기', line: '틀린 문제를 설명하다가 네가 제일 많이 배웠다.', delta: { study: 2, friends: 1 } }, { title: '시험은 잠깐 잊고 동아리 활동하기', line: '무대는 성공했고 시험 범위는 조금 낯설어졌다.', delta: { friends: 2, nerve: 1, study: -1 } }, { title: '요약 노트를 색깔별로 꾸미기', line: '노트는 교재보다 예뻤고 내용도 제법 남았다.', delta: { study: 1, wisdom: 1 } }, { title: '시험 전날 기적을 기대하기', line: '기적 대신 알람이 울렸지만 아직 시간이 조금 남아 있었다.', delta: { luck: 1, study: -1 } }] },
+    { age: 15, title: '중2, 수행평가 폭탄', tag: '중2', story: '수행평가와 시험이 겹쳤다. 책상에는 프린트가 쌓였고 단체방에는 “누가 발표할래?”가 올라왔다.', choices: [{ title: '일정을 나눠 계획표대로 공부하기', line: '계획표는 두 번 수정됐지만 제출은 제시간에 했다.', delta: { study: 2, wisdom: 1 } }, { title: '친구들과 서로 가르쳐주기', line: '설명하다 모르는 부분을 발견해 같이 다시 공부했다.', delta: { study: 2, friends: 1 } }, { title: '발표 자료를 밈으로 채우기', line: '반응은 폭발했고 선생님은 출처를 물었다.', delta: { nerve: 2, friends: 1 } }, { title: '좋아하는 과목부터 깊게 파기', line: '한 과목의 자신감이 다른 과목까지 조금 번졌다.', delta: { study: 2, nerve: 1 } }, { title: '프린트를 베개 옆에 두고 자기', line: '지식은 종이에 남았지만 잠은 충분히 잤다.', delta: { health: 1, study: -1 } }] },
+    { age: 16, title: '중3, 고등학교 선택의 날', tag: '중3', story: '고등학교와 진로 이야기가 현실이 됐다. 마지막 중학교 시험을 준비하며 다음 단계를 생각한다.', choices: [{ title: '취약 과목을 정해 집중 보충하기', line: '약점이 사라지진 않았지만 점수는 조금씩 올랐다.', delta: { study: 3, health: -1 } }, { title: '진로에 맞는 과목과 학교 알아보기', line: '상담 선생님과 이야기하며 막연한 고민이 계획이 됐다.', delta: { study: 1, wisdom: 2 } }, { title: '친구들과 함께 공부 모임 만들기', line: '간식 담당은 인기였고 문제 풀이 담당도 생겼다.', delta: { study: 2, friends: 2 } }, { title: '체육대회 준비에 올인하기', line: '계주에서 활약했지만 시험 범위는 그대로였다.', delta: { health: 2, friends: 1, study: -1 } }, { title: '시험 끝난 뒤의 나에게 맡기기', line: '미래의 내가 조금 원망했지만 아직 만회할 기회는 있다.', delta: { nerve: 1, study: -2 } }] },
+    { age: 17, title: '고1, 내신과 새 생활', tag: '고1', story: '고등학교 첫 내신 성적표가 나왔다. 중학교와 다른 시험 방식에 맞춰 공부 루틴을 다시 짠다.', choices: [{ title: '수업 당일 복습을 시작하기', line: '쌓이는 프린트가 줄고 질문할 거리도 또렷해졌다.', delta: { study: 3, wisdom: 1 } }, { title: '야자와 휴식 시간을 균형 있게 나누기', line: '무리한 밤샘은 줄고 다음 날 집중이 나아졌다.', delta: { study: 2, health: 1 } }, { title: '동아리와 친구 관계에 힘주기', line: '학교생활은 풍성해졌고 시험 준비는 조금 밀렸다.', delta: { friends: 2, nerve: 1, study: -1 } }, { title: '선배 노트를 빌려 공부하기', line: '선배의 필기와 간식 추천을 함께 받았다.', delta: { study: 2, friends: 1 } }, { title: '내신 등급을 운에 맡기기', line: '성적표는 운보다 출석과 복습을 더 잘 기억했다.', delta: { luck: 1, study: -2 } }] },
+    { age: 18, title: '고2, 모의고사와 진로 고민', tag: '고2', story: '모의고사 점수와 내신이 동시에 신경 쓰인다. 지금의 공부법을 유지할지, 목표를 다시 정할지 고른다.', choices: [{ title: '오답을 모아 약점부터 메우기', line: '틀린 문제를 다시 보니 실수가 반복되는 이유가 보였다.', delta: { study: 3, wisdom: 1 } }, { title: '관심 학과 기준으로 과목을 챙기기', line: '목표가 생기자 공부할 이유도 조금 선명해졌다.', delta: { study: 2, nerve: 1 } }, { title: '친구와 모의 면접 연습하기', line: '답변은 다듬어졌고 친구의 별명도 하나 생겼다.', delta: { friends: 2, nerve: 1, study: 1 } }, { title: '모의고사 끝나고 푹 쉬기', line: '하루 쉬고 돌아오니 다시 책을 펼칠 힘이 생겼다.', delta: { health: 2, study: 1 } }, { title: '성적표 숫자와 협상 시도하기', line: '숫자는 협상에 응하지 않았지만 다음 계획은 세웠다.', delta: { wisdom: 1, study: -1 } }] },
+    { age: 19, title: '고3, 마지막 내신과 수능 준비', tag: '고3', story: '마지막 내신과 수능이 다가온다. 성적표는 지금까지의 선택을 보여주고, 남은 기간의 계획도 바꿀 수 있다.', choices: [{ title: '기출을 풀고 오답을 반복하기', line: '틀린 문제는 다시 만났고 이번엔 반갑지 않게 맞혔다.', delta: { study: 3, health: -1 } }, { title: '수면을 지키며 매일 정해진 양 공부하기', line: '밤샘 대신 꾸준함을 골랐고 시험 당일 덜 졸았다.', delta: { study: 2, health: 1 } }, { title: '친구와 서로 설명하며 공부하기', line: '모르는 걸 설명하는 동안 기억에 더 오래 남았다.', delta: { study: 2, friends: 1 } }, { title: '수시 자기소개와 면접 준비하기', line: '내가 해온 활동을 정리하니 진로도 구체적으로 보였다.', delta: { study: 1, nerve: 2, wisdom: 1 } }, { title: '시험장에 가져갈 간식부터 고르기', line: '간식 선택은 완벽했고 공부도 조금은 했다.', delta: { luck: 1, study: 1 } }] },
+  ];
+  const route = baseRoute.flatMap(chapter => chapter.tag === '중학교 졸업' || chapter.tag === '고등학교 졸업' ? middleHighGrades : [chapter]);
   const shuffledEvents = [...events].sort(() => Math.random() - 0.5).slice(0, 3 + Math.floor(Math.random() * 3));
   for (const event of shuffledEvents) {
     const min = Math.max(2, route.findIndex(item => item.age >= event.age));
@@ -393,7 +402,8 @@ export default function LifeScenario({ onBack, memberName, avatarUrl, token, onL
   const [schoolIndex, setSchoolIndex] = useState(0);
   const currentAge = 2026 - birthYear;
   const chapter = activeChapters[step];
-  const schoolForStep = chapter?.tag === '초등학교 입학' ? schoolSet.elementary[schoolIndex] : chapter?.tag === '중학교 졸업' ? schoolSet.middle[schoolIndex] : chapter?.tag === '고등학교 졸업' ? schoolSet.high[schoolIndex] : '';
+  const schoolForStep = chapter?.tag === '초등학교 입학' ? schoolSet.elementary[schoolIndex] : chapter?.tag.startsWith('중') ? schoolSet.middle[schoolIndex] : chapter?.tag.startsWith('고') ? schoolSet.high[schoolIndex] : '';
+  const isSchoolYear = Boolean(chapter && /^(중|고)[1-3]$/.test(chapter.tag));
   const universityStep = chapter?.tag === '대학 진학 결정' || chapter?.tag === '재수 후 대학 진학';
   const universityShownChoices = useMemo(() => universityStep ? universityChoices(csatScore, chapter?.tag === '대학 진학 결정') : [], [activeChapters, step, csatScore, universityStep, chapter?.tag]);
   const shownChoices = universityStep ? universityShownChoices : chapter?.choices || [];
@@ -469,7 +479,7 @@ export default function LifeScenario({ onBack, memberName, avatarUrl, token, onL
     const nextAptitude = choice.retake ? Math.min(10, aptitudeRoll + randomInt(1, 4)) : aptitudeRoll;
     const nextCsatScore = estimateCsatScore(nextStats.study, nextAptitude);
     setAptitudeRoll(nextAptitude);
-    if (chapter?.tag === '고등학교 졸업' || choice.retake) setCsatScore(nextCsatScore);
+    if (chapter?.tag === '고3' || choice.retake) setCsatScore(nextCsatScore);
     setHistory(previous => [...previous, choice.title]);
     setLastLine(choice.line);
     if (choice.occupation) setOccupation(choice.occupation);
@@ -548,6 +558,7 @@ export default function LifeScenario({ onBack, memberName, avatarUrl, token, onL
             <span className="rounded-full bg-brand/15 px-3 py-1.5 text-xs font-black text-brand">{chapter.tag}</span>
             <h2 className="mt-5 text-3xl font-black leading-tight sm:text-4xl">{chapter.title}</h2>
             {schoolForStep && <p className="mt-3 flex items-center gap-2 text-sm font-bold text-orange-200"><GraduationCap size={17} />{schoolForStep} 입학</p>}
+            {isSchoolYear && <p className="mt-3 rounded-xl border border-sky-400/15 bg-sky-400/5 p-3 text-sm font-bold text-sky-200">현재 예상 성적 {Math.min(100, 40 + stats.study * 6)}점 <span className="ml-2 text-xs text-gray-400">학업 능력 {stats.study}/10</span></p>}
             {universityStep && <div className="mt-3 rounded-xl border border-violet-400/15 bg-violet-400/5 p-3"><p className="flex items-center gap-2 text-sm font-bold text-violet-200"><GraduationCap size={17} />예상 수능 평균 백분위 {csatScore} · {csatGrade(csatScore)}등급</p><p className="mt-1 text-xs text-gray-500">이번 성적표를 확인하고 다음 길을 골라보자.</p></div>}
             {chapter.tag === '군 복무' && <p className="mt-3 flex items-center gap-2 text-sm font-bold text-orange-200"><Shield size={17} />입대부터 전역까지 약 18개월의 시간 점프</p>}
             <p className="mt-6 max-w-2xl text-base leading-8 text-gray-300">{chapter.story}</p>

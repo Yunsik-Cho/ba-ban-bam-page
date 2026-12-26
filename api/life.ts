@@ -95,7 +95,7 @@ export async function POST(request: Request) {
       typeof body.university !== 'string' || !body.university.trim() || body.university.length > 100 ||
       typeof body.major !== 'string' || !body.major.trim() || body.major.length > 80 || !Number.isInteger(body.csatScore) || body.csatScore < 35 || body.csatScore > 99 ||
       typeof body.ending !== 'string' || !body.ending.trim() || body.ending.length > 80 || !isStatRecord(body.stats) ||
-      !Array.isArray(body.scenes) || body.scenes.length < 8 || body.scenes.length > 14 || body.scenes.some((value: unknown) => typeof value !== 'string' || value.length > 120) ||
+      !Array.isArray(body.scenes) || body.scenes.length < 8 || body.scenes.length > 24 || body.scenes.some((value: unknown) => typeof value !== 'string' || value.length > 120) ||
       !Array.isArray(body.choices) || body.choices.length !== body.scenes.length || body.choices.some((value: unknown) => typeof value !== 'string' || value.length > 120)) {
       return Response.json({ error: '게임 결과를 확인해 주세요.' }, { status: 400 });
     }
