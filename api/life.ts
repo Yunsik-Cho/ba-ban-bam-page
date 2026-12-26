@@ -77,8 +77,7 @@ export async function GET(request: Request) {
     }
     const runs = [...latestByUser.values()].sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at));
     const lastRun = runs.find(run => run.user_id === auth.userId) || null;
-    const otherRuns = runs.filter(run => run.user_id !== auth.userId);
-    return Response.json({ runs, lastRun, otherRuns }, { headers: { 'Cache-Control': 'no-store' } });
+    return Response.json({ runs, lastRun, otherRuns: runs }, { headers: { 'Cache-Control': 'no-store' } });
   } catch (error) {
     console.error('[life GET]', error instanceof Error ? error.message : error);
     return Response.json({ error: '결과 저장소를 읽지 못했습니다. Supabase의 gallery-data 저장소를 확인해 주세요.' }, { status: 500 });

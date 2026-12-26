@@ -4,7 +4,7 @@ import DiamondLogo from './DiamondLogo';
 
 type Area = '양천구' | '구로구' | '강서구';
 type Stats = { cash: number; money: number; health: number; friends: number; nerve: number; wisdom: number; luck: number; leadership: number; intelligence: number };
-type Choice = { title: string; line: string; delta: Partial<Stats>; occupation?: string; university?: string; major?: string; retake?: boolean };
+type Choice = { title: string; line: string; delta: Partial<Stats>; occupation?: string; university?: string; major?: string; retake?: boolean; chain?: string };
 type Chapter = { age: number; title: string; tag: string; story: string; choices: Choice[] };
 type SavedRun = { id: string; user_id?: string; player_name: string; birth_year: number; area: Area; occupation: string; university?: string; major?: string; csat_score?: number; ending: string; stats: Stats; scenes: string[]; choices: string[]; created_at: string };
 
@@ -197,6 +197,38 @@ const events: Chapter[] = [
   { age: 34, title: '단체방에서 시작된 시간 역행', tag: '황당 이벤트', story: '“그때 그 선택 다시 할래?”라는 투표를 눌렀더니 진짜 과거로 돌아왔다. 다행히 단체방 비밀번호는 그대로다.', choices: [{ title: '친구들에게 미래를 알려주기', line: '아무도 안 믿었지만 모임 장소 예약은 미리 성공했다.', delta: { friends: 2, leadership: 1, luck: 1 } }, { title: '바꾸고 싶은 선택 하나만 고치기', line: '큰 사건 대신 어색했던 사과를 먼저 건넸다.', delta: { wisdom: 2, nerve: 1 } }, { title: '미래의 나에게 밈을 보내기', line: '과거의 내가 웃다가 중요한 알림을 놓쳤다.', delta: { luck: 2, friends: 1 } }] },
 ];
 
+const elementaryGrades: Chapter[] = [
+  { age: 8, title: '초1, 새 친구와 첫 급식', tag: '초1', story: '새 교실에서 친구 이름을 외우고 급식 줄도 익혀야 한다. 가장 먼저 해보고 싶은 일은?', choices: [{ title: '옆자리 친구에게 먼저 인사하기', line: '같이 놀 친구가 생겼고 다음 날 준비물도 챙겨줬다.', delta: { friends: 2, nerve: 1 } }, { title: '운동장에서 공놀이에 끼기', line: '뛰어놀며 친구들과 금세 친해졌다.', delta: { health: 1, friends: 1 } }, { title: '급식 메뉴를 꼼꼼히 살피기', line: '오늘의 반찬 정보를 알려주는 인기인이 됐다.', delta: { intelligence: 1, nerve: 1 } }] },
+  { age: 9, title: '초2, 처음 맡은 역할', tag: '초2', story: '모둠 활동에서 역할을 나눠야 한다. 발표도 만들기도 조금씩 자신이 생겼다.', choices: [{ title: '발표를 맡아 연습하기', line: '목소리는 떨렸지만 끝까지 발표했고 칭찬을 들었다.', delta: { nerve: 2, intelligence: 1 } }, { title: '친구들 의견을 모아 정리하기', line: '각자 하자는 걸 한 장에 정리해 모둠이 편해졌다.', delta: { leadership: 1, friends: 1 } }, { title: '그림과 꾸미기를 맡기', line: '발표 자료가 눈에 띄어 모둠 친구들이 고마워했다.', delta: { wisdom: 1, friends: 1 } }] },
+  { age: 10, title: '초3, 받아쓰기와 작은 약속', tag: '초3', story: '새 과목이 늘고 받아쓰기 시험도 있다. 친구와 한 약속을 지키면서 공부할 방법을 고른다.', choices: [{ title: '매일 조금씩 읽고 쓰기', line: '한 번에 오래 하지 않아도 틀리는 낱말이 줄었다.', delta: { intelligence: 2, wisdom: 1 } }, { title: '친구와 문제를 내고 맞히기', line: '퀴즈처럼 하다 보니 둘 다 더 잘 외웠다.', delta: { intelligence: 1, friends: 1 } }, { title: '약속한 놀이 시간을 먼저 지키기', line: '놀고 나서 숙제를 마쳐 마음이 편했다.', delta: { health: 1, wisdom: 1 } }] },
+  { age: 11, title: '초4, 반 대항전 준비', tag: '초4', story: '반 친구들이 운동회와 학예회 중 하나를 준비한다. 내 장점을 어디에 보탤까?', choices: [{ title: '계주 연습을 꾸준히 하기', line: '기록도 좋아지고 응원하는 친구도 늘었다.', delta: { health: 2, nerve: 1 } }, { title: '무대 순서와 소품 챙기기', line: '빠진 준비물이 없어 공연이 매끄럽게 끝났다.', delta: { leadership: 1, wisdom: 1 } }, { title: '친구들과 응원 구호 만들기', line: '구호가 유행어가 되어 다른 반도 따라 했다.', delta: { friends: 2, nerve: 1 } }] },
+  { age: 12, title: '초5, 숙제와 취미 사이', tag: '초5', story: '숙제가 어려워지고 방과 후 시간도 바빠졌다. 좋아하는 일을 계속하면서 할 일을 챙길 방법은?', choices: [{ title: '주간 계획을 세워 나눠 하기', line: '계획표는 몇 번 고쳤지만 마감 직전의 허둥댐이 줄었다.', delta: { intelligence: 2, wisdom: 1 } }, { title: '친구와 도서관에서 같이 공부하기', line: '모르는 문제를 함께 풀고 끝나고 간식도 나눴다.', delta: { intelligence: 1, friends: 2 } }, { title: '취미 시간을 정하고 충분히 쉬기', line: '기분을 환기한 뒤 다시 책상에 앉을 힘이 생겼다.', delta: { health: 2, luck: 1 } }] },
+  { age: 13, title: '초6, 졸업 전 마지막 학년', tag: '초6', story: '졸업과 중학교 입학이 가까워졌다. 마지막 학년을 어떤 기억으로 채우고 싶을까?', choices: [{ title: '후배에게 학교생활 알려주기', line: '작년의 내가 궁금했던 걸 알려주며 책임감이 생겼다.', delta: { leadership: 2, friends: 1 } }, { title: '중학교 과목을 미리 맛보기', line: '낯선 내용이 조금 익숙해져 새 출발이 덜 걱정됐다.', delta: { intelligence: 2, nerve: 1 } }, { title: '친구들과 졸업 앨범 추억 만들기', line: '사진마다 장난이 남았고 오래 볼 친구들도 생겼다.', delta: { friends: 2, wisdom: 1 } }] },
+];
+
+const eventSeeds = [
+  { age: 10, title: '학급 발표 준비', story: '모둠 발표 전날 자료가 엉켰다. 서로 맡은 일을 다시 나눠야 한다.', choices: [{ title: '자료를 다시 정리해 역할 나누기', line: '마감 안에 발표를 끝냈고 다음엔 준비를 일찍 시작하기로 했다.', delta: { intelligence: 1, leadership: 1 } }, { title: '친구와 남아서 함께 마무리하기', line: '늦게까지 도와준 덕분에 모둠이 서로 더 믿게 됐다.', delta: { friends: 2, health: -1 } }, { title: '내용을 줄이고 핵심만 발표하기', line: '짧고 또렷한 발표로 질문까지 잘 받아냈다.', delta: { wisdom: 2, nerve: 1 } }] },
+  { age: 13, title: '뜻밖의 동아리 기회', story: '모집이 끝난 줄 알았던 동아리에서 빈자리가 났다. 친구도 같이 해보자고 한다.', choices: [{ title: '관심 있던 활동에 도전하기', line: '새로운 사람과 기술을 만나 다음 학기도 기다려졌다.', delta: { nerve: 2, luck: 1 } }, { title: '친구와 함께 들어가 서로 돕기', line: '함께 시작하니 낯선 모임에 적응하기 쉬웠다.', delta: { friends: 2, leadership: 1 } }, { title: '시간표부터 확인하고 결정하기', line: '무리하지 않을 일정이라 꾸준히 참여할 수 있었다.', delta: { wisdom: 2, health: 1 } }] },
+  { age: 17, title: '뜻밖의 팀 프로젝트', story: '관심 분야를 다룬 프로젝트 팀에 들어갈 기회가 왔다. 발표와 실무 중 어디를 맡을까?', choices: [{ title: '자료를 파고 결과를 정리하기', line: '준비한 내용을 실제 발표에 쓸 수 있어 뿌듯했다.', delta: { intelligence: 2, wisdom: 1 } }, { title: '팀을 모아 일정과 역할 챙기기', line: '서로 잘하는 일을 맡아 결과물을 제시간에 냈다.', delta: { leadership: 2, friends: 1 }, chain: 'project' }, { title: '익숙하지 않은 발표를 맡아보기', line: '긴장했지만 끝나고 나니 다음 기회도 도전할 만했다.', delta: { nerve: 2, luck: 1 } }] },
+  { age: 20, title: '예상 밖의 진로 제안', story: '아르바이트나 학교에서 해온 일을 본 사람이 작은 기회를 제안했다. 지금 일정과 어떻게 맞출까?', choices: [{ title: '조건을 확인하고 시범으로 해보기', line: '작은 경험이 다음 진로를 생각할 재료가 됐다.', delta: { wisdom: 2, luck: 1 } }, { title: '친구와 함께 지원해보기', line: '서로 준비를 도우며 새로운 분야에 발을 들였다.', delta: { friends: 1, nerve: 2 } }, { title: '부족한 기술부터 배우고 도전하기', line: '배울 것을 정리해 연습한 뒤 기회를 잡았다.', delta: { intelligence: 2, nerve: 1 } }] },
+  { age: 25, title: '생활비가 갑자기 빠듯해짐', story: '예상하지 못한 지출이 생겼다. 당장 필요한 것과 미뤄도 되는 일을 나눠야 한다.', choices: [{ title: '지출을 정리하고 예산 다시 짜기', line: '당장 큰돈은 아꼈고 생활비 흐름도 보이기 시작했다.', delta: { cash: 2, wisdom: 1 }, chain: 'budget' }, { title: '믿을 만한 사람과 해결책 상의하기', line: '도움을 주고받으며 혼자 끙끙대던 일을 풀었다.', delta: { friends: 2, nerve: 1 } }, { title: '추가 일감을 맡아 메우기', line: '수입은 늘었지만 쉬는 날을 꼭 챙기기로 했다.', delta: { cash: 2, health: -1, nerve: 1 } }] },
+  { age: 31, title: '오래 미룬 연락', story: '예전 친구에게서 안부가 왔다. 바쁘다는 말만 하다 몇 달이 지나 있었다.', choices: [{ title: '시간을 정해 직접 만나기', line: '오랜만인데도 금세 예전처럼 이야기했다.', delta: { friends: 2, health: 1 }, chain: 'reconnect' }, { title: '먼저 미안하다고 솔직히 말하기', line: '짧은 사과가 대화를 다시 이어주는 계기가 됐다.', delta: { nerve: 2, wisdom: 1 } }, { title: '정기적으로 연락할 약속 만들기', line: '다음 약속을 잡아 관계가 다시 일상에 들어왔다.', delta: { leadership: 1, friends: 1 } }] },
+];
+
+const generatedEvents: Chapter[] = eventSeeds.flatMap((seed, seedIndex) => Array.from({ length: 9 }, (_, variant) => ({
+  age: Math.max(8, Math.min(36, seed.age + variant - 4)),
+  title: `${seed.title} · ${['갑작스러운 연락', '마감 하루 전', '새로운 팀원', '예상 밖의 변수', '선택의 갈림길', '도움의 손길', '우연한 만남', '계획 변경', '마지막 기회'][variant]}`,
+  tag: '돌발 이벤트',
+  story: `${seed.story} ${['처음 겪는 상황이라 주변 반응도 제각각이다.', '생각해 둔 계획을 조금 바꿔야 할 것 같다.', '이번 선택은 다음 일정에도 영향을 줄 수 있다.', '함께하는 사람들과 먼저 이야기를 나눠본다.', '결정할 시간은 많지 않지만 선택지는 몇 가지 있다.', '작은 도움을 청할 수도, 혼자 해결할 수도 있다.', '지금까지 해온 일이 뜻밖에 도움이 될지 모른다.', '결과가 어떻게 될지 확신할 수 없다.', '오늘의 판단이 다음 기회를 만들 수도 있다.'][variant]}`,
+  choices: seed.choices.map((choice, choiceIndex) => ({ ...choice, title: `${choice.title}${variant % 3 === 0 ? '' : variant % 3 === 1 ? ' (이번엔 먼저)' : ' (함께)'}`, delta: { ...choice.delta, ...(seedIndex === 2 && choiceIndex === 1 ? { leadership: 1 } : {}) } })),
+})));
+
+const chainChapters: Record<string, Chapter> = {
+  project: { age: 18, title: '프로젝트 뒤에 온 제안', tag: '연쇄 이벤트', story: '함께 프로젝트를 마친 팀원이 다음 공모전도 같이 하자고 연락했다. 이번엔 어떤 방식으로 이어갈까?', choices: [{ title: '팀을 다시 꾸려 더 큰 목표에 도전하기', line: '이전 경험 덕분에 역할이 빨리 정해졌고 결과도 한 단계 나아졌다.', delta: { leadership: 2, intelligence: 1, friends: 1 } }, { title: '배운 내용을 정리해 개인 작업으로 이어가기', line: '팀에서 얻은 아이디어를 내 방식으로 발전시켰다.', delta: { intelligence: 2, wisdom: 1 } }, { title: '고마움을 전하고 이번엔 쉬어가기', line: '관계는 이어졌고 지친 몸도 회복했다.', delta: { health: 2, friends: 1 } }] },
+  budget: { age: 27, title: '예산표가 만든 다음 선택', tag: '연쇄 이벤트', story: '정리한 지출 내역에서 매달 새는 돈을 찾았다. 절약한 여유를 어디에 쓸까?', choices: [{ title: '배움이나 자격 준비에 투자하기', line: '준비한 것이 다음 기회에서 실질적인 경쟁력이 됐다.', delta: { intelligence: 2, cash: -1, luck: 1 } }, { title: '비상금을 만들어 두기', line: '갑작스러운 지출에도 당황하지 않을 여유가 생겼다.', delta: { cash: 2, wisdom: 1 } }, { title: '가까운 사람들과 짧은 여행 가기', line: '큰돈을 쓰진 않았지만 함께 보낸 시간이 오래 남았다.', delta: { friends: 2, health: 1, cash: -1 } }] },
+  reconnect: { age: 33, title: '다시 이어진 친구의 부탁', tag: '연쇄 이벤트', story: '다시 가까워진 친구가 중요한 모임 준비를 함께 맡아달라고 했다. 둘이 힘을 합치면 더 잘할 수 있을까?', choices: [{ title: '친구와 역할을 나눠 준비하기', line: '서로 잘하는 일을 맡아 모임이 예상보다 크게 성공했다.', delta: { leadership: 2, friends: 2 } }, { title: '친구가 주도하도록 뒤에서 돕기', line: '친구가 빛날 수 있게 챙겨준 덕분에 신뢰가 깊어졌다.', delta: { wisdom: 2, friends: 1 } }, { title: '다음번을 기약하고 무리하지 않기', line: '솔직하게 일정 조정하자 관계도 편안하게 유지됐다.', delta: { health: 1, nerve: 1, friends: 1 } }] },
+};
+
 const extraChoicesByTag: Record<string, Choice[]> = {
   '초등학교 입학': [
     { title: '공책 대신 책상에 전부 적어두기', line: '책상은 훌륭한 메모장이었고 지우개로 지우다 숙제도 조금 지워졌다.', delta: { intelligence: 1, wisdom: 1 } },
@@ -323,11 +355,21 @@ function makeChapters(): Chapter[] {
     { age: 18, title: '고2, 모의고사와 진로 고민', tag: '고2', story: '모의고사 점수와 내신이 동시에 신경 쓰인다. 지금의 공부법을 유지할지, 목표를 다시 정할지 고른다.', choices: [{ title: '오답을 모아 약점부터 메우기', line: '틀린 문제를 다시 보니 실수가 반복되는 이유가 보였다.', delta: { intelligence: 3, wisdom: 1 } }, { title: '관심 학과 기준으로 과목을 챙기기', line: '목표가 생기자 공부할 이유도 조금 선명해졌다.', delta: { intelligence: 2, nerve: 1 } }, { title: '친구와 모의 면접 연습하기', line: '답변은 다듬어졌고 친구의 별명도 하나 생겼다.', delta: { friends: 2, nerve: 1, intelligence: 1 } }, { title: '모의고사 끝나고 푹 쉬기', line: '하루 쉬고 돌아오니 다시 책을 펼칠 힘이 생겼다.', delta: { health: 2, intelligence: 1 } }, { title: '성적표 숫자와 협상 시도하기', line: '숫자는 협상에 응하지 않았지만 다음 계획은 세웠다.', delta: { wisdom: 1, intelligence: -1 } }] },
     { age: 19, title: '고3, 마지막 내신과 수능 준비', tag: '고3', story: '마지막 내신과 수능이 다가온다. 성적표는 지금까지의 선택을 보여주고, 남은 기간의 계획도 바꿀 수 있다.', choices: [{ title: '기출을 풀고 오답을 반복하기', line: '틀린 문제는 다시 만났고 이번엔 반갑지 않게 맞혔다.', delta: { intelligence: 3, health: -1 } }, { title: '수면을 지키며 매일 정해진 양 공부하기', line: '밤샘 대신 꾸준함을 골랐고 시험 당일 덜 졸았다.', delta: { intelligence: 2, health: 1 } }, { title: '친구와 서로 설명하며 공부하기', line: '모르는 걸 설명하는 동안 기억에 더 오래 남았다.', delta: { intelligence: 2, friends: 1 } }, { title: '수시 자기소개와 면접 준비하기', line: '내가 해온 활동을 정리하니 진로도 구체적으로 보였다.', delta: { intelligence: 1, nerve: 2, wisdom: 1 } }, { title: '시험장에 가져갈 간식부터 고르기', line: '간식 선택은 완벽했고 공부도 조금은 했다.', delta: { luck: 1, intelligence: 1 } }] },
   ];
-  const route = baseRoute.flatMap(chapter => chapter.tag === '중학교 졸업' ? middleHighGrades : chapter.tag === '고등학교 졸업' ? [] : [chapter]);
-  const shuffledEvents = [...events].sort(() => Math.random() - 0.5).slice(0, 3 + Math.floor(Math.random() * 3));
+  const route = [...elementaryGrades, ...baseRoute.flatMap(chapter => chapter.tag === '초등학교 입학' || chapter.tag === '고등학교 졸업' ? [] : chapter.tag === '중학교 졸업' ? middleHighGrades : [chapter])];
+  const randomOrder = <T,>(items: T[]) => {
+    const result = [...items];
+    for (let index = result.length - 1; index > 0; index -= 1) {
+      const swap = randomInt(0, index);
+      [result[index], result[swap]] = [result[swap], result[index]];
+    }
+    return result;
+  };
+  const shuffledEvents = randomOrder([...events, ...generatedEvents]).slice(0, randomInt(0, 6));
   for (const event of shuffledEvents) {
-    const min = Math.max(2, route.findIndex(item => item.age >= event.age));
-    const max = Math.max(min, route.findIndex(item => item.age > event.age));
+    const ageIndex = route.findIndex(item => item.age >= event.age);
+    const min = Math.max(0, ageIndex);
+    const nextAgeIndex = route.findIndex((item, index) => index > min && item.age > event.age);
+    const max = nextAgeIndex > min ? nextAgeIndex - 1 : min;
     const insertion = min + Math.floor(Math.random() * (max - min + 1));
     route.splice(insertion, 0, event);
   }
@@ -402,8 +444,8 @@ export default function LifeScenario({ onBack, memberName, avatarUrl, token, onL
   const [schoolIndex, setSchoolIndex] = useState(0);
   const currentAge = 2026 - birthYear;
   const chapter = activeChapters[step];
-  const schoolForStep = chapter?.tag === '초등학교 입학' ? schoolSet.elementary[schoolIndex] : chapter?.tag.startsWith('중') ? schoolSet.middle[schoolIndex] : chapter?.tag.startsWith('고') ? schoolSet.high[schoolIndex] : '';
-  const isSchoolYear = Boolean(chapter && /^(중|고)[1-3]$/.test(chapter.tag));
+  const schoolForStep = chapter?.tag.startsWith('초') ? schoolSet.elementary[schoolIndex] : chapter?.tag.startsWith('중') ? schoolSet.middle[schoolIndex] : chapter?.tag.startsWith('고') ? schoolSet.high[schoolIndex] : '';
+  const isSchoolYear = Boolean(chapter && /^(초[1-6]|중[1-3]|고[1-3])$/.test(chapter.tag));
   const universityStep = chapter?.tag === '대학 진학 결정' || chapter?.tag === '재수 후 대학 진학';
   const universityShownChoices = useMemo(() => universityStep ? universityChoices(csatScore, chapter?.tag === '대학 진학 결정') : [], [activeChapters, step, csatScore, universityStep, chapter?.tag]);
   const shownChoices = universityStep ? universityShownChoices : chapter?.choices || [];
@@ -482,6 +524,15 @@ export default function LifeScenario({ onBack, memberName, avatarUrl, token, onL
     if (chapter?.tag === '고3' || choice.retake) setCsatScore(nextCsatScore);
     setHistory(previous => [...previous, choice.title]);
     setLastLine(choice.line);
+    if (choice.chain && chainChapters[choice.chain]) {
+      const followUp = chainChapters[choice.chain];
+      setActiveChapters(route => {
+        const insertion = route.findIndex((item, index) => index > step && item.age >= followUp.age);
+        const updated = [...route];
+        updated.splice(insertion < 0 ? updated.length - 1 : insertion, 0, followUp);
+        return updated;
+      });
+    }
     if (choice.occupation) setOccupation(choice.occupation);
     if (choice.university) { setUniversity(choice.university); setMajor(choice.major || ''); }
     if (chapter?.tag === '이세계 이벤트' || chapter?.tag === '황당 이벤트') {
@@ -537,7 +588,7 @@ export default function LifeScenario({ onBack, memberName, avatarUrl, token, onL
         </div>
         {lastRun && <div className="mt-5 rounded-2xl border border-white/10 bg-white/[0.035] p-4 text-left"><p className="text-[10px] font-black uppercase tracking-[0.2em] text-brand">지난 인생</p><div className="mt-2 flex flex-wrap items-baseline justify-between gap-2"><strong className="text-lg">{lastRun.ending}</strong><span className="text-xs text-gray-500">{lastRun.birth_year}년생 · {lastRun.area}</span></div><p className="mt-1 text-xs text-gray-400">{lastRun.university || '대학 정보 없음'} {lastRun.major || ''} · {lastRun.occupation || '직업 없이 지냄'}</p><div className="mt-2 text-xs text-gray-500">수능 평균 백분위 {lastRun.csat_score ?? '기록 없음'}</div><div className="mt-3 flex flex-wrap gap-x-3 gap-y-1 text-[11px] text-gray-500"><span>통장 {formatKrw(lastRun.stats.money ?? 0)}</span><span>체력 나이 {fitnessAge(2026 - lastRun.birth_year, lastRun.stats.health)}세</span><span>인연 {lastRun.stats.friends}</span><span>지능 {lastRun.stats.intelligence ?? 0}/100</span><span>리더십 {lastRun.stats.leadership ?? 0}</span></div></div>}
         <div className="mt-6 rounded-2xl border border-white/10 bg-white/[0.025] p-4 text-left">
-          <h3 className="mb-3 text-sm font-black">다른 회원의 지난 인생</h3>
+          <h3 className="mb-3 text-sm font-black">전체 회원의 지난 인생</h3>
           {otherRuns.length ? <div className="max-h-96 space-y-2 overflow-y-auto">{otherRuns.map(run => <details key={run.id} className="rounded-xl border border-white/10 bg-black/20">
             <summary className="flex cursor-pointer list-none flex-wrap items-center gap-2 px-3 py-3"><strong>{run.player_name}</strong><span className="ml-auto text-xs font-bold text-brand">{run.ending}</span></summary>
             <div className="border-t border-white/10 px-3 py-3 text-xs text-gray-400">
@@ -546,7 +597,7 @@ export default function LifeScenario({ onBack, memberName, avatarUrl, token, onL
               <p className="mb-2 mt-4 text-[10px] font-black text-gray-500">인생 경로와 선택</p>
               <ol className="grid gap-2 sm:grid-cols-2">{run.scenes.map((scene, index) => <li key={`${run.id}-path-${index}`} className="rounded-lg bg-black/20 p-2 text-[11px]"><strong className="text-gray-300">{String(index + 1).padStart(2, '0')} · {scene}</strong><p className="mt-1 leading-4 text-gray-500">선택 · {run.choices[index] || '기록 없음'}</p></li>)}</ol>
             </div>
-          </details>)}</div> : <p className="text-xs text-gray-500">아직 다른 회원의 기록이 없습니다.</p>}
+          </details>)}</div> : <p className="text-xs text-gray-500">아직 저장된 회원 기록이 없습니다.</p>}
         </div>
         <button onClick={begin} disabled={!recordsLoaded} className="mt-5 flex w-full items-center justify-center gap-2 rounded-xl bg-brand px-5 py-4 font-black disabled:cursor-wait disabled:opacity-60">{recordsLoaded ? '새 인생 시작' : '지난 기록 불러오는 중…'} {recordsLoaded && <ArrowRight size={18} />}</button>
       </section> : step < activeChapters.length ? <section className="mx-auto max-w-4xl">
