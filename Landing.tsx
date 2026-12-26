@@ -32,33 +32,33 @@ export default function Landing({ onEnter }: { onEnter: () => void }) {
   }, []);
   return <main onClick={onEnter} role="button" tabIndex={0} aria-label="바보이반 입장하기"
     onKeyDown={event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); onEnter(); } }}
-    className="fixed inset-0 z-[2000] flex flex-col items-center justify-center bg-black cursor-pointer overflow-hidden animate-[fadeIn_1.5s_ease-out] text-white">
+    className="fixed inset-0 z-[2000] flex cursor-pointer flex-col items-center justify-center overflow-x-hidden overflow-y-auto bg-black text-white animate-[fadeIn_1.5s_ease-out]">
     <div className="absolute inset-0 bg-[radial-gradient(circle_at_center,rgba(252,110,34,0.15)_0%,transparent_70%)] animate-pulse" />
     <div className="absolute inset-0 bg-[url('/noise.svg')] opacity-30 mix-blend-overlay" />
-    <div className="relative z-10 flex flex-col items-center text-center px-6">
+    <div className="relative z-10 flex min-h-full w-full flex-col items-center justify-center px-4 py-8 text-center sm:px-6">
       <DiamondLogo />
-      <div className="flex items-center gap-3 md:gap-6 mb-8">
+      <div className="mb-8 flex items-center gap-2 sm:gap-3 md:gap-6">
         <div className="h-px w-8 md:w-16 bg-brand/50" />
         <Sparkles className="text-brand w-6 h-6 md:w-8 md:h-8 animate-pulse" />
-        <span className="text-brand text-sm md:text-xl font-black tracking-[1em] uppercase">babanbam</span>
+        <span className="text-brand text-xs font-black uppercase tracking-[0.35em] sm:text-sm sm:tracking-[0.7em] md:text-xl md:tracking-[1em]">babanbam</span>
         <Sparkles className="w-6 h-6 md:w-8 md:h-8 animate-pulse" />
         <div className="h-px w-8 md:w-16 bg-brand/50" />
       </div>
-      <h1 className="text-[clamp(2.7rem,11vw,6rem)] md:text-[12rem] font-black tracking-tighter text-white mb-12 uppercase italic leading-none">바보이반의 밤</h1>
-      <div className="flex items-center gap-4 md:gap-8 bg-white/5 backdrop-blur-3xl px-6 sm:px-8 py-6 md:px-16 md:py-8 rounded-3xl border border-white/10 shadow-2xl">
+      <h1 className="mb-10 text-[clamp(2.5rem,11vw,6rem)] font-black italic uppercase leading-none tracking-tighter text-white sm:mb-12 md:text-[12rem]">바보이반의 밤</h1>
+      <div className="flex max-w-full items-center gap-2 rounded-3xl border border-white/10 bg-white/5 px-4 py-5 shadow-2xl backdrop-blur-3xl sm:gap-4 sm:px-8 sm:py-6 md:gap-8 md:rounded-[2rem] md:px-16 md:py-8">
         {([['Days', time.days], ['Hours', time.hours], ['Mins', time.minutes], ['Secs', time.seconds]] as const).map(([label, value], index) =>
           <React.Fragment key={label}>
             {index > 0 && <div className="h-12 w-px bg-white/10" />}
             <div className="flex flex-col">
-              <span className={`${index === 0 ? 'text-brand' : 'text-white'} text-4xl md:text-6xl font-black tabular-nums`}>{index === 0 ? value : String(value).padStart(2, '0')}</span>
-              <span className="text-white/40 text-[10px] font-bold uppercase tracking-widest mt-1">{label}</span>
+              <span className={`${index === 0 ? 'text-brand' : 'text-white'} text-3xl font-black tabular-nums sm:text-4xl md:text-6xl`}>{index === 0 ? value : String(value).padStart(2, '0')}</span>
+              <span className="mt-1 text-[8px] font-bold uppercase tracking-wider text-white/40 sm:text-[10px] sm:tracking-widest">{label}</span>
             </div>
           </React.Fragment>
         )}
       </div>
-      <div className="mt-12 flex items-center gap-3 px-8 py-3 rounded-full border border-white/10 bg-white/5 text-white/50 animate-bounce">
+      <div className="mt-8 flex items-center gap-3 rounded-full border border-white/10 bg-white/5 px-6 py-3 text-white/50 animate-bounce sm:mt-12 sm:px-8">
         <MousePointer2 size={18} />
-        <span className="text-sm font-bold tracking-[0.4em] uppercase">Click to Enter</span>
+        <span className="text-xs font-bold uppercase tracking-[0.25em] sm:text-sm sm:tracking-[0.4em]">Click to Enter</span>
       </div>
     </div>
   </main>;

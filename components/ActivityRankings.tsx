@@ -39,7 +39,7 @@ export default function ActivityRankings({ token }: { token: string }) {
     {error && <p role="alert" className="mt-4 text-rose-300">{error} <button className="font-bold underline" onClick={() => setRetry(n => n + 1)}>다시 시도</button></p>}
     {!members && !error && <p role="status" className="mt-4">활동 통계를 불러오는 중…</p>}
     {members && !members.length && <p className="mt-4 text-gray-400">표시할 회원이 없습니다.</p>}
-    {!!members?.length && <div className="mt-5 overflow-x-auto rounded-2xl border border-white/10">
+    {!!members?.length && <div className="mt-5 hidden overflow-x-auto rounded-2xl border border-white/10 sm:block">
       <table className="w-full min-w-[620px] border-collapse text-left text-sm">
         <thead className="bg-white/5 text-gray-300">
           <tr>
@@ -61,5 +61,6 @@ export default function ActivityRankings({ token }: { token: string }) {
         </tr>)}</tbody>
       </table>
     </div>}
+    {!!members?.length && <ol className="mt-5 space-y-2 sm:hidden">{ranked.map((member, index) => <li key={member.id} className="rounded-2xl border border-white/10 bg-neutral-900 p-3"><div className="flex items-center gap-3">{index < 3 ? <span aria-label={`${index + 1}위`} className={`inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full border ${medals[index]}`}><Medal size={16} strokeWidth={2.5} /></span> : <span className="w-8 shrink-0 text-center font-mono text-sm font-black text-gray-400">{index + 1}</span>}<strong className="min-w-0 flex-1 break-keep">{member.name}</strong><span className="shrink-0 font-mono text-sm font-black text-brand">{member.total.toFixed(1)}점</span></div><div className="mt-2 grid grid-cols-2 gap-x-3 gap-y-1 pl-11 text-[11px] text-gray-400"><span>이미지 {member.upload}회</span><span>좋아요 {member.like}회</span><span>댓글 {member.comment}회</span><span>접속 {member.visit}회</span></div></li>)}</ol>}
   </section>;
 }

@@ -34,19 +34,19 @@ export default function YearArchive({ onBack }: { onBack: () => void }) {
       <header className="mb-10 mt-9 text-center sm:mb-14">
         <DiamondLogo className="mx-auto mb-7 h-12 w-32" />
         <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-brand/30 bg-brand/10 px-4 py-2 text-xs font-bold text-brand"><CalendarDays size={15} /> 2026 YEARBOOK</div>
-        <h1 className="text-4xl font-black italic leading-none tracking-tighter sm:text-6xl">올해의 <span className="text-brand">바보이반</span></h1>
+        <h1 className="text-[clamp(2rem,8vw,3rem)] font-black italic leading-tight tracking-tighter sm:text-6xl">올해의 <span className="text-brand">바보이반</span></h1>
         <p className="mx-auto mt-4 max-w-xl text-sm leading-6 text-gray-400">여행과 모임, 함께 축하한 순간들. 월별로 둘러보는 2026년의 기록입니다.</p>
       </header>
 
-      <nav aria-label="월별 행사 필터" className="sticky top-3 z-20 mb-8 flex gap-2 overflow-x-auto rounded-2xl border border-white/10 bg-neutral-950/90 p-3 backdrop-blur">
-        <button onClick={() => setMonth(null)} className={`shrink-0 rounded-full px-4 py-2 text-sm font-bold ${month === null ? 'bg-brand text-white' : 'bg-white/5 text-gray-300'}`}>전체</button>
-        {months.map(value => <button key={value} onClick={() => setMonth(value)} className={`shrink-0 rounded-full px-4 py-2 text-sm font-bold ${month === value ? 'bg-brand text-white' : 'bg-white/5 text-gray-300'}`}>{value}월</button>)}
+      <nav aria-label="월별 행사 필터" className="sticky top-2 z-20 mb-8 flex gap-2 overflow-x-auto rounded-2xl border border-white/10 bg-neutral-950/95 p-2 backdrop-blur sm:top-3 sm:p-3">
+        <button onClick={() => setMonth(null)} className={`min-h-11 shrink-0 rounded-full px-4 py-2 text-sm font-bold ${month === null ? 'bg-brand text-white' : 'bg-white/5 text-gray-300'}`}>전체</button>
+        {months.map(value => <button key={value} onClick={() => setMonth(value)} className={`min-h-11 shrink-0 rounded-full px-4 py-2 text-sm font-bold ${month === value ? 'bg-brand text-white' : 'bg-white/5 text-gray-300'}`}>{value}월</button>)}
       </nav>
 
       <div className="space-y-12">
         {visible.map((album, index) => <section key={`${album.month}-${album.title}`} className="animate-[fadeIn_0.4s_ease-out]">
-          <div className="mb-4 flex items-end gap-3">
-            <span className="font-mono text-3xl font-black text-brand">{String(album.month).padStart(2, '0')}</span>
+          <div className="mb-4 flex min-w-0 items-end gap-3">
+            <span className="shrink-0 font-mono text-3xl font-black text-brand">{String(album.month).padStart(2, '0')}</span>
             <div><h2 className="text-xl font-black sm:text-2xl">{album.title}</h2><p className="mt-1 text-xs text-gray-500">{album.note} · 사진 {album.photos.length}장</p></div>
             <span className="ml-auto pb-1 text-xs font-bold text-gray-600">2026</span>
           </div>

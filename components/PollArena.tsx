@@ -91,7 +91,7 @@ export default function PollArena({ poll, me, onlineMemberIds, locked, onChoice 
       const d = offsets[e.key];
       if (d) { e.preventDefault(); move({ x: pos.current.x + d.x, y: pos.current.y + d.y }); }
     }}
-    className={`relative mt-4 h-[480px] touch-none select-none overflow-hidden rounded-3xl border border-white/15 outline-none focus-visible:ring-2 focus-visible:ring-brand sm:h-[560px] ${locked ? '' : 'cursor-crosshair'}`}>
+    className={`relative mt-4 h-[min(70svh,480px)] min-h-[360px] touch-none select-none overflow-hidden rounded-3xl border border-white/15 outline-none focus-visible:ring-2 focus-visible:ring-brand sm:h-[560px] ${locked ? '' : 'cursor-crosshair'}`}>
     <div className="absolute inset-0 grid grid-cols-2">
       {(['agree', 'disagree'] as const).map(side => <div key={side}
         className={side === 'agree' ? 'bg-emerald-500/15' : 'bg-rose-500/15'}>

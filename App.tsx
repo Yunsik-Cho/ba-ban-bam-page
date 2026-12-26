@@ -102,9 +102,9 @@ const AuthModal: React.FC<{ onClose: () => void }> = ({ onClose }) => {
   };
 
   return (
-    <div className="fixed inset-0 z-[5000] flex items-center justify-center p-6 bg-black/90 backdrop-blur-2xl">
-      <div className="relative w-full max-w-md bg-neutral-900 border border-white/10 rounded-[2rem] p-8 shadow-2xl">
-        <button onClick={onClose} aria-label="닫기" className="absolute top-5 right-5 text-gray-400 hover:text-white"><X size={22} /></button>
+    <div className="fixed inset-0 z-[5000] flex items-center justify-center overflow-y-auto bg-black/90 p-4 backdrop-blur-2xl sm:p-6">
+      <div className="relative my-auto max-h-[calc(100dvh-2rem)] w-full max-w-md overflow-y-auto rounded-3xl border border-white/10 bg-neutral-900 p-6 shadow-2xl sm:rounded-[2rem] sm:p-8">
+        <button onClick={onClose} aria-label="닫기" className="absolute right-3 top-3 rounded-full p-2 text-gray-400 hover:text-white sm:right-5 sm:top-5"><X size={22} /></button>
         <h2 className="text-3xl font-black text-white mb-2">{isSignUp ? '회원가입' : '로그인'}</h2>
         <p className="text-gray-400 text-sm mb-7">{isSignUp ? '이메일 인증을 완료하면 별도 승인 없이 바로 이용할 수 있습니다.' : '이메일 계정으로 회원 기능을 이용하세요.'}</p>
         <form onSubmit={submit} className="space-y-4">
@@ -294,7 +294,7 @@ const MemberAdminPage: React.FC<{ onBack: () => void; session: Session }> = ({ o
     } finally { setDeletingId(''); }
   };
 
-  return <div className="min-h-screen bg-neutral-950 text-white p-6 md:p-12">
+  return <div className="min-h-screen bg-neutral-950 px-4 py-6 text-white sm:p-8 md:p-12">
     <button onClick={onBack} className="mb-8 rounded-xl border border-white/10 px-4 py-2">허브로</button>
     <h1 className="mb-2 text-4xl font-black">회원 관리</h1>
     <p className="mb-8 text-gray-400">회원 가입이 어려운 경우 계정을 대신 만들고 초기 비밀번호를 설정할 수 있습니다.</p>
@@ -336,13 +336,13 @@ const IntroPage: React.FC<{ onBack: () => void }> = ({ onBack }) => {
       <div className="fixed inset-0 pointer-events-none opacity-20 bg-[url('https://grainy-gradients.vercel.app/noise.svg')] mix-blend-overlay" />
       <div className="fixed top-[-10%] right-[-10%] w-[50%] h-[50%] bg-brand/5 rounded-full blur-[150px] pointer-events-none" />
       
-      <header className="relative z-10 container mx-auto max-w-4xl px-6 py-12 md:py-20 flex flex-col items-center">
-        <button onClick={onBack} className="absolute left-6 top-12 flex items-center gap-2 text-gray-500 hover:text-brand transition-colors group">
+      <header className="relative z-10 container mx-auto flex max-w-4xl flex-col items-center px-4 py-12 sm:px-6 md:py-20">
+        <button onClick={onBack} className="absolute left-4 top-3 flex min-h-11 items-center gap-2 text-gray-500 transition-colors group hover:text-brand sm:left-6 sm:top-12">
           <Home size={20} className="group-hover:scale-110" />
           <span className="text-[10px] font-black uppercase tracking-widest">babanbam Hub</span>
         </button>
-        <DiamondLogo className="w-32 h-12 mb-12 animate-pulse" />
-        <h1 className="text-4xl md:text-7xl font-black text-center uppercase tracking-tighter italic leading-none mb-4">
+        <DiamondLogo className="mb-10 mt-8 h-12 w-32 animate-pulse sm:mb-12 sm:mt-0" />
+        <h1 className="mb-4 text-[clamp(2rem,9vw,4.5rem)] text-center font-black italic uppercase leading-none tracking-tighter sm:text-6xl md:text-7xl">
           2026 바보이반 <span className="text-brand">송년회</span>
         </h1>
         <div className="h-1 w-20 bg-brand mb-8" />
@@ -352,7 +352,7 @@ const IntroPage: React.FC<{ onBack: () => void }> = ({ onBack }) => {
       </header>
 
       <main className="relative z-10 container mx-auto max-w-4xl px-6 pb-32 flex flex-col gap-12">
-        <section className="bg-white/5 border border-white/10 rounded-[2.5rem] p-8 md:p-12 shadow-2xl">
+        <section className="rounded-3xl border border-white/10 bg-white/5 p-6 shadow-2xl sm:rounded-[2.5rem] sm:p-8 md:p-12">
           <div className="flex items-center gap-4 mb-10">
             <div className="p-3 bg-brand/20 rounded-2xl"><Shirt className="text-brand" size={28} /></div>
             <h2 className="text-2xl md:text-3xl font-black uppercase italic tracking-tight">🎩 필수 준비 사항</h2>
@@ -367,7 +367,7 @@ const IntroPage: React.FC<{ onBack: () => void }> = ({ onBack }) => {
         </section>
 
         <section className="grid grid-cols-1 gap-6">
-          <div className="bg-white/5 border border-white/10 rounded-[2.5rem] p-8 flex flex-col gap-6">
+          <div className="flex flex-col gap-6 rounded-3xl border border-white/10 bg-white/5 p-6 sm:rounded-[2.5rem] sm:p-8">
             <div className="flex items-center gap-3">
               <Camera className="text-brand" />
               <h3 className="text-xl font-black uppercase italic">📸 퓰리처상 응모</h3>
@@ -381,7 +381,7 @@ const IntroPage: React.FC<{ onBack: () => void }> = ({ onBack }) => {
           </div>
         </section>
 
-        <section className="bg-white/5 border border-white/10 rounded-[2.5rem] p-8 md:p-12">
+        <section className="rounded-3xl border border-white/10 bg-white/5 p-6 sm:rounded-[2.5rem] sm:p-8 md:p-12">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-12">
             <div>
               <h3 className="text-2xl font-black uppercase italic mb-8 flex items-center gap-3">
@@ -945,15 +945,15 @@ const PulitzerAwardPage: React.FC<{ onBack: () => void; session: Session }> = ({
         </div>
       ) : sortedSubmissions.length > 0 ? (
         <>
-          <section className="relative z-10 w-full max-w-7xl mx-auto px-6 mb-24">
-            <div className="flex items-center gap-4 mb-12">
+          <section className="relative z-10 mx-auto mb-16 w-full max-w-7xl px-3 sm:mb-24 sm:px-6">
+            <div className="mb-8 flex items-center gap-2 sm:mb-12 sm:gap-4">
                <div className="h-px flex-grow bg-brand/30" />
                <Trophy className="text-brand animate-pulse" size={32} />
-               <span className="text-2xl md:text-4xl font-black text-white uppercase tracking-tighter italic">HALL OF FAME</span>
+               <span className="whitespace-nowrap text-lg font-black italic uppercase tracking-tighter text-white sm:text-2xl md:text-4xl">HALL OF FAME</span>
                <div className="h-px flex-grow bg-brand/30" />
             </div>
             
-            <div className="grid grid-cols-2 sm:grid-cols-3 gap-6 md:gap-10">
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-6 md:gap-10">
                {top3.map((sub, idx) => (
                  <div 
                   key={`top-${sub.id}`} 
@@ -964,14 +964,14 @@ const PulitzerAwardPage: React.FC<{ onBack: () => void; session: Session }> = ({
                    <div className="relative aspect-[3/4] bg-black">
                    <img src={sub.thumbnailUrl || sub.imageUrl} loading="eager" fetchPriority={idx === 0 ? 'high' : 'auto'} decoding="async" onError={event => { if (event.currentTarget.src !== sub.imageUrl) event.currentTarget.src = sub.imageUrl; }} className="w-full h-full object-contain" alt={`Top ${idx+1}`} />
                    </div>
-                   <div className="flex items-center gap-2 px-5 pt-4">
+                  <div className="flex items-center gap-2 px-3 pt-3 sm:px-5 sm:pt-4">
                       <Medal size={14} className={idx === 0 ? 'text-yellow-400' : idx === 1 ? 'text-gray-300' : 'text-orange-400'} />
                       <span className="text-[9px] font-black uppercase tracking-widest">RANK #{idx+1}</span>
                    </div>
-                   <div className="px-5 pb-5 pt-2">
+                   <div className="px-3 pb-3 pt-2 sm:px-5 sm:pb-5">
                       <div className="flex items-end justify-between">
                         <div className="flex flex-col">
-                          <h4 className="text-xl md:text-2xl font-black text-white uppercase tracking-tighter italic">{sub.userName}</h4>
+                          <h4 className="break-keep text-base font-black italic uppercase tracking-tighter text-white sm:text-xl md:text-2xl">{sub.userName}</h4>
                         </div>
                         <button 
                           onClick={(e) => handleLike(sub.id, e)}
@@ -996,7 +996,7 @@ const PulitzerAwardPage: React.FC<{ onBack: () => void; session: Session }> = ({
                   <div className="aspect-[3/4] bg-black">
                   <img src={sub.thumbnailUrl || sub.imageUrl} loading="lazy" decoding="async" onError={event => { if (event.currentTarget.src !== sub.imageUrl) event.currentTarget.src = sub.imageUrl; }} className="w-full h-full object-contain" alt={sub.userName + ' 사진'} />
                   </div>
-                  <div className="p-4 flex flex-col gap-2">
+                  <div className="flex flex-col gap-2 p-2 sm:p-4">
                     <div className="flex flex-col">
                         <span className="text-sm font-black text-white uppercase tracking-tighter italic">{sub.userName}</span>
                       </div>
@@ -1041,26 +1041,26 @@ const PulitzerAwardPage: React.FC<{ onBack: () => void; session: Session }> = ({
     ];
   
     return (
-      <div className="fixed inset-0 z-[1500] flex flex-col items-center justify-center bg-neutral-950 p-4 md:p-6 animate-[fadeIn_1s_ease-out] overflow-y-auto no-scrollbar">
+      <div className="fixed inset-0 z-[1500] flex flex-col items-center justify-center overflow-y-auto bg-neutral-950 px-3 py-5 sm:p-6 animate-[fadeIn_1s_ease-out] no-scrollbar">
         <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[150%] h-[150%] bg-[radial-gradient(circle_at_center,rgba(252,110,34,0.05)_0%,transparent_60%)] pointer-events-none" />
-        <div className="relative z-10 w-full max-w-5xl py-12">
-          <header className="text-center mb-12 md:mb-20">
-            <DiamondLogo className="w-32 h-12 mx-auto mb-8" />
-            <h3 className="text-4xl md:text-8xl font-black text-white uppercase tracking-tighter leading-none italic">babanbam <span className="text-brand">HUB</span></h3>
+        <div className="relative z-10 w-full max-w-5xl py-8 sm:py-12">
+          <header className="mb-8 text-center sm:mb-12 md:mb-20">
+            <DiamondLogo className="mx-auto mb-6 h-12 w-32 sm:mb-8" />
+            <h3 className="text-[clamp(2rem,9vw,3rem)] font-black italic uppercase leading-none tracking-tighter text-white sm:text-6xl md:text-8xl">babanbam <span className="text-brand">HUB</span></h3>
           </header>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-8">
             {menuItems.map((item, i) => (
               <button
                 key={item.id}
                 onClick={() => onNavigate(item.id as ViewState, item.label)}
-                className="group relative flex items-center p-6 md:p-10 rounded-[2rem] md:rounded-[3rem] bg-white/[0.03] border border-white/10 hover:border-brand/50 hover:bg-brand/5 transition-all duration-700 overflow-hidden text-left animate-[fadeInUp_0.8s_ease-out_forwards] opacity-0 disabled:cursor-not-allowed"
+                className="group relative flex min-h-28 items-center overflow-hidden rounded-3xl border border-white/10 bg-white/[0.03] p-5 text-left transition-all duration-700 hover:border-brand/50 hover:bg-brand/5 sm:rounded-[2rem] sm:p-6 md:min-h-0 md:rounded-[3rem] md:p-10 animate-[fadeInUp_0.8s_ease-out_forwards] opacity-0 disabled:cursor-not-allowed"
                 style={{ animationDelay: `${0.1 + i * 0.1}s` }}
               >
                 <div className="absolute top-0 right-0 p-8 opacity-[0.03] group-hover:opacity-[0.1] transition-opacity"><item.icon size={150} /></div>
                 <div className="relative z-10 flex flex-col">
                   <div className={`mb-3 md:mb-6 p-3 md:p-4 rounded-2xl w-fit ${item.color === 'brand' ? 'bg-brand text-white' : 'bg-white/10 text-white'}`}><item.icon size={24} /></div>
-                  <span className="text-white/40 text-[8px] md:text-[10px] font-black uppercase tracking-[0.4em] mb-2">{item.sub}</span>
-                  <span className="text-xl md:text-4xl font-black text-white uppercase tracking-tighter group-hover:text-brand transition-colors">{item.label}</span>
+                  <span className="mb-2 text-[8px] font-black uppercase tracking-[0.3em] text-white/40 sm:text-[10px] sm:tracking-[0.4em]">{item.sub}</span>
+                  <span className="min-w-0 break-keep text-lg font-black uppercase leading-tight tracking-tighter text-white transition-colors group-hover:text-brand sm:text-2xl md:text-4xl">{item.label}</span>
                 </div>
                 <div className="ml-auto hidden md:block opacity-0 group-hover:opacity-100 transform translate-x-4 group-hover:translate-x-0 transition-all"><ArrowRight size={32} className="text-brand" /></div>
               </button>
@@ -1216,8 +1216,8 @@ const PulitzerAwardPage: React.FC<{ onBack: () => void; session: Session }> = ({
     return (
       <>
         {authOpen && <AuthModal onClose={() => setAuthOpen(false)} />}
-        {!isSupabaseConfigured && view === 'portal' && <div role="status" className="fixed bottom-4 left-1/2 -translate-x-1/2 z-[4000] rounded-xl border border-orange-400/30 bg-neutral-900 px-4 py-3 text-sm text-orange-200 shadow-xl">Supabase 환경 변수 설정이 필요합니다. .env.local 설정 후 개발 서버를 다시 시작하세요.</div>}
-        {view === 'portal' && <div className="fixed top-4 right-4 z-[3000] flex items-center gap-3 rounded-full border border-white/10 bg-black/70 px-4 py-2 text-white">
+        {!isSupabaseConfigured && view === 'portal' && <div role="status" className="fixed bottom-3 left-1/2 z-[4000] w-[calc(100%-1.5rem)] max-w-lg -translate-x-1/2 rounded-xl border border-orange-400/30 bg-neutral-900 px-4 py-3 text-xs leading-5 text-orange-200 shadow-xl sm:bottom-4 sm:text-sm">Supabase 환경 변수 설정이 필요합니다. .env.local 설정 후 개발 서버를 다시 시작하세요.</div>}
+        {view === 'portal' && <div className="fixed right-2 top-2 z-[3000] flex max-w-[calc(100vw-1rem)] items-center gap-2 rounded-full border border-white/10 bg-black/80 px-3 py-2 text-white sm:right-4 sm:top-4 sm:gap-3 sm:px-4">
           {session ? <button onClick={() => setView('my_profile')} className="max-w-40 truncate text-xs font-bold text-orange-300">{session.user.user_metadata?.display_name || currentMember?.display_name || session.user.email?.split('@')[0] || '회원'}</button> : <button onClick={() => setAuthOpen(true)} className="text-xs font-bold">로그인 / 가입</button>}
         </div>}
         {view === 'portal' && <PortalScreen onNavigate={handleNavigate} />}
@@ -1244,7 +1244,7 @@ const PulitzerAwardPage: React.FC<{ onBack: () => void; session: Session }> = ({
             </React.Suspense>
           : <div className="min-h-screen bg-neutral-950 flex flex-col items-center justify-center gap-5 text-white"><p>승인된 회원으로 로그인해 주세요.</p><button onClick={() => { setView('portal'); if (!session) setAuthOpen(true); }} className="rounded-xl bg-brand px-5 py-3 font-bold">허브로 돌아가기</button></div>)}
         {view === 'org_chart' && (
-          <div className="min-h-screen bg-neutral-950 text-white flex flex-col items-center py-10 md:py-20 px-4 animate-[fadeIn_1s] overflow-x-hidden">
+      <div className="min-h-screen bg-neutral-950 text-white flex flex-col items-center py-8 sm:py-10 md:py-20 px-3 sm:px-4 animate-[fadeIn_1s] overflow-x-hidden">
             <button onClick={() => setView('portal')} className="fixed top-4 right-4 md:top-8 md:right-8 z-[100] p-3 bg-white/5 border border-white/10 rounded-full hover:bg-brand transition-all shadow-xl"><Home size={20} /></button>
             
             <div className="fixed top-4 left-4 md:top-8 md:left-8 z-[100] flex flex-col items-start gap-2">
@@ -1260,7 +1260,7 @@ const PulitzerAwardPage: React.FC<{ onBack: () => void; session: Session }> = ({
                </button>
             </div>
   
-            <header className="text-center mb-16 md:mb-24">
+            <header className="mb-12 text-center sm:mb-16 md:mb-24">
               <DiamondLogo className="w-32 h-12 mx-auto mb-8" />
               <h2 className="text-4xl md:text-7xl font-black uppercase tracking-tighter italic mb-4 leading-none">바보이반</h2>
               <p className="text-[10px] md:text-[14px] font-mono tracking-[0.4em] text-brand uppercase font-black">Organization Chart</p>
@@ -1272,7 +1272,7 @@ const PulitzerAwardPage: React.FC<{ onBack: () => void; session: Session }> = ({
                  <OrgNode character={CHARACTERS.find(c => c.id === '13') || CHARACTERS[0]} label="중앙 관리 본부" delay={0.2} size="sm" badge="호카게" isFlipped={isOrgFlipped} avatarUrl={avatars[(CHARACTERS.find(c => c.id === '13') || CHARACTERS[0]).name]} />
               </div>
               {/* V2 (flipped) mode will now use the same multi-column grid as V1. */}
-              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6 gap-x-2 gap-y-8 w-full">
+              <div className="grid w-full grid-cols-1 gap-x-3 gap-y-10 min-[480px]:grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6 sm:gap-y-8">
                 <OrgSection title="경영지원" icon={Building2} members={CHARACTERS.filter(c => ['10', '7', '14', '12'].includes(c.id))} delayStart={0.6} isFlipped={isOrgFlipped} avatars={avatars} />
                 <OrgSection title="재무관리" icon={PieChart} members={CHARACTERS.filter(c => ['5'].includes(c.id))} delayStart={0.8} isFlipped={isOrgFlipped} avatars={avatars} />
                 <OrgSection title="법무준법" icon={ShieldCheck} members={CHARACTERS.filter(c => ['2', '6'].includes(c.id))} delayStart={1.0} isFlipped={isOrgFlipped} avatars={avatars} />
