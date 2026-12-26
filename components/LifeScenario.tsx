@@ -6,7 +6,7 @@ type Area = '양천구' | '구로구' | '강서구';
 type Stats = { cash: number; health: number; friends: number; nerve: number; wisdom: number; luck: number; leadership: number; study: number };
 type Choice = { title: string; line: string; delta: Partial<Stats>; occupation?: string; university?: string };
 type Chapter = { age: number; title: string; tag: string; story: string; choices: Choice[] };
-type SavedRun = { id: string; player_name: string; birth_year: number; area: Area; occupation: string; university?: string; ending: string; stats: Stats; scenes: string[]; choices: string[]; created_at: string };
+type SavedRun = { id: string; user_id?: string; player_name: string; birth_year: number; area: Area; occupation: string; university?: string; ending: string; stats: Stats; scenes: string[]; choices: string[]; created_at: string };
 
 const schools = {
   양천구: { elementary: ['목동초등학교', '신목초등학교', '양화초등학교'], middle: ['목운중학교', '신목중학교', '목일중학교'], high: ['양정고등학교', '목동고등학교', '강서고등학교'] },
@@ -156,6 +156,12 @@ const events: Chapter[] = [
   { age: 24, title: '뜻밖의 이사 제안', tag: '갈림길 이벤트', story: '친구가 같이 살자고 제안했다. 출퇴근은 편해질 수도, 냉장고 반찬은 사라질 수도 있다.', choices: [{ title: '같이 살며 생활 규칙부터 정하기', line: '청소 당번표가 우정의 새로운 시험지가 됐다.', delta: { friends: 2, wisdom: 1, cash: 1 } }, { title: '혼자 살며 생활 리듬 지키기', line: '조용한 집에서 나만의 페이스를 만들었다.', delta: { health: 1, nerve: 1, cash: -1 } }, { title: '한 달 체험으로 먼저 살아보기', line: '계약 전 테스트 기간 덕분에 현실을 정확히 봤다.', delta: { wisdom: 2, luck: 1 } }] },
   { age: 28, title: '갑자기 온 무대 제안', tag: '뜻밖의 기회', story: '친구가 모임 장기자랑의 사회를 맡아 달라고 한다. 준비할 시간은 하루, 관객은 익숙한 얼굴들이다.', choices: [{ title: '대본을 짜서 모두가 빛나게 만들기', line: '무대는 친구들 덕분에 성공했고 네 진행은 전설이 됐다.', delta: { leadership: 2, friends: 1, wisdom: 1 } }, { title: '애드리브로 분위기 끌어올리기', line: '예정에 없던 코너까지 생겨 시간이 부족해졌다.', delta: { nerve: 2, luck: 1, leadership: 1 } }, { title: '뒤에서 음향과 순서를 챙기기', line: '티는 덜 났지만 무대가 막힘없이 흘러갔다.', delta: { wisdom: 2, leadership: 1 } }] },
   { age: 32, title: '동네에 생긴 작은 위기', tag: '돌발 이벤트', story: '모임 장소 예약이 취소되고 단체방에는 각자 다른 대안이 올라온다. 오늘 안에 하나를 정해야 한다.', choices: [{ title: '후보를 정리하고 투표 열기', line: '모두의 의견을 모아 납득할 장소를 골랐다.', delta: { leadership: 2, friends: 1, wisdom: 1 } }, { title: '직접 돌아보고 예약하기', line: '발품 끝에 다들 만족할 장소를 찾아냈다.', delta: { nerve: 1, luck: 2, leadership: 1 } }, { title: '집에서 할 수 있는 모임으로 전환', line: '음식과 게임을 나눠 맡아 뜻밖의 명장면을 만들었다.', delta: { friends: 2, cash: 1, wisdom: 1 } }] },
+  { age: 17, title: '처음 시작한 연애', tag: '설레는 이벤트', story: '친구 모임에서 자주 마주치던 사람이 먼저 연락해 왔다. 답장을 쓰고 지우기를 반복하다가 약속 날짜가 정해졌다.', choices: [{ title: '서로 좋아하는 걸 같이 해보기', line: '처음엔 어색했지만 같이 걷고 웃으며 서로를 알아갔다.', delta: { friends: 2, nerve: 1, health: 1 } }, { title: '내 마음을 솔직하게 전하기', line: '잘 보이려 애쓰기보다 솔직한 대화가 오래 이어졌다.', delta: { nerve: 2, wisdom: 1 } }, { title: '천천히 알아가며 친구로 지내기', line: '급하게 정하지 않고 서로 편한 속도를 찾았다.', delta: { wisdom: 2, friends: 1 } }] },
+  { age: 15, title: '친구 따라 처음 켠 롤', tag: '게임 이벤트', story: '친구들이 팀을 채워 달라며 게임에 초대했다. 한 판만 하자던 약속은 어느새 다음 판을 고르는 회의가 됐다.', choices: [{ title: '팀원과 역할을 나눠 협력하기', line: '승패와 별개로 같이 작전을 짜는 재미를 배웠다.', delta: { friends: 2, wisdom: 1 } }, { title: '연습 모드부터 차근차근 익히기', line: '맵과 규칙을 익히며 집중하는 습관이 붙었다.', delta: { study: 1, nerve: 1 } }, { title: '시간을 정하고 약속한 만큼만 하기', line: '정해 둔 시간에 끄고 다음 날 일정도 지켰다.', delta: { health: 1, wisdom: 2 } }] },
+  { age: 18, title: '피파 한 판만 하자며', tag: '게임 이벤트', story: '친구 집에 모여 피파를 켰다. 토너먼트 대진표까지 만들자는 말에 다들 소파 앞으로 모였다.', choices: [{ title: '친구들과 작은 대회를 열기', line: '우승컵은 종이컵이었지만 결승전 함성은 진짜였다.', delta: { friends: 2, leadership: 1 } }, { title: '전술을 익혀 한 팀을 꾸리기', line: '포메이션을 바꾸며 생각하고 대응하는 재미를 찾았다.', delta: { wisdom: 2, nerve: 1 } }, { title: '한 경기만 하고 다른 약속으로 이동', line: '아쉬움은 남았지만 미리 정한 일정을 지켰다.', delta: { health: 1, friends: 1, wisdom: 1 } }] },
+  { age: 20, title: '게임에 빠진 밤', tag: '게임 이벤트', story: '새 게임을 시작한 첫 주, 퀘스트 알림이 쉬지 않고 울린다. 재미와 생활 리듬 사이에서 규칙을 정할 때다.', choices: [{ title: '친구와 같이 하되 종료 시간을 정하기', line: '함께하는 재미는 챙기고 수면 시간도 지켰다.', delta: { friends: 2, health: 1, wisdom: 1 } }, { title: '길드 사람들과 밤샘 레이드', line: '짜릿한 순간은 많았지만 다음 날 하루 종일 졸았다.', delta: { friends: 2, health: -2, nerve: 1 } }, { title: '잠시 쉬고 다른 취미도 찾아보기', line: '게임 생각은 났지만 산책과 새 취미가 일상에 들어왔다.', delta: { health: 2, luck: 1 } }] },
+  { age: 19, title: '담배를 권유받은 날', tag: '선택의 순간', story: '모임 밖에서 누군가 담배를 권한다. 어색한 분위기 속에서도 내 선택은 내가 정할 수 있다.', choices: [{ title: '호기심에 한 번 피워보기', line: '잠깐의 호기심 뒤에 냄새와 건강 걱정이 따라왔다. 이후 끊을지 고민하게 됐다.', delta: { health: -2, cash: -1, nerve: 1 } }, { title: '정중하게 거절하고 자리 옮기기', line: '처음엔 어색했지만 곧 다른 이야기로 넘어갔다.', delta: { health: 1, nerve: 2 } }, { title: '담배 대신 음료를 들고 대화 이어가기', line: '권유를 부드럽게 넘기고 대화는 계속 이어졌다.', delta: { friends: 1, health: 1, wisdom: 1 } }] },
+  { age: 20, title: '첫 술자리', tag: '선택의 순간', story: '새로운 사람들과 첫 술자리에 앉았다. 분위기에 휩쓸리지 않고 내 속도와 귀가 방법을 정해야 한다.', choices: [{ title: '천천히 마시며 중간중간 물 마시기', line: '대화는 즐기고 다음 날 일정도 무리 없이 소화했다.', delta: { friends: 2, health: 1, wisdom: 1 } }, { title: '술은 사양하고 음식과 대화 즐기기', line: '술 없이도 웃을 일은 충분했고 귀갓길도 편했다.', delta: { health: 1, nerve: 1, friends: 1 } }, { title: '분위기에 휩쓸려 과하게 마시기', line: '그날 기억은 흐릿했고 다음 날 약속은 취소했다.', delta: { health: -3, cash: -1, friends: -1 } }] },
 ];
 
 function makeChapters(): Chapter[] {
@@ -201,6 +207,8 @@ export default function LifeScenario({ onBack, memberName, avatarUrl, token, onL
   const [avatarFailed, setAvatarFailed] = useState(false);
   const [saveError, setSaveError] = useState('');
   const [runs, setRuns] = useState<SavedRun[]>([]);
+  const [lastRun, setLastRun] = useState<SavedRun | null>(null);
+  const [recordsLoaded, setRecordsLoaded] = useState(false);
   const [saveStatus, setSaveStatus] = useState<'idle' | 'saving' | 'saved' | 'error'>('idle');
   const runId = useRef('');
   const savedRunId = useRef('');
@@ -237,9 +245,9 @@ export default function LifeScenario({ onBack, memberName, avatarUrl, token, onL
       .then(async response => {
         const result = await response.json().catch(() => ({}));
         if (!response.ok) throw new Error(result.error || '결과 기록을 불러오지 못했습니다.');
-        if (active) setRuns(result.runs || []);
+        if (active) { setRuns(result.runs || []); setLastRun(result.lastRun || null); setRecordsLoaded(true); }
       })
-      .catch(error => { if (active) { setSaveError(error instanceof Error ? error.message : '기록을 불러오지 못했습니다.'); setSaveStatus('error'); } });
+      .catch(error => { if (active) { setSaveError(error instanceof Error ? error.message : '기록을 불러오지 못했습니다.'); setSaveStatus('error'); setRecordsLoaded(true); } });
     return () => { active = false; };
   }, [token]);
 
@@ -255,7 +263,8 @@ export default function LifeScenario({ onBack, memberName, avatarUrl, token, onL
     }).then(async response => {
       const result = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(result.error || '결과를 저장하지 못했습니다.');
-      setRuns(previous => [result.run, ...previous.filter(run => run.id !== result.run.id)]);
+      setRuns(previous => [result.run, ...previous.filter(run => run.user_id !== result.run.user_id)]);
+      setLastRun(result.run);
       setSaveStatus('saved');
     }).catch(error => {
       setSaveError(error instanceof Error ? error.message : '결과를 저장하지 못했습니다.');
@@ -304,7 +313,8 @@ export default function LifeScenario({ onBack, memberName, avatarUrl, token, onL
           {avatarUrl && !avatarFailed ? <img src={avatarUrl} alt="" onError={() => setAvatarFailed(true)} className="absolute inset-0 h-full w-full object-cover" /> : <><div className="absolute bottom-[-18%] h-[62%] w-[72%] rounded-t-[48%] bg-gradient-to-b from-neutral-600 to-neutral-950" /><div className="absolute top-[20%] h-[35%] w-[35%] rounded-full border border-white/10 bg-gradient-to-br from-neutral-300 via-neutral-500 to-neutral-800 shadow-xl" /></>}
           <div className="absolute inset-x-0 bottom-7 z-10"><div className="text-2xl font-black drop-shadow sm:text-3xl">{memberName}</div></div>
         </div>
-        <button onClick={begin} className="mt-5 flex w-full items-center justify-center gap-2 rounded-xl bg-brand px-5 py-4 font-black">새 인생 시작 <ArrowRight size={18} /></button>
+        {lastRun && <div className="mt-5 rounded-2xl border border-white/10 bg-white/[0.035] p-4 text-left"><p className="text-[10px] font-black uppercase tracking-[0.2em] text-brand">지난 인생</p><div className="mt-2 flex flex-wrap items-baseline justify-between gap-2"><strong className="text-lg">{lastRun.ending}</strong><span className="text-xs text-gray-500">{lastRun.birth_year}년생 · {lastRun.area}</span></div><p className="mt-1 text-xs text-gray-400">{lastRun.university || '대학 정보 없음'} · {lastRun.occupation}</p><div className="mt-3 flex flex-wrap gap-x-3 gap-y-1 text-[11px] text-gray-500"><span>통장 {lastRun.stats.cash}</span><span>체력 {lastRun.stats.health}</span><span>인연 {lastRun.stats.friends}</span><span>학업 {lastRun.stats.study ?? 0}</span><span>리더십 {lastRun.stats.leadership ?? 0}</span></div></div>}
+        <button onClick={begin} disabled={!recordsLoaded} className="mt-5 flex w-full items-center justify-center gap-2 rounded-xl bg-brand px-5 py-4 font-black disabled:cursor-wait disabled:opacity-60">{recordsLoaded ? '새 인생 시작' : '지난 기록 불러오는 중…'} {recordsLoaded && <ArrowRight size={18} />}</button>
       </section> : step < activeChapters.length ? <section className="mx-auto max-w-4xl">
         <div className="mb-4 flex items-center justify-between text-xs font-bold text-gray-500"><span>{String(step + 1).padStart(2, '0')} / {activeChapters.length} 챕터</span><span>{birthYear + displayAge!}년 · {displayAge}세</span></div>
         <div className="mb-5 h-2 overflow-hidden rounded-full bg-white/10"><div className="h-full rounded-full bg-brand transition-all duration-500" style={{ width: `${(step / activeChapters.length) * 100}%` }} /></div>
