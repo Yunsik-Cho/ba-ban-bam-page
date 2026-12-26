@@ -16,10 +16,6 @@ const albums: EventAlbum[] = [
   { month: 9, title: '등산', note: '가을 산행 기록', photos: Array.from({ length: 2 }, (_, i) => `9월_등산_${i + 1}.webp`) },
   { month: 11, title: '쭈꾸미 모임', note: '제철 쭈꾸미와 함께', photos: Array.from({ length: 2 }, (_, i) => `11월_쭈꾸미_${i + 1}.webp`) },
   { month: 12, title: '송년회', note: '한 해를 함께 마무리하며', photos: Array.from({ length: 2 }, (_, i) => `12월_송년회_${i + 1}.webp`) },
-  { month: 12, title: '12월 모임', note: '연말에 모여 나눈 이야기', photos: [
-    'KakaoTalk_20261224_101537675_07.webp', 'KakaoTalk_20261224_101537675_24.webp',
-    'KakaoTalk_20261224_101537675_25.webp', 'KakaoTalk_20261224_104741881.webp', 'KakaoTalk_20261224_110533289.webp',
-  ] },
 ];
 const imageUrl = (file: string) => `/2026-album/${encodeURIComponent(file)}`;
 
