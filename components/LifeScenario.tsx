@@ -3,7 +3,7 @@ import { ArrowRight, Brain, GraduationCap, Heart, RotateCcw, Shield, Sparkles, W
 import DiamondLogo from './DiamondLogo';
 
 type Area = '양천구' | '구로구' | '강서구';
-type Stats = { cash: number; health: number; friends: number; nerve: number; wisdom: number; luck: number; leadership: number; study: number };
+type Stats = { cash: number; money: number; health: number; friends: number; nerve: number; wisdom: number; luck: number; leadership: number; study: number };
 type Choice = { title: string; line: string; delta: Partial<Stats>; occupation?: string; university?: string; major?: string; retake?: boolean };
 type Chapter = { age: number; title: string; tag: string; story: string; choices: Choice[] };
 type SavedRun = { id: string; user_id?: string; player_name: string; birth_year: number; area: Area; occupation: string; university?: string; major?: string; csat_score?: number; ending: string; stats: Stats; scenes: string[]; choices: string[]; created_at: string };
@@ -265,6 +265,40 @@ function withFiveChoices(chapter: Chapter): Chapter {
   return { ...chapter, choices: [...chapter.choices, ...extras].slice(0, 5) };
 }
 
+const fantasyJourneyChoices: Choice[] = [
+  { title: '길드에 등록하고 의뢰를 받기', line: '길드원증은 나무판자였지만 의뢰 수당은 진짜 동전이었다.', delta: { leadership: 1, friends: 1, cash: 2 } },
+  { title: '마법 도서관에서 주문을 익히기', line: '주문은 외웠고 도서관 연체료는 아직 모른 척하고 있다.', delta: { study: 2, wisdom: 1 } },
+  { title: '슬라임 운반 알바로 여비 벌기', line: '슬라임은 미끄러웠고 동전 주머니는 조금 묵직해졌다.', delta: { cash: 2, health: -1, luck: 1 } },
+  { title: '마을 사람들과 파티를 꾸려 탐험하기', line: '새 동료가 생겼다. 지도는 또 거꾸로 들고 출발했다.', delta: { friends: 2, nerve: 1, leadership: 1 } },
+  { title: '귀환 포털의 단서를 찾아다니기', line: '포털은 못 찾았지만 바보이반 단체방 신호와 비슷한 문양을 발견했다.', delta: { wisdom: 1, luck: 2, nerve: 1 } },
+];
+
+function fantasyChapter(chapter: Chapter, returnToReality = false): Chapter {
+  if (returnToReality) return {
+    ...chapter,
+    title: '2026년, 바보이반에서 현실 복귀',
+    story: '긴 모험 끝에 바보이반의 단체방 알림이 포털처럼 열렸다. 익숙한 친구들이 있는 현실로 돌아갈 마지막 순간이다.',
+    choices: [
+      { title: '바보이반 친구들과 귀환 주문 외우기', line: '친구들이 이름을 하나씩 불렀고 포털이 열렸다. 드디어 현실의 정모 장소에 도착했다.', delta: { friends: 2, leadership: 1 } },
+      { title: '호카게에게 포털 개통을 부탁하기', line: '호카게는 결재를 마쳤고 귀환 허가가 떨어졌다. 모임 공지도 함께 도착했다.', delta: { leadership: 2, wisdom: 1 } },
+      { title: '왕국 친구들에게 작별 인사하고 돌아가기', line: '슬라임 동료에게 인사한 뒤 현실로 돌아왔다. 다음 정모 이야기가 벌써 시작됐다.', delta: { friends: 2, nerve: 1 } },
+      { title: '용을 정모 게스트로 초대하기', line: '용은 참석 투표에 찬성을 눌렀고, 모두가 현실에서 다시 만났다.', delta: { luck: 2, friends: 1 } },
+      { title: '포털 앞에서 단체 사진 찍고 귀환하기', line: '사진은 흔들렸지만 다 같이 현실로 돌아오는 데 성공했다.', delta: { friends: 1, wisdom: 1, leadership: 1 } },
+    ],
+  };
+  return {
+    ...chapter,
+    title: chapter.age < 30 ? '길드 의뢰, 돌아갈 단서를 찾아서' : chapter.age < 34 ? '왕국 수호 작전' : '귀환 포털의 마지막 단서',
+    tag: '이세계 여정',
+    story: chapter.age < 30
+      ? '마법 왕국의 길드에 머물며 동료와 여비를 모았다. 현실로 돌아갈 포털의 위치를 알아내려면 다음 의뢰를 해결해야 한다.'
+      : chapter.age < 34
+        ? '왕국 곳곳의 균열이 커지고 있다. 동료들과 마을을 지키면서 현실의 바보이반에게 닿을 신호를 찾는다.'
+        : '바보이반 단체방의 익숙한 알림음이 마법 수정에서 울렸다. 이 신호가 현실로 돌아갈 마지막 열쇠다.',
+    choices: fantasyJourneyChoices,
+  };
+}
+
 function makeChapters(): Chapter[] {
   const route = chapters.map((chapter, index) => {
     const variants = storyVariants[index];
@@ -293,9 +327,44 @@ function makeChapters(): Chapter[] {
 
 const clampStat = (value: number) => Math.max(0, Math.min(10, value));
 const randomInt = (min: number, max: number) => min + Math.floor(Math.random() * (max - min + 1));
-const makeInitialStats = (): Stats => ({ cash: randomInt(2, 6), health: randomInt(4, 8), friends: randomInt(1, 5), nerve: randomInt(1, 5), wisdom: randomInt(1, 5), luck: randomInt(1, 5), leadership: randomInt(1, 4), study: randomInt(1, 5) });
+const makeInitialStats = (): Stats => ({ cash: randomInt(2, 6), money: randomInt(0, 100) * 10000, health: randomInt(4, 8), friends: randomInt(1, 5), nerve: randomInt(1, 5), wisdom: randomInt(1, 5), luck: randomInt(1, 5), leadership: randomInt(1, 4), study: randomInt(1, 5) });
 const estimateCsatScore = (study: number, aptitude: number) => Math.max(35, Math.min(99, Math.round(35 + study * 6 + aptitude)));
 const csatGrade = (score: number) => score >= 96 ? 1 : score >= 89 ? 2 : score >= 77 ? 3 : score >= 60 ? 4 : score >= 40 ? 5 : score >= 23 ? 6 : score >= 11 ? 7 : score >= 4 ? 8 : 9;
+const formatKrw = (amount: number) => `${new Intl.NumberFormat('ko-KR').format(Math.max(0, Math.round(amount || 0)))}원`;
+const fitnessAge = (actualAge: number, health: number) => Math.max(18, Math.min(80, actualAge + (5 - health) * 2));
+const fitnessDescription = (actualAge: number, health: number) => {
+  const difference = fitnessAge(actualAge, health) - actualAge;
+  return difference < 0 ? `실제 나이보다 ${Math.abs(difference)}살 젊은 체력으로 느껴진다.` : difference > 0 ? `실제 나이보다 ${difference}살 더 피곤한 체력 상태다.` : '실제 나이와 비슷한 체력 상태다.';
+};
+const cashRateAtAge = (age: number) => age < 14 ? 10000 : age < 19 ? 30000 : age < 22 ? 100000 : age < 25 ? 350000 : 800000;
+const scoreExplanation = (name: string, score: number) => {
+  const high = score >= 8;
+  const low = score <= 3;
+  const descriptions: Record<string, [string, string, string]> = {
+    '인연': ['새 관계는 천천히 쌓지만, 믿는 사람과는 오래 가는 편.', '가까운 사람을 꾸준히 챙기며 관계를 이어가는 편.', '사람들을 자연스럽게 모으고 분위기를 살리는 중심 역할.'],
+    '배짱': ['확신이 설 때까지 살피고 움직이는 신중한 편.', '필요한 순간엔 한 걸음 나서서 기회를 잡는 편.', '망설이기보다 먼저 시도하고 길을 여는 추진력.'],
+    '학업': ['공부 습관을 잡아가는 중. 작은 루틴이 성적을 바꾸기 시작함.', '꾸준히 준비해 평균적인 시험 대응력을 갖춤.', '집중력과 준비가 강점. 어려운 시험에서도 성적을 끌어올리는 편.'],
+    '지혜': ['경험을 쌓으며 판단 기준을 만들어가는 중.', '상황을 비교하고 현실적인 선택을 하는 편.', '복잡한 상황을 빠르게 정리하고 실수를 줄이는 전략가.'],
+    '운': ['큰 기회보다 꾸준한 준비로 결과를 만드는 편.', '기회가 오면 잡아내는 타이밍 감각이 있음.', '뜻밖의 기회를 자주 만나고, 그 순간을 결과로 연결함.'],
+    '리더십': ['혼자 맡은 일을 차근차근 해내는 편.', '필요할 때 주변을 돕고 작은 팀을 이끄는 편.', '사람들을 모아 같은 목표로 움직이게 하는 힘이 있음.'],
+  };
+  const choices = descriptions[name];
+  return choices ? choices[low ? 0 : high ? 2 : 1] : '';
+};
+
+function SavedScoreBreakdown({ stats, csatScore, age }: { stats: Stats; csatScore?: number; age: number }) {
+  const rows = [
+    ['통장', formatKrw(stats.money ?? 0), '실제 잔액. 직업 선택과 생활비 관련 선택이 반영됐다.'],
+    ['체력 나이', `${fitnessAge(age, stats.health)}세`, fitnessDescription(age, stats.health)],
+    ['인연', `${stats.friends}/10`, scoreExplanation('인연', stats.friends)],
+    ['배짱', `${stats.nerve}/10`, scoreExplanation('배짱', stats.nerve)],
+    ['학업', `${stats.study}/10`, `${scoreExplanation('학업', stats.study)} 수능 평균 백분위 ${csatScore ?? '기록 없음'}${csatScore ? `, 예상 ${csatGrade(csatScore)}등급` : ''}.`],
+    ['지혜', `${stats.wisdom}/10`, scoreExplanation('지혜', stats.wisdom)],
+    ['운', `${stats.luck}/10`, scoreExplanation('운', stats.luck)],
+    ['리더십', `${stats.leadership}/10`, scoreExplanation('리더십', stats.leadership)],
+  ];
+  return <div className="mt-3 grid gap-2 sm:grid-cols-2">{rows.map(([label, value, detail]) => <div key={label} className="rounded-lg border border-white/5 bg-white/[0.025] p-2.5"><strong className="text-[11px] text-gray-300">{label} · {value}</strong><p className="mt-1 text-[10px] leading-4 text-gray-500">{detail}</p></div>)}</div>;
+}
 
 export default function LifeScenario({ onBack, memberName, avatarUrl, token, onLogin }: { onBack: () => void; memberName: string | null; avatarUrl: string | null; token: string | null; onLogin: () => void }) {
   const [started, setStarted] = useState(false);
@@ -330,12 +399,12 @@ export default function LifeScenario({ onBack, memberName, avatarUrl, token, onL
   const shownChoices = universityStep ? universityShownChoices : chapter?.choices || [];
   const displayAge = step === activeChapters.length - 1 ? currentAge : chapter?.age;
   const ending = useMemo(() => {
-    const entries = Object.entries(stats) as [keyof Stats, number][];
+    const entries = Object.entries(stats).filter(([key]) => key !== 'money') as [Exclude<keyof Stats, 'money'>, number][];
     const highest = entries.sort((a, b) => b[1] - a[1])[0][0];
     if (stats.leadership >= 9 && stats.friends >= 8 && stats.wisdom >= 8 && stats.nerve >= 7) {
       return ['바보이반 호카게', '친구들의 신뢰와 판단력, 끝까지 나서는 용기를 모두 인정받았다. 바보이반의 최고 자리에서 다음 모임도 투표로 정한다.'];
     }
-    const titles: Record<keyof Stats, [string, string]> = {
+    const titles: Record<Exclude<keyof Stats, 'money'>, [string, string]> = {
       friends: ['바보이반 인간 비타민', '통장 잔고보다 모임 단톡방이 든든한 인생. 네가 오면 다들 한 명씩 더 웃는다.'],
       cash: ['야무진 인생 설계자', '큰 한 방보다 작은 선택을 쌓았다. 모임 장소 예약 때도 예산부터 보는 타입.'],
       health: ['꾸준함의 살아있는 증거', '힘든 날에도 다시 일어나는 사람. 친구들이 네 체력 비결을 물어보지만 사실은 낮잠이다.'],
@@ -386,6 +455,7 @@ export default function LifeScenario({ onBack, memberName, avatarUrl, token, onL
     const previous = stats;
     const nextStats: Stats = {
       cash: clampStat(previous.cash + (choice.delta.cash || 0)),
+      money: Math.max(0, previous.money + (choice.delta.cash || 0) * cashRateAtAge(chapter?.age || 0)),
       health: clampStat(previous.health + (choice.delta.health || 0)),
       friends: clampStat(previous.friends + (choice.delta.friends || 0)),
       nerve: clampStat(previous.nerve + (choice.delta.nerve || 0)),
@@ -394,6 +464,7 @@ export default function LifeScenario({ onBack, memberName, avatarUrl, token, onL
       leadership: clampStat(previous.leadership + (choice.delta.leadership || 0)),
       study: clampStat(previous.study + (choice.delta.study || 0)),
     };
+    if (choice.occupation) nextStats.money += randomInt(5, 20) * 1_000_000;
     setStats(nextStats);
     const nextAptitude = choice.retake ? Math.min(10, aptitudeRoll + randomInt(1, 4)) : aptitudeRoll;
     const nextCsatScore = estimateCsatScore(nextStats.study, nextAptitude);
@@ -403,6 +474,9 @@ export default function LifeScenario({ onBack, memberName, avatarUrl, token, onL
     setLastLine(choice.line);
     if (choice.occupation) setOccupation(choice.occupation);
     if (choice.university) { setUniversity(choice.university); setMajor(choice.major || ''); }
+    if (chapter?.tag === '이세계 이벤트' || chapter?.tag === '황당 이벤트') {
+      setActiveChapters(route => route.map((item, index) => index > step ? fantasyChapter(item, index === route.length - 1) : item));
+    }
     if (choice.retake) {
       const retakeChapter: Chapter = {
         age: 19,
@@ -426,6 +500,16 @@ export default function LifeScenario({ onBack, memberName, avatarUrl, token, onL
     runId.current = crypto.randomUUID();
   };
   const restart = () => { setStarted(false); setStep(0); setStats(makeInitialStats()); setHistory([]); setLastLine(''); setSaveStatus('idle'); };
+  const resultBreakdown = [
+    { Icon: Wallet, label: '통장', value: formatKrw(stats.money), detail: '선택과 직업 경로를 거쳐 마지막에 남은 실제 잔액.' },
+    { Icon: Heart, label: '체력 나이', value: `${fitnessAge(currentAge, stats.health)}세`, detail: fitnessDescription(currentAge, stats.health) },
+    { Icon: Users, label: '인연', value: `${stats.friends}/10`, detail: scoreExplanation('인연', stats.friends) },
+    { Icon: Shield, label: '배짱', value: `${stats.nerve}/10`, detail: scoreExplanation('배짱', stats.nerve) },
+    { Icon: Brain, label: '학업', value: `${stats.study}/10`, detail: `${scoreExplanation('학업', stats.study)} 수능 평균 백분위 ${csatScore}, 예상 ${csatGrade(csatScore)}등급.` },
+    { Icon: Brain, label: '지혜', value: `${stats.wisdom}/10`, detail: scoreExplanation('지혜', stats.wisdom) },
+    { Icon: Sparkles, label: '운', value: `${stats.luck}/10`, detail: scoreExplanation('운', stats.luck) },
+    { Icon: Crown, label: '리더십', value: `${stats.leadership}/10`, detail: scoreExplanation('리더십', stats.leadership) },
+  ];
 
   return <main className="min-h-screen bg-[#080808] px-4 py-6 text-white sm:px-8 sm:py-10">
     <div className="mx-auto max-w-5xl">
@@ -441,8 +525,19 @@ export default function LifeScenario({ onBack, memberName, avatarUrl, token, onL
           {avatarUrl && !avatarFailed ? <img src={avatarUrl} alt="" onError={() => setAvatarFailed(true)} className="absolute inset-0 h-full w-full object-cover" /> : <><div className="absolute bottom-[-18%] h-[62%] w-[72%] rounded-t-[48%] bg-gradient-to-b from-neutral-600 to-neutral-950" /><div className="absolute top-[20%] h-[35%] w-[35%] rounded-full border border-white/10 bg-gradient-to-br from-neutral-300 via-neutral-500 to-neutral-800 shadow-xl" /></>}
           <div className="absolute inset-x-0 bottom-7 z-10"><div className="text-2xl font-black drop-shadow sm:text-3xl">{memberName}</div></div>
         </div>
-        {lastRun && <div className="mt-5 rounded-2xl border border-white/10 bg-white/[0.035] p-4 text-left"><p className="text-[10px] font-black uppercase tracking-[0.2em] text-brand">지난 인생</p><div className="mt-2 flex flex-wrap items-baseline justify-between gap-2"><strong className="text-lg">{lastRun.ending}</strong><span className="text-xs text-gray-500">{lastRun.birth_year}년생 · {lastRun.area}</span></div><p className="mt-1 text-xs text-gray-400">{lastRun.university || '대학 정보 없음'} {lastRun.major || ''} · {lastRun.occupation || '직업 없이 지냄'}</p><div className="mt-2 text-xs text-gray-500">수능 평균 백분위 {lastRun.csat_score ?? '기록 없음'}</div><div className="mt-3 flex flex-wrap gap-x-3 gap-y-1 text-[11px] text-gray-500"><span>통장 {lastRun.stats.cash}</span><span>체력 {lastRun.stats.health}</span><span>인연 {lastRun.stats.friends}</span><span>학업 {lastRun.stats.study ?? 0}</span><span>리더십 {lastRun.stats.leadership ?? 0}</span></div></div>}
-        <div className="mt-6 rounded-2xl border border-white/10 bg-white/[0.025] p-4 text-left"><h3 className="mb-3 text-sm font-black">다른 회원의 지난 인생</h3>{otherRuns.length ? <div className="max-h-72 space-y-2 overflow-y-auto">{otherRuns.map(run => <details key={run.id} className="rounded-xl border border-white/10 bg-black/20"><summary className="flex cursor-pointer list-none flex-wrap items-center gap-2 px-3 py-3"><strong>{run.player_name}</strong><span className="ml-auto text-xs font-bold text-brand">{run.ending}</span></summary><div className="border-t border-white/10 px-3 py-2 text-xs text-gray-400"><p>{run.birth_year}년생 · {run.area}</p><p className="mt-1">{run.university || '대학 정보 없음'} {run.major || ''} · {run.occupation || '직업 없이 지냄'}</p><p className="mt-1 text-gray-500">수능 평균 백분위 {run.csat_score ?? '기록 없음'}</p><div className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-gray-500"><span>통장 {run.stats.cash}</span><span>체력 {run.stats.health}</span><span>인연 {run.stats.friends}</span><span>학업 {run.stats.study ?? 0}</span><span>리더십 {run.stats.leadership ?? 0}</span></div></div></details>)}</div> : <p className="text-xs text-gray-500">아직 다른 회원의 기록이 없습니다.</p>}</div>
+        {lastRun && <div className="mt-5 rounded-2xl border border-white/10 bg-white/[0.035] p-4 text-left"><p className="text-[10px] font-black uppercase tracking-[0.2em] text-brand">지난 인생</p><div className="mt-2 flex flex-wrap items-baseline justify-between gap-2"><strong className="text-lg">{lastRun.ending}</strong><span className="text-xs text-gray-500">{lastRun.birth_year}년생 · {lastRun.area}</span></div><p className="mt-1 text-xs text-gray-400">{lastRun.university || '대학 정보 없음'} {lastRun.major || ''} · {lastRun.occupation || '직업 없이 지냄'}</p><div className="mt-2 text-xs text-gray-500">수능 평균 백분위 {lastRun.csat_score ?? '기록 없음'}</div><div className="mt-3 flex flex-wrap gap-x-3 gap-y-1 text-[11px] text-gray-500"><span>통장 {formatKrw(lastRun.stats.money ?? 0)}</span><span>체력 나이 {fitnessAge(2026 - lastRun.birth_year, lastRun.stats.health)}세</span><span>인연 {lastRun.stats.friends}</span><span>학업 {lastRun.stats.study ?? 0}</span><span>리더십 {lastRun.stats.leadership ?? 0}</span></div></div>}
+        <div className="mt-6 rounded-2xl border border-white/10 bg-white/[0.025] p-4 text-left">
+          <h3 className="mb-3 text-sm font-black">다른 회원의 지난 인생</h3>
+          {otherRuns.length ? <div className="max-h-96 space-y-2 overflow-y-auto">{otherRuns.map(run => <details key={run.id} className="rounded-xl border border-white/10 bg-black/20">
+            <summary className="flex cursor-pointer list-none flex-wrap items-center gap-2 px-3 py-3"><strong>{run.player_name}</strong><span className="ml-auto text-xs font-bold text-brand">{run.ending}</span></summary>
+            <div className="border-t border-white/10 px-3 py-3 text-xs text-gray-400">
+              <p>{run.birth_year}년생 · {run.area} · {run.university || '대학 정보 없음'} {run.major || ''} · {run.occupation || '직업 없이 지냄'}</p>
+              <SavedScoreBreakdown stats={run.stats} csatScore={run.csat_score} age={2026 - run.birth_year} />
+              <p className="mb-2 mt-4 text-[10px] font-black text-gray-500">인생 경로와 선택</p>
+              <ol className="grid gap-2 sm:grid-cols-2">{run.scenes.map((scene, index) => <li key={`${run.id}-path-${index}`} className="rounded-lg bg-black/20 p-2 text-[11px]"><strong className="text-gray-300">{String(index + 1).padStart(2, '0')} · {scene}</strong><p className="mt-1 leading-4 text-gray-500">선택 · {run.choices[index] || '기록 없음'}</p></li>)}</ol>
+            </div>
+          </details>)}</div> : <p className="text-xs text-gray-500">아직 다른 회원의 기록이 없습니다.</p>}
+        </div>
         <button onClick={begin} disabled={!recordsLoaded} className="mt-5 flex w-full items-center justify-center gap-2 rounded-xl bg-brand px-5 py-4 font-black disabled:cursor-wait disabled:opacity-60">{recordsLoaded ? '새 인생 시작' : '지난 기록 불러오는 중…'} {recordsLoaded && <ArrowRight size={18} />}</button>
       </section> : step < activeChapters.length ? <section className="mx-auto max-w-4xl">
         <div className="mb-4 flex items-center justify-between text-xs font-bold text-gray-500"><span>{String(step + 1).padStart(2, '0')} / {activeChapters.length} 챕터</span><span>{birthYear + displayAge!}년 · {displayAge}세</span></div>
@@ -464,7 +559,7 @@ export default function LifeScenario({ onBack, memberName, avatarUrl, token, onL
           </article>
           <aside className="h-fit rounded-[1.5rem] border border-white/10 bg-neutral-900/80 p-5">
             <div className="flex items-center justify-between"><h3 className="font-black">인생 현황</h3><span className="text-xs text-gray-500">{currentAge}세 예정</span></div>
-            <div className="mt-5 space-y-4">{[[Wallet, '통장', 'cash', 'text-amber-300'], [Heart, '체력', 'health', 'text-rose-300'], [Users, '인연', 'friends', 'text-sky-300'], [Shield, '배짱', 'nerve', 'text-emerald-300'], [Brain, '학업', 'study', 'text-violet-300'], [Brain, '지혜', 'wisdom', 'text-indigo-300'], [Sparkles, '운', 'luck', 'text-cyan-300'], [Crown, '리더십', 'leadership', 'text-orange-300']].map(([Icon, label, key, color]) => <div key={String(key)}><div className="mb-1.5 flex items-center justify-between text-xs"><span className={`flex items-center gap-2 font-bold ${String(color)}`}><Icon size={15} />{String(label)}</span><span className="font-mono text-gray-400">{stats[key as keyof Stats]}/10</span></div><div className="h-1.5 overflow-hidden rounded-full bg-white/10"><div className={`h-full rounded-full bg-current ${String(color)} transition-all`} style={{ width: `${stats[key as keyof Stats] * 10}%` }} /></div></div>)}</div>
+            <div className="mt-5 space-y-4">{[[Wallet, '통장', 'cash', 'text-amber-300'], [Heart, '체력', 'health', 'text-rose-300'], [Users, '인연', 'friends', 'text-sky-300'], [Shield, '배짱', 'nerve', 'text-emerald-300'], [Brain, '학업', 'study', 'text-violet-300'], [Brain, '지혜', 'wisdom', 'text-indigo-300'], [Sparkles, '운', 'luck', 'text-cyan-300'], [Crown, '리더십', 'leadership', 'text-orange-300']].map(([Icon, label, key, color]) => <div key={String(key)}><div className="mb-1.5 flex items-center justify-between text-xs"><span className={`flex items-center gap-2 font-bold ${String(color)}`}><Icon size={15} />{String(label)}</span><span className="font-mono text-gray-400">{key === 'cash' ? formatKrw(stats.money) : key === 'health' ? `${fitnessAge(currentAge, stats.health)}세` : `${stats[key as keyof Stats]}/10`}</span></div>{key !== 'cash' && key !== 'health' && <div className="h-1.5 overflow-hidden rounded-full bg-white/10"><div className={`h-full rounded-full bg-current ${String(color)} transition-all`} style={{ width: `${stats[key as keyof Stats] * 10}%` }} /></div>}</div>)}</div>
             {lastLine && <p className="mt-5 rounded-xl border border-brand/15 bg-brand/5 p-3 text-xs leading-5 text-gray-300">{lastLine}</p>}
           </aside>
         </div>
@@ -475,14 +570,14 @@ export default function LifeScenario({ onBack, memberName, avatarUrl, token, onL
         <p className="mt-3 text-sm font-bold text-amber-200">{university} {major} · {occupation || '직업 없이 지냄'}</p>
         <p className="mt-2 text-xs text-gray-400">수능 평균 백분위 {csatScore} · {csatGrade(csatScore)}등급</p>
         <p className="mx-auto mt-4 max-w-xl text-sm leading-7 text-gray-300">{ending[1]}</p>
-        <div className="mx-auto mt-7 grid max-w-3xl grid-cols-2 gap-3 sm:grid-cols-4">{[[Wallet, '통장', stats.cash], [Heart, '체력', stats.health], [Users, '인연', stats.friends], [Shield, '배짱', stats.nerve], [Brain, '학업', stats.study], [Brain, '지혜', stats.wisdom], [Sparkles, '운', stats.luck], [Crown, '리더십', stats.leadership]].map(([Icon, label, value]) => <div key={String(label)} className="rounded-xl border border-white/10 bg-black/20 p-4"><Icon className="mx-auto mb-2 text-brand" size={18} /><strong className="block text-xl">{String(value)}<small className="ml-1 text-xs text-gray-500">/10</small></strong><span className="text-xs text-gray-500">{String(label)}</span></div>)}</div>
+        <div className="mx-auto mt-7 grid max-w-4xl gap-3 text-left sm:grid-cols-2">{resultBreakdown.map(({ Icon, label, value, detail }) => <div key={label} className="rounded-xl border border-white/10 bg-black/20 p-4"><div className="flex items-center gap-2 text-brand"><Icon size={18} /><span className="text-xs font-black">{label}</span></div><strong className="mt-2 block text-xl">{value}</strong><p className="mt-1 text-xs leading-5 text-gray-400">{detail}</p></div>)}</div>
         <p role="status" className={`mt-4 text-sm ${saveStatus === 'error' ? 'text-rose-300' : 'text-emerald-300'}`}>{saveStatus === 'saving' ? '결과를 기록하고 있습니다…' : saveStatus === 'saved' ? '결과를 기록했습니다.' : saveStatus === 'error' ? saveError || '결과를 저장하지 못했습니다.' : ''}</p>
         <button onClick={restart} className="mt-7 inline-flex items-center gap-2 rounded-xl bg-brand px-6 py-3 font-black"><RotateCcw size={17} /> 다시 살아보기</button>
         <section className="mt-10 text-left">
           <div className="mb-3 flex items-end justify-between"><div><p className="text-[10px] font-black uppercase tracking-[0.25em] text-brand">Babanbam Records</p><h3 className="mt-1 text-xl font-black">회원별 인생 결과</h3></div><span className="text-xs text-gray-500">회원 {runs.length}명</span></div>
           <div className="space-y-2">{runs.map(run => <details key={run.id} className="group rounded-xl border border-white/10 bg-black/20">
             <summary className="flex cursor-pointer list-none flex-wrap items-center gap-2 px-4 py-3 sm:gap-4"><strong className="min-w-20">{run.player_name}</strong><span className="text-xs text-gray-400">{run.birth_year}년생 · {2026 - run.birth_year}세 · {run.area}</span><span className="ml-auto text-sm font-bold text-brand">{run.ending}</span><time className="w-full text-right text-[10px] text-gray-600 sm:w-auto">{new Date(run.created_at).toLocaleDateString('ko-KR')}</time></summary>
-            <div className="border-t border-white/10 px-4 py-3"><p className="mb-2 text-xs font-bold text-amber-200">{run.university || '대학 정보 없음'} {run.major || ''} · {run.occupation || '직업 없이 지냄'} · 수능 {run.csat_score ?? '기록 없음'}</p><div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-gray-300"><span>통장 {run.stats.cash}/10</span><span>체력 {run.stats.health}/10</span><span>인연 {run.stats.friends}/10</span><span>배짱 {run.stats.nerve}/10</span><span>학업 {run.stats.study ?? 0}/10</span><span>지혜 {run.stats.wisdom ?? 0}/10</span><span>운 {run.stats.luck ?? 0}/10</span><span>리더십 {run.stats.leadership ?? 0}/10</span></div><p className="mb-2 mt-3 text-[10px] font-black text-gray-600">이번에 펼쳐진 이야기</p><ol className="grid gap-1 sm:grid-cols-2">{run.scenes.map((scene, index) => <li key={`${run.id}-scene-${index}`} className="text-xs text-gray-500"><span className="mr-2 font-mono text-brand">{String(index + 1).padStart(2, '0')}</span>{scene}</li>)}</ol><p className="mb-2 mt-3 text-[10px] font-black text-gray-600">선택 기록</p><ol className="grid gap-1 sm:grid-cols-2">{run.choices.map((choice, index) => <li key={`${run.id}-${index}`} className="text-xs text-gray-500"><span className="mr-2 font-mono text-brand">{String(index + 1).padStart(2, '0')}</span>{choice}</li>)}</ol></div>
+            <div className="border-t border-white/10 px-4 py-3"><p className="mb-2 text-xs font-bold text-amber-200">{run.university || '대학 정보 없음'} {run.major || ''} · {run.occupation || '직업 없이 지냄'} · 수능 {run.csat_score ?? '기록 없음'}</p><div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-gray-300"><span>통장 {formatKrw(run.stats.money ?? 0)}</span><span>체력 나이 {fitnessAge(2026 - run.birth_year, run.stats.health)}세</span><span>인연 {run.stats.friends}/10</span><span>배짱 {run.stats.nerve}/10</span><span>학업 {run.stats.study ?? 0}/10</span><span>지혜 {run.stats.wisdom ?? 0}/10</span><span>운 {run.stats.luck ?? 0}/10</span><span>리더십 {run.stats.leadership ?? 0}/10</span></div><SavedScoreBreakdown stats={run.stats} csatScore={run.csat_score} age={2026 - run.birth_year} /><p className="mb-2 mt-3 text-[10px] font-black text-gray-600">이번에 펼쳐진 이야기</p><ol className="grid gap-1 sm:grid-cols-2">{run.scenes.map((scene, index) => <li key={`${run.id}-scene-${index}`} className="text-xs text-gray-500"><span className="mr-2 font-mono text-brand">{String(index + 1).padStart(2, '0')}</span>{scene}</li>)}</ol><p className="mb-2 mt-3 text-[10px] font-black text-gray-600">선택 기록</p><ol className="grid gap-1 sm:grid-cols-2">{run.choices.map((choice, index) => <li key={`${run.id}-${index}`} className="text-xs text-gray-500"><span className="mr-2 font-mono text-brand">{String(index + 1).padStart(2, '0')}</span>{choice}</li>)}</ol></div>
           </details>)}{!runs.length && saveStatus !== 'error' && <p className="rounded-xl border border-dashed border-white/10 p-4 text-sm text-gray-500">아직 기록이 없습니다. 첫 플레이를 완료하면 여기에 결과가 쌓입니다.</p>}</div>
         </section>
       </section>}
