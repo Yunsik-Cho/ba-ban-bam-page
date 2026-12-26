@@ -12,7 +12,7 @@ function localApi(env: Record<string, string>): Plugin {
         if (env[name]) process.env[name] = env[name];
       }
       server.middlewares.use(async (req, res, next) => {
-        const match = req.url?.match(/^\/api\/(upload|list|likes|comments|avatars|polls|dodge|arcade|activity)(?:\?|$)/);
+        const match = req.url?.match(/^\/api\/(upload|list|likes|comments|avatars|polls|dodge|arcade|activity|members)(?:\?|$)/);
         if (!match) return next();
         try {
           const module = await server.ssrLoadModule('/api/' + match[1] + '.ts');
@@ -49,10 +49,6 @@ export default defineConfig(({ mode }) => {
         host: '0.0.0.0',
       },
       plugins: [react(), localApi(env)],
-      define: {
-        'process.env.API_KEY': JSON.stringify(env.GEMINI_API_KEY),
-        'process.env.GEMINI_API_KEY': JSON.stringify(env.GEMINI_API_KEY)
-      },
       resolve: {
         alias: {
           '@': path.resolve(__dirname, '.'),

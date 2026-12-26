@@ -24,6 +24,7 @@ export default function LivePolls({ session, onBack }: { session: Session; onBac
   const [title, setTitle] = useState('');
   const [now, setNow] = useState(Date.now);
   const [editingDelegates, setEditingDelegates] = useState(false);
+  const [realtimeConnected, setRealtimeConnected] = useState(false);
   const [selectedDelegates, setSelectedDelegates] = useState<string[]>([]);
   const voteJobs = useRef(new Map<string, { choice: PollChoice | null; position?: PollPosition; version: number }>());
   const token = session.access_token;
@@ -44,13 +45,41 @@ export default function LivePolls({ session, onBack }: { session: Session; onBac
   useEffect(() => {
     void load();
     const client = supabase;
-    const channel = client?.channel('live-polls').on('broadcast', { event: 'changed' }, () => { void load(); }).subscribe();
-    const timer = window.setInterval(() => { if (!document.hidden) void load(); }, 15000);
-    const visible = () => { if (!document.hidden) void load(); };
-    document.addEventListener('visibilitychange', visible);
+    let active = true;
+    let channel: ReturnType<NonNullable<typeof client>['channel']> | null = null;
+    const connect = () => {
+      if (!client || !active || channel) return;
+      channel = client.channel('live-polls')
+        .on('broadcast', { event: 'changed' }, () => { void load(); })
+        .subscribe(status => {
+          if (!active) return;
+          setRealtimeConnected(status === 'SUBSCRIBED');
+          if (status === 'SUBSCRIBED') void load();
+          if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT' || status === 'CLOSED') {
+            const failedChannel = channel;
+            channel = null;
+            if (failedChannel) void client.removeChannel(failedChannel);
+            window.setTimeout(connect, 1000);
+          }
+        });
+    };
+    connect();
+    const onVisibility = () => {
+      if (!active || !client) return;
+      if (document.hidden) {
+        if (channel) void client.removeChannel(channel);
+        channel = null;
+        setRealtimeConnected(false);
+        return;
+      }
+      void load();
+      connect();
+    };
+    document.addEventListener('visibilitychange', onVisibility);
     return () => {
-      window.clearInterval(timer);
-      document.removeEventListener('visibilitychange', visible);
+      active = false;
+      document.removeEventListener('visibilitychange', onVisibility);
+      setRealtimeConnected(false);
       if (client && channel) void client.removeChannel(channel);
     };
   }, [load]);
@@ -179,6 +208,9 @@ export default function LivePolls({ session, onBack }: { session: Session; onBac
         <p className="mt-4 font-mono text-[10px] font-black uppercase tracking-[0.4em] text-brand">Live Polls</p>
       </header>
       {error && <div role="alert" className="mt-4 text-sm text-red-300">{error} <button onClick={() => void load()} className="ml-2 font-bold underline">다시 불러오기</button></div>}
+      <p role="status" className={`mt-4 text-xs ${realtimeConnected ? 'text-emerald-300' : 'text-amber-300'}`}>
+        {realtimeConnected ? '실시간 연결됨' : '실시간 연결 중 · 자동 새로고침으로 동기화 중'}
+      </p>
       {data && !data.canCreate && <p className="mt-4 text-sm text-gray-400">안건 등록은 관리자와 지정된 회원이 할 수 있습니다. 모든 승인 회원은 투표할 수 있습니다.</p>}
       {data?.canCreate && <form className="mt-6 space-y-3 rounded-2xl border border-white/10 p-5" onSubmit={async event => {
         event.preventDefault();

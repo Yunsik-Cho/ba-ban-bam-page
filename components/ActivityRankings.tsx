@@ -4,10 +4,10 @@ import { Medal } from 'lucide-react';
 type Member = { id: string; name: string; upload: number; like: number; comment: number; visit: number };
 const labels = { upload: '이미지', like: '좋아요', comment: '댓글', visit: '접속' };
 type Kind = keyof typeof labels;
+type RankedMember = Member & { total: number };
 
 export default function ActivityRankings({ token }: { token: string }) {
   const [members, setMembers] = useState<Member[] | null>(null);
-  const [kind, setKind] = useState<Kind>('upload');
   const [error, setError] = useState('');
   const [retry, setRetry] = useState(0);
   useEffect(() => {
@@ -24,7 +24,9 @@ export default function ActivityRankings({ token }: { token: string }) {
       .catch(reason => { if (active) setError(reason instanceof Error ? reason.message : '활동 통계를 불러오지 못했습니다.'); });
     return () => { active = false; };
   }, [token, retry]);
-  const ranked = [...(members || [])].sort((a, b) => b[kind] - a[kind] || a.name.localeCompare(b.name) || a.id.localeCompare(b.id));
+  const ranked: RankedMember[] = [...(members || [])]
+    .map(member => ({ ...member, total: member.upload + member.like + member.comment + member.visit }))
+    .sort((a, b) => b.total - a.total || a.name.localeCompare(b.name) || a.id.localeCompare(b.id));
   const columns: Kind[] = ['upload', 'like', 'comment', 'visit'];
   const medals = [
     'border-amber-200 bg-gradient-to-br from-yellow-200 via-amber-400 to-amber-700 text-amber-950 shadow-[0_0_18px_rgba(251,191,36,0.42)]',
@@ -33,7 +35,7 @@ export default function ActivityRankings({ token }: { token: string }) {
   ];
   return <section className="mt-12 border-t border-white/10 pt-8">
     <h2 className="text-2xl font-black">활동 명예의 전당</h2>
-    <p className="mt-2 text-sm text-gray-400">승인된 전체 회원의 활동 수치입니다. 열 제목을 눌러 해당 활동 순위로 정렬하세요.</p>
+    <p className="mt-2 text-sm text-gray-400">승인된 회원의 활동 수치와 종합 점수입니다. 종합 점수는 이미지, 좋아요, 댓글, 접속 수의 합입니다.</p>
     {error && <p role="alert" className="mt-4 text-rose-300">{error} <button className="font-bold underline" onClick={() => setRetry(n => n + 1)}>다시 시도</button></p>}
     {!members && !error && <p role="status" className="mt-4">활동 통계를 불러오는 중…</p>}
     {members && !members.length && <p className="mt-4 text-gray-400">표시할 회원이 없습니다.</p>}
@@ -43,11 +45,8 @@ export default function ActivityRankings({ token }: { token: string }) {
           <tr>
             <th scope="col" className="px-4 py-3">순위</th>
             <th scope="col" className="px-4 py-3">회원</th>
-            {columns.map(column => <th key={column} scope="col" aria-sort={kind === column ? 'descending' : 'none'} className="px-4 py-3">
-              <button onClick={() => setKind(column)} className={`whitespace-nowrap font-bold hover:text-white ${kind === column ? 'text-brand' : ''}`}>
-                {labels[column]}{kind === column ? ' ↓' : ''}
-              </button>
-            </th>)}
+            <th scope="col" className="px-4 py-3">종합 점수</th>
+            {columns.map(column => <th key={column} scope="col" className="px-4 py-3 whitespace-nowrap">{labels[column]}</th>)}
           </tr>
         </thead>
         <tbody>{ranked.map((member, index) => <tr key={member.id} className={`border-t border-white/10 ${index < 3 ? 'bg-white/[0.035]' : ''}`}>
@@ -57,7 +56,8 @@ export default function ActivityRankings({ token }: { token: string }) {
               : <span className="pl-2 font-bold tabular-nums text-gray-400">{index + 1}</span>}
           </td>
           <th scope="row" className="px-4 py-3 font-bold text-white">{member.name}</th>
-          {columns.map(column => <td key={column} className={`px-4 py-3 tabular-nums ${column === kind ? 'font-black text-brand' : 'text-gray-300'}`}>{member[column]}회</td>)}
+          <td className="px-4 py-3 font-black tabular-nums text-brand">{member.total}점</td>
+          {columns.map(column => <td key={column} className="px-4 py-3 tabular-nums text-gray-300">{member[column]}회</td>)}
         </tr>)}</tbody>
       </table>
     </div>}

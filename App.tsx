@@ -8,6 +8,7 @@ const DodgeGame = React.lazy(() => import('./components/DodgeGame'));
 const ReactionGame = React.lazy(() => import('./components/ReactionGame'));
 const YouthHub = React.lazy(() => import('./components/ArcadePages').then(m => ({ default: m.YouthHub })));
 const HallOfFame = React.lazy(() => import('./components/ArcadePages').then(m => ({ default: m.HallOfFame })));
+const YearArchive = React.lazy(() => import('./components/YearArchive'));
 import { CHARACTERS, SAMPLE_IMAGE, EXTENSIONS } from './constants.ts';
 import { PulitzerSubmission } from './types.ts';
 import { 
@@ -16,10 +17,10 @@ import {
   Users, LayoutDashboard, Camera, ArrowRight, Home, Info, X,
   Heart as HeartIcon, Plus, Maximize2, CheckCircle2, Upload, Trophy, Medal,
   Gift, Scissors, Shirt, AlertTriangle, MessageSquare, MapPin, Calendar, Clock,
-  Zap
+  Zap, CalendarDays
 } from 'lucide-react';
 
-type ViewState = 'landing' | 'portal' | 'showcase' | 'org_chart' | 'pulitzer' | 'intro' | 'members_admin' | 'my_profile' | 'live_polls' | 'dodge_game' | 'youth_hub' | 'reaction_game' | 'hall_fame';
+type ViewState = 'landing' | 'portal' | 'showcase' | 'org_chart' | 'pulitzer' | 'intro' | 'members_admin' | 'my_profile' | 'live_polls' | 'dodge_game' | 'youth_hub' | 'reaction_game' | 'hall_fame' | 'year_archive';
 
 const NAME_MAPPING: Record<string, number> = {
   '안치훈': 1, '김성민': 2, '김성휘': 3, '김태호': 4, '김태훈': 5,
@@ -199,9 +200,18 @@ const MyProfilePage: React.FC<{ session: Session; fallbackName?: string; onBack:
   </main>;
 };
 
-const MemberAdminPage: React.FC<{ onBack: () => void }> = ({ onBack }) => {
+const MemberAdminPage: React.FC<{ onBack: () => void; session: Session }> = ({ onBack, session }) => {
   const [members, setMembers] = useState<MemberProfile[]>([]);
   const [error, setError] = useState('');
+  const [email, setEmail] = useState('');
+  const [displayName, setDisplayName] = useState('');
+  const [password, setPassword] = useState('');
+  const [creating, setCreating] = useState(false);
+  const [notice, setNotice] = useState('');
+  const [editingId, setEditingId] = useState('');
+  const [editingName, setEditingName] = useState('');
+  const [newPassword, setNewPassword] = useState('');
+  const [savingEdit, setSavingEdit] = useState(false);
 
   const loadMembers = useCallback(async () => {
     if (!supabase) return;
@@ -219,19 +229,77 @@ const MemberAdminPage: React.FC<{ onBack: () => void }> = ({ onBack }) => {
     else { setError(''); await loadMembers(); }
   };
 
+  const createMember = async (event: React.FormEvent) => {
+    event.preventDefault();
+    setCreating(true);
+    setError('');
+    setNotice('');
+    try {
+      const response = await fetch('/api/members', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session.access_token}` },
+        body: JSON.stringify({ email, displayName, password }),
+      });
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(result.error || '계정을 만들지 못했습니다.');
+      setEmail(''); setDisplayName(''); setPassword('');
+      setNotice('계정을 만들었습니다. 입력한 이메일과 비밀번호로 바로 로그인할 수 있습니다.');
+      await loadMembers();
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : '계정을 만들지 못했습니다.');
+    } finally { setCreating(false); }
+  };
+
+  const saveMember = async (event: React.FormEvent) => {
+    event.preventDefault();
+    if (!editingId) return;
+    setSavingEdit(true); setError(''); setNotice('');
+    try {
+      const response = await fetch('/api/members', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session.access_token}` },
+        body: JSON.stringify({ action: 'update', id: editingId, displayName: editingName, password: newPassword }),
+      });
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(result.error || '회원 정보를 변경하지 못했습니다.');
+      setNotice(result.passwordChanged ? '이름과 비밀번호를 변경했습니다. 새 비밀번호를 회원에게 안전하게 전달해 주세요.' : '표시 이름을 변경했습니다.');
+      setEditingId(''); setNewPassword('');
+      await loadMembers();
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : '회원 정보를 변경하지 못했습니다.');
+    } finally { setSavingEdit(false); }
+  };
+
   return <div className="min-h-screen bg-neutral-950 text-white p-6 md:p-12">
     <button onClick={onBack} className="mb-8 rounded-xl border border-white/10 px-4 py-2">허브로</button>
     <h1 className="mb-2 text-4xl font-black">회원 관리</h1>
-    <p className="mb-8 text-gray-400">가입 승인과 관리자 역할을 관리합니다.</p>
+    <p className="mb-8 text-gray-400">회원 가입이 어려운 경우 계정을 대신 만들고 초기 비밀번호를 설정할 수 있습니다.</p>
     {error && <p role="alert" className="mb-5 text-orange-300">{error}</p>}
+    {notice && <p role="status" className="mb-5 text-emerald-300">{notice}</p>}
+    <form onSubmit={createMember} className="mb-8 grid gap-3 rounded-2xl border border-white/10 bg-white/[0.03] p-5 md:grid-cols-2">
+      <h2 className="text-xl font-black md:col-span-2">회원 계정 만들기</h2>
+      <input type="text" required maxLength={40} value={displayName} onChange={e => setDisplayName(e.target.value)} placeholder="표시 이름" className="rounded-xl border border-white/10 bg-neutral-900 px-4 py-3" />
+      <input type="email" required maxLength={254} value={email} onChange={e => setEmail(e.target.value)} placeholder="이메일" className="rounded-xl border border-white/10 bg-neutral-900 px-4 py-3" />
+      <input type="password" required minLength={8} maxLength={72} autoComplete="new-password" value={password} onChange={e => setPassword(e.target.value)} placeholder="초기 비밀번호 (8자 이상)" className="rounded-xl border border-white/10 bg-neutral-900 px-4 py-3" />
+      <button disabled={creating} className="rounded-xl bg-brand px-5 py-3 font-bold disabled:opacity-50">{creating ? '계정 생성 중…' : '계정 생성'}</button>
+      <p className="text-xs text-gray-400 md:col-span-2">계정은 이메일 인증 완료 상태로 생성되어 바로 로그인할 수 있습니다. 비밀번호는 회원에게 별도로 안전하게 전달해 주세요.</p>
+    </form>
     <div className="overflow-x-auto rounded-2xl border border-white/10">
       <table className="w-full min-w-[680px] text-left text-sm">
-        <thead className="bg-white/5 text-gray-300"><tr><th className="p-4">이름</th><th className="p-4">이메일</th><th className="p-4">가입일</th><th className="p-4">상태</th><th className="p-4">역할</th></tr></thead>
-        <tbody>{members.map(member => <tr key={member.id} className="border-t border-white/10">
+        <thead className="bg-white/5 text-gray-300"><tr><th className="p-4">이름</th><th className="p-4">이메일</th><th className="p-4">가입일</th><th className="p-4">상태</th><th className="p-4">역할</th><th className="p-4">계정</th></tr></thead>
+        <tbody>{members.map(member => <React.Fragment key={member.id}><tr className="border-t border-white/10">
           <td className="p-4">{member.display_name}</td><td className="p-4">{member.email}</td><td className="p-4">{new Date(member.created_at).toLocaleDateString('ko-KR')}</td>
           <td className="p-4"><select aria-label={`${member.email} 상태`} value={member.status} onChange={e => void updateMember(member.id, { status: e.target.value as MemberProfile['status'] })} className="rounded-lg bg-neutral-800 p-2"><option value="pending">승인 대기</option><option value="approved">승인</option><option value="suspended">정지</option></select></td>
           <td className="p-4"><select aria-label={`${member.email} 역할`} value={member.role} onChange={e => void updateMember(member.id, { role: e.target.value as MemberProfile['role'] })} className="rounded-lg bg-neutral-800 p-2"><option value="member">회원</option><option value="admin">관리자</option></select></td>
-        </tr>)}</tbody>
+          <td className="p-4"><button onClick={() => { setError(''); setEditingId(editingId === member.id ? '' : member.id); setEditingName(member.display_name); setNewPassword(''); }} className="whitespace-nowrap rounded-lg border border-white/15 px-3 py-2 text-xs font-bold">이름 / 비밀번호</button></td>
+        </tr>{editingId === member.id && <tr><td colSpan={6} className="px-4 pb-4">
+            <form onSubmit={saveMember} className="grid gap-3 rounded-xl bg-white/5 p-4 md:grid-cols-[1fr_1fr_auto_auto]">
+              <input required maxLength={40} aria-label="새 표시 이름" value={editingName} onChange={e => setEditingName(e.target.value)} placeholder="새 표시 이름" className="rounded-lg bg-neutral-900 px-3 py-2" />
+              <input type="password" minLength={8} maxLength={72} autoComplete="new-password" aria-label="새 비밀번호" value={newPassword} onChange={e => setNewPassword(e.target.value)} placeholder="새 비밀번호 (비우면 유지)" className="rounded-lg bg-neutral-900 px-3 py-2" />
+              <button disabled={savingEdit} className="rounded-lg bg-brand px-4 py-2 font-bold disabled:opacity-50">{savingEdit ? '저장 중…' : '저장'}</button>
+              <button type="button" onClick={() => setEditingId('')} className="rounded-lg border border-white/15 px-4 py-2">취소</button>
+            </form>
+          </td></tr>}</React.Fragment>)}</tbody>
       </table>
       {!members.length && !error && <p className="p-6 text-gray-400">등록된 회원이 없습니다.</p>}
     </div>
@@ -940,6 +1008,7 @@ const PulitzerAwardPage: React.FC<{ onBack: () => void; session: Session }> = ({
     const menuItems = [
       { id: 'intro', label: '2026 바보이반 송년회', sub: '송년회 안내', icon: Info, color: 'brand' },
       { id: 'pulitzer', label: '바보이반 갤러리', sub: '사진 갤러리', icon: Camera, color: 'brand' },
+      { id: 'year_archive', label: '올해의 바보이반', sub: '2026 YEARBOOK', icon: Calendar, color: 'brand' },
       { id: 'org_chart', label: '바보이반 조직도', sub: 'Architecture', icon: LayoutDashboard, color: 'white' },
       { id: 'live_polls', label: '실시간 투표', sub: 'Live Polls', icon: MessageSquare, color: 'brand' },
       { id: 'youth_hub', label: '바보이반 젊음 측정기', sub: 'Youth Arcade', icon: Zap, color: 'brand' },
@@ -952,7 +1021,6 @@ const PulitzerAwardPage: React.FC<{ onBack: () => void; session: Session }> = ({
         <div className="relative z-10 w-full max-w-5xl py-12">
           <header className="text-center mb-12 md:mb-20">
             <DiamondLogo className="w-32 h-12 mx-auto mb-8" />
-            <h2 className="text-[9px] md:text-[10px] font-black tracking-[1.5em] text-brand uppercase mb-4 md:mb-6">Select Destination</h2>
             <h3 className="text-4xl md:text-8xl font-black text-white uppercase tracking-tighter leading-none italic">babanbam <span className="text-brand">HUB</span></h3>
           </header>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-8">
@@ -1128,10 +1196,11 @@ const PulitzerAwardPage: React.FC<{ onBack: () => void; session: Session }> = ({
           {session ? <button onClick={() => setView('my_profile')} className="max-w-40 truncate text-xs font-bold text-orange-300">{session.user.user_metadata?.display_name || currentMember?.display_name || session.user.email?.split('@')[0] || '회원'}</button> : <button onClick={() => setAuthOpen(true)} className="text-xs font-bold">로그인 / 가입</button>}
         </div>}
         {view === 'portal' && <PortalScreen onNavigate={handleNavigate} />}
+        {view === 'year_archive' && <React.Suspense fallback={<main className="min-h-screen grid place-items-center bg-neutral-950 text-white">앨범 불러오는 중…</main>}><YearArchive onBack={() => setView('portal')} /></React.Suspense>}
         {view === 'my_profile' && session && <MyProfilePage session={session} fallbackName={currentMember?.display_name} onBack={() => setView('portal')} onAdmin={currentMember?.role === 'admin' && currentMember.status === 'approved' ? () => setView('members_admin') : undefined} />}
         {view === 'intro' && <IntroPage onBack={() => setView('portal')} />}
         {view === 'pulitzer' && (session && currentMember?.status === 'approved' ? <PulitzerAwardPage onBack={() => setView('portal')} session={session} /> : <div className="min-h-screen bg-neutral-950 flex flex-col items-center justify-center gap-5 text-white"><p>{session ? '회원 승인 후 사진 공모전에 참여할 수 있습니다.' : '사진 공모전에 참여하려면 로그인해 주세요.'}</p>{!session && <button onClick={() => { setView('portal'); setAuthOpen(true); }} className="rounded-xl bg-brand px-6 py-3 font-bold">로그인하기</button>}<button onClick={() => setView('portal')} className="text-sm text-gray-400">돌아가기</button></div>)}
-        {view === 'members_admin' && currentMember?.role === 'admin' && currentMember.status === 'approved' && <MemberAdminPage onBack={() => setView('portal')} />}
+        {view === 'members_admin' && session && currentMember?.role === 'admin' && currentMember.status === 'approved' && <MemberAdminPage session={session} onBack={() => setView('portal')} />}
         {view === 'live_polls' && (session && currentMember?.status === 'approved'
           ? <React.Suspense fallback={<div className="min-h-screen bg-neutral-950 p-8 text-white">투표 페이지 불러오는 중…</div>}><LivePolls session={session} onBack={() => setView('portal')} /></React.Suspense>
           : <div className="min-h-screen bg-neutral-950 flex flex-col items-center justify-center gap-5 text-white"><p>승인된 회원으로 로그인해 주세요.</p><button onClick={() => { setView('portal'); if (!session) setAuthOpen(true); }} className="rounded-xl bg-brand px-5 py-3">허브로 돌아가기</button></div>)}
