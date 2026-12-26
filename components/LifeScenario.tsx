@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowRight, GraduationCap, Heart, RotateCcw, Shield, Sparkles, Wallet } from 'lucide-react';
 import DiamondLogo from './DiamondLogo';
 
-type Area = '양천구' | '구로구';
+type Area = '양천구' | '구로구' | '강서구';
 type Stats = { cash: number; health: number; friends: number; nerve: number };
 type Choice = { title: string; line: string; delta: Partial<Stats> };
 type Chapter = { age: number; title: string; tag: string; story: string; choices: Choice[] };
@@ -11,6 +11,7 @@ type SavedRun = { id: string; player_name: string; birth_year: number; area: Are
 const schools = {
   양천구: { elementary: ['목동초등학교', '신목초등학교', '양화초등학교'], middle: ['목운중학교', '신목중학교', '목일중학교'], high: ['양정고등학교', '목동고등학교', '강서고등학교'] },
   구로구: { elementary: ['구로초등학교', '고척초등학교', '신도림초등학교'], middle: ['구로중학교', '고척중학교', '신도림중학교'], high: ['구로고등학교', '신도림고등학교', '오류고등학교'] },
+  강서구: { elementary: ['등촌초등학교', '가양초등학교', '우장초등학교'], middle: ['등명중학교', '등촌중학교', '화곡중학교'], high: ['등촌고등학교', '화곡고등학교', '명덕고등학교'] },
 };
 
 const chapters: Chapter[] = [
@@ -49,7 +50,7 @@ const chapters: Chapter[] = [
     { title: '가까운 사람과 먼저 상의하기', line: '혼자 끙끙대던 고민이 대화 한 번으로 계획이 됐다.', delta: { friends: 3, nerve: 1 } },
     { title: '일단 여행부터 예약하기', line: '돌아오면 생각하자고 했다. 돌아온 뒤에도 기분은 조금 가벼웠다.', delta: { cash: -2, health: 2, friends: 1 } },
   ] },
-  { age: 36, title: '2026년, 바보이반 합류', tag: '바보이반', story: '양천·구로에서 시작한 이야기가 여기까지 왔다. 단체방은 시끌시끌하고, 모임 날짜는 늘 투표로 정한다. 올해 어떤 멤버로 기억될까?', choices: [
+  { age: 36, title: '2026년, 바보이반 합류', tag: '바보이반', story: '어릴 적부터 이어진 이야기가 여기까지 왔다. 단체방은 시끌시끌하고, 모임 날짜는 늘 투표로 정한다. 올해 어떤 멤버로 기억될까?', choices: [
     { title: '모임을 먼저 제안하는 추진위원', line: '장소 예약부터 사진 공유까지 착착. 단체방 공지 담당이 되었다.', delta: { friends: 3, nerve: 2, cash: -1 } },
     { title: '조용히 챙기는 의리 담당', line: '늦게 온 친구 자리도 챙겼다. 아무도 말 안 했지만 다들 알았다.', delta: { friends: 3, health: 1 } },
     { title: '게임과 투표에 진심인 전략가', line: '모든 게임 순위표에 이름을 올렸다. 회의 안건에도 점수판을 만들 뻔했다.', delta: { nerve: 3, friends: 1 } },
@@ -59,7 +60,7 @@ const chapters: Chapter[] = [
 const clampStat = (value: number) => Math.max(0, Math.min(10, value));
 const initialStats: Stats = { cash: 4, health: 6, friends: 3, nerve: 3 };
 
-export default function LifeScenario({ onBack, memberName, token, onLogin }: { onBack: () => void; memberName: string | null; token: string | null; onLogin: () => void }) {
+export default function LifeScenario({ onBack, memberName, avatarUrl, token, onLogin }: { onBack: () => void; memberName: string | null; avatarUrl: string | null; token: string | null; onLogin: () => void }) {
   const [started, setStarted] = useState(false);
   const [area, setArea] = useState<Area>('양천구');
   const [birthYear, setBirthYear] = useState<1996 | 1997>(1996);
@@ -67,6 +68,8 @@ export default function LifeScenario({ onBack, memberName, token, onLogin }: { o
   const [stats, setStats] = useState<Stats>(initialStats);
   const [history, setHistory] = useState<string[]>([]);
   const [lastLine, setLastLine] = useState('');
+  const [avatarFailed, setAvatarFailed] = useState(false);
+  const [saveError, setSaveError] = useState('');
   const [runs, setRuns] = useState<SavedRun[]>([]);
   const [saveStatus, setSaveStatus] = useState<'idle' | 'saving' | 'saved' | 'error'>('idle');
   const runId = useRef('');
@@ -98,7 +101,7 @@ export default function LifeScenario({ onBack, memberName, token, onLogin }: { o
         if (!response.ok) throw new Error(result.error || '결과 기록을 불러오지 못했습니다.');
         if (active) setRuns(result.runs || []);
       })
-      .catch(() => { if (active) setSaveStatus('error'); });
+      .catch(error => { if (active) { setSaveError(error instanceof Error ? error.message : '기록을 불러오지 못했습니다.'); setSaveStatus('error'); } });
     return () => { active = false; };
   }, [token]);
 
@@ -116,7 +119,10 @@ export default function LifeScenario({ onBack, memberName, token, onLogin }: { o
       if (!response.ok) throw new Error(result.error || '결과를 저장하지 못했습니다.');
       setRuns(previous => [result.run, ...previous.filter(run => run.id !== result.run.id)]);
       setSaveStatus('saved');
-    }).catch(() => { setSaveStatus('error'); });
+    }).catch(error => {
+      setSaveError(error instanceof Error ? error.message : '결과를 저장하지 못했습니다.');
+      setSaveStatus('error');
+    });
   }, [token, memberName, started, step, birthYear, area, ending, stats, history]);
 
   const choose = (choice: Choice) => {
@@ -132,8 +138,8 @@ export default function LifeScenario({ onBack, memberName, token, onLogin }: { o
   };
   const begin = () => {
     setBirthYear(Math.random() < 0.5 ? 1996 : 1997);
-    setArea(Math.random() < 0.5 ? '양천구' : '구로구');
-    setStarted(true); setStep(0); setStats(initialStats); setHistory([]); setLastLine(''); setSaveStatus('idle');
+    setArea((['양천구', '구로구', '강서구'] as const)[Math.floor(Math.random() * 3)]);
+    setStarted(true); setStep(0); setStats(initialStats); setHistory([]); setLastLine(''); setSaveStatus('idle'); setSaveError('');
     runId.current = crypto.randomUUID();
   };
   const restart = () => { setStarted(false); setStep(0); setStats(initialStats); setHistory([]); setLastLine(''); setSaveStatus('idle'); };
@@ -149,8 +155,7 @@ export default function LifeScenario({ onBack, memberName, token, onLogin }: { o
 
       {!memberName || !token ? <section className="mx-auto max-w-md rounded-[2rem] border border-white/10 bg-white/[0.035] p-8 text-center"><p className="text-lg font-black">회원 로그인 후 시작할 수 있습니다.</p><button onClick={onLogin} className="mt-5 rounded-xl bg-brand px-6 py-3 font-black">로그인 / 가입</button></section> : !started ? <section className="mx-auto max-w-md text-center">
         <div className="relative mx-auto grid aspect-[4/4.5] max-h-[420px] place-items-center overflow-hidden rounded-[2.5rem] border border-brand/25 bg-[radial-gradient(ellipse_at_50%_35%,rgba(252,110,34,0.25),transparent_55%),linear-gradient(150deg,#25211f,#0c0c0c_70%)] shadow-[0_20px_80px_rgba(252,110,34,0.09)]">
-          <div className="absolute bottom-[-18%] h-[62%] w-[72%] rounded-t-[48%] bg-gradient-to-b from-neutral-600 to-neutral-950" />
-          <div className="absolute top-[20%] h-[35%] w-[35%] rounded-full border border-white/10 bg-gradient-to-br from-neutral-300 via-neutral-500 to-neutral-800 shadow-xl" />
+          {avatarUrl && !avatarFailed ? <img src={avatarUrl} alt="" onError={() => setAvatarFailed(true)} className="absolute inset-0 h-full w-full object-cover" /> : <><div className="absolute bottom-[-18%] h-[62%] w-[72%] rounded-t-[48%] bg-gradient-to-b from-neutral-600 to-neutral-950" /><div className="absolute top-[20%] h-[35%] w-[35%] rounded-full border border-white/10 bg-gradient-to-br from-neutral-300 via-neutral-500 to-neutral-800 shadow-xl" /></>}
           <div className="absolute inset-x-0 bottom-7 z-10"><div className="text-2xl font-black drop-shadow sm:text-3xl">{memberName}</div></div>
         </div>
         <button onClick={begin} className="mt-5 flex w-full items-center justify-center gap-2 rounded-xl bg-brand px-5 py-4 font-black">새 인생 시작 <ArrowRight size={18} /></button>
@@ -159,10 +164,10 @@ export default function LifeScenario({ onBack, memberName, token, onLogin }: { o
         <div className="mb-5 h-2 overflow-hidden rounded-full bg-white/10"><div className="h-full rounded-full bg-brand transition-all duration-500" style={{ width: `${(step / chapters.length) * 100}%` }} /></div>
         <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_260px]">
           <article className="rounded-[2rem] border border-white/10 bg-gradient-to-br from-neutral-900 to-neutral-950 p-5 sm:p-8">
-            <div className="mb-5 flex items-center gap-3"><div className="relative h-12 w-12 overflow-hidden rounded-2xl border border-brand/20 bg-gradient-to-br from-neutral-700 to-neutral-950"><span className="absolute left-1/2 top-2 h-4 w-4 -translate-x-1/2 rounded-full bg-neutral-300" /><span className="absolute -bottom-3 left-1/2 h-8 w-8 -translate-x-1/2 rounded-t-full bg-neutral-500" /></div><span className="text-sm font-black">{memberName}</span></div>
+            <div className="mb-5 flex items-center gap-3"><div className="relative h-12 w-12 overflow-hidden rounded-2xl border border-brand/20 bg-gradient-to-br from-neutral-700 to-neutral-950">{avatarUrl && !avatarFailed ? <img src={avatarUrl} alt="" onError={() => setAvatarFailed(true)} className="h-full w-full object-cover" /> : <><span className="absolute left-1/2 top-2 h-4 w-4 -translate-x-1/2 rounded-full bg-neutral-300" /><span className="absolute -bottom-3 left-1/2 h-8 w-8 -translate-x-1/2 rounded-t-full bg-neutral-500" /></>}</div><span className="text-sm font-black">{memberName}</span></div>
             <span className="rounded-full bg-brand/15 px-3 py-1.5 text-xs font-black text-brand">{chapter.tag}</span>
             <h2 className="mt-5 text-3xl font-black leading-tight sm:text-4xl">{chapter.title}</h2>
-            {schoolForStep && <p className="mt-3 flex items-center gap-2 text-sm font-bold text-orange-200"><GraduationCap size={17} />{area} · {schoolForStep} 입학</p>}
+            {schoolForStep && <p className="mt-3 flex items-center gap-2 text-sm font-bold text-orange-200"><GraduationCap size={17} />{schoolForStep} 입학</p>}
             {step === 3 && <p className="mt-3 flex items-center gap-2 text-sm font-bold text-orange-200"><GraduationCap size={17} />국내 대학 진학 · 전공은 네 선택으로 결정</p>}
             {step === 4 && <p className="mt-3 flex items-center gap-2 text-sm font-bold text-orange-200"><Shield size={17} />입대부터 전역까지 약 18개월의 시간 점프</p>}
             <p className="mt-6 max-w-2xl text-base leading-8 text-gray-300">{chapter.story}</p>
@@ -187,7 +192,7 @@ export default function LifeScenario({ onBack, memberName, token, onLogin }: { o
         <p className="mx-auto mt-4 max-w-xl text-sm leading-7 text-gray-300">{ending[1]}</p>
         <div className="mx-auto mt-7 grid max-w-lg grid-cols-2 gap-3">{[[Wallet, '통장', stats.cash], [Heart, '체력', stats.health], [Sparkles, '인연', stats.friends], [Shield, '배짱', stats.nerve]].map(([Icon, label, value]) => <div key={String(label)} className="rounded-xl border border-white/10 bg-black/20 p-4"><Icon className="mx-auto mb-2 text-brand" size={18} /><strong className="block text-xl">{String(value)}<small className="ml-1 text-xs text-gray-500">/10</small></strong><span className="text-xs text-gray-500">{String(label)}</span></div>)}</div>
         <div className="mt-7 rounded-xl border border-white/10 bg-black/20 p-4 text-left"><p className="mb-3 text-xs font-black text-gray-400">인생 하이라이트</p><ol className="space-y-2">{history.map((item, index) => <li key={`${index}-${item}`} className="flex gap-3 text-xs text-gray-300"><span className="font-mono text-brand">{String(index + 1).padStart(2, '0')}</span>{item}</li>)}</ol></div>
-        <p role="status" className={`mt-4 text-sm ${saveStatus === 'error' ? 'text-rose-300' : 'text-emerald-300'}`}>{saveStatus === 'saving' ? '결과를 기록하고 있습니다…' : saveStatus === 'saved' ? '결과를 기록했습니다.' : saveStatus === 'error' ? '결과 저장에 실패했습니다. Supabase 설정과 life_scenario.sql 적용 여부를 확인해 주세요.' : ''}</p>
+        <p role="status" className={`mt-4 text-sm ${saveStatus === 'error' ? 'text-rose-300' : 'text-emerald-300'}`}>{saveStatus === 'saving' ? '결과를 기록하고 있습니다…' : saveStatus === 'saved' ? '결과를 기록했습니다.' : saveStatus === 'error' ? saveError || '결과를 저장하지 못했습니다.' : ''}</p>
         <button onClick={restart} className="mt-7 inline-flex items-center gap-2 rounded-xl bg-brand px-6 py-3 font-black"><RotateCcw size={17} /> 다시 살아보기</button>
         <section className="mt-10 text-left">
           <div className="mb-3 flex items-end justify-between"><div><p className="text-[10px] font-black uppercase tracking-[0.25em] text-brand">Babanbam Records</p><h3 className="mt-1 text-xl font-black">회원별 인생 결과</h3></div><span className="text-xs text-gray-500">전체 {runs.length}회</span></div>

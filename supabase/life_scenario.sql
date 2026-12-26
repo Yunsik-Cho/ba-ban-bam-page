@@ -4,12 +4,16 @@ create table if not exists public.life_scenario_runs (
   user_id uuid not null references public.profiles(id) on delete cascade,
   player_name text not null,
   birth_year integer not null check (birth_year in (1996, 1997)),
-  area text not null check (area in ('양천구', '구로구')),
+  area text not null constraint life_scenario_runs_area_check check (area in ('양천구', '구로구', '강서구')),
   ending text not null,
   stats jsonb not null,
   choices jsonb not null,
   created_at timestamptz not null default now()
 );
+
+alter table public.life_scenario_runs drop constraint if exists life_scenario_runs_area_check;
+alter table public.life_scenario_runs add constraint life_scenario_runs_area_check
+  check (area in ('양천구', '구로구', '강서구'));
 
 create index if not exists life_scenario_runs_created_at_idx
   on public.life_scenario_runs(created_at desc);

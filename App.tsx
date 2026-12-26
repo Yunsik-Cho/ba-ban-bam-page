@@ -1168,7 +1168,7 @@ const PulitzerAwardPage: React.FC<{ onBack: () => void; session: Session }> = ({
         body: JSON.stringify({ session: visit }),
       }).catch(() => {});
     }, [session?.user.id, session?.access_token]);
-    const [currentMember, setCurrentMember] = useState<{ role: string; status: string; display_name: string } | null>(null);
+    const [currentMember, setCurrentMember] = useState<{ role: string; status: string; display_name: string; avatar_url?: string | null } | null>(null);
     const [authOpen, setAuthOpen] = useState(false);
     const [avatars, setAvatars] = useState<Record<string, string>>({});
     const [isOrgFlipped, setIsOrgFlipped] = useState(false);
@@ -1183,7 +1183,7 @@ const PulitzerAwardPage: React.FC<{ onBack: () => void; session: Session }> = ({
     useEffect(() => {
       if (!supabase || !session) { setCurrentMember(null); return; }
       let cancelled = false;
-      supabase.from('profiles').select('role, status, display_name').eq('id', session.user.id).maybeSingle()
+      supabase.from('profiles').select('role, status, display_name, avatar_url').eq('id', session.user.id).maybeSingle()
         .then(({ data }) => { if (!cancelled) setCurrentMember(data); });
       return () => { cancelled = true; };
     }, [session?.user.id]);
@@ -1222,7 +1222,7 @@ const PulitzerAwardPage: React.FC<{ onBack: () => void; session: Session }> = ({
         </div>}
         {view === 'portal' && <PortalScreen onNavigate={handleNavigate} />}
         {view === 'year_archive' && <React.Suspense fallback={<main className="min-h-screen grid place-items-center bg-neutral-950 text-white">앨범 불러오는 중…</main>}><YearArchive onBack={() => setView('portal')} /></React.Suspense>}
-        {view === 'life_scenario' && <React.Suspense fallback={<main className="min-h-screen grid place-items-center bg-neutral-950 text-white">인생 시나리오 준비 중…</main>}><LifeScenario onBack={() => setView('portal')} memberName={session ? currentMember?.display_name || session.user.user_metadata?.display_name || '회원' : null} token={session?.access_token || null} onLogin={() => setAuthOpen(true)} /></React.Suspense>}
+        {view === 'life_scenario' && <React.Suspense fallback={<main className="min-h-screen grid place-items-center bg-neutral-950 text-white">인생 시나리오 준비 중…</main>}><LifeScenario onBack={() => setView('portal')} memberName={session ? currentMember?.display_name || session.user.user_metadata?.display_name || '회원' : null} avatarUrl={currentMember?.avatar_url || session?.user.user_metadata?.avatar_url || null} token={session?.access_token || null} onLogin={() => setAuthOpen(true)} /></React.Suspense>}
         {view === 'my_profile' && session && <MyProfilePage session={session} fallbackName={currentMember?.display_name} onBack={() => setView('portal')} onAdmin={currentMember?.role === 'admin' && currentMember.status === 'approved' ? () => setView('members_admin') : undefined} />}
         {view === 'intro' && <IntroPage onBack={() => setView('portal')} />}
         {view === 'pulitzer' && (session && currentMember?.status === 'approved' ? <PulitzerAwardPage onBack={() => setView('portal')} session={session} /> : <div className="min-h-screen bg-neutral-950 flex flex-col items-center justify-center gap-5 text-white"><p>{session ? '회원 승인 후 사진 공모전에 참여할 수 있습니다.' : '사진 공모전에 참여하려면 로그인해 주세요.'}</p>{!session && <button onClick={() => { setView('portal'); setAuthOpen(true); }} className="rounded-xl bg-brand px-6 py-3 font-bold">로그인하기</button>}<button onClick={() => setView('portal')} className="text-sm text-gray-400">돌아가기</button></div>)}
