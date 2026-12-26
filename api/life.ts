@@ -8,6 +8,8 @@ type StoredRun = {
   birth_year: number;
   area: '양천구' | '구로구' | '강서구';
   occupation: string;
+  middleSchool?: string;
+  highSchool?: string;
   university: string;
   major: string;
   csat_score: number;
@@ -91,6 +93,8 @@ export async function POST(request: Request) {
     const body = await request.json();
     if (!isUuid(body.runId) || ![1996, 1997].includes(body.birthYear) ||
       !['양천구', '구로구', '강서구'].includes(body.area) || typeof body.occupation !== 'string' || body.occupation.length > 80 ||
+      (body.middleSchool !== undefined && (typeof body.middleSchool !== 'string' || body.middleSchool.length > 100)) ||
+      (body.highSchool !== undefined && (typeof body.highSchool !== 'string' || body.highSchool.length > 100)) ||
       typeof body.university !== 'string' || !body.university.trim() || body.university.length > 100 ||
       typeof body.major !== 'string' || !body.major.trim() || body.major.length > 80 || !Number.isInteger(body.csatScore) || body.csatScore < 35 || body.csatScore > 99 ||
       typeof body.ending !== 'string' || !body.ending.trim() || body.ending.length > 80 || !isStatRecord(body.stats) ||
@@ -109,6 +113,8 @@ export async function POST(request: Request) {
       birth_year: body.birthYear,
       area: body.area,
       occupation: body.occupation.trim() || '직업 없이 지냄',
+      middleSchool: typeof body.middleSchool === 'string' ? body.middleSchool.trim() : '',
+      highSchool: typeof body.highSchool === 'string' ? body.highSchool.trim() : '',
       university: body.university.trim(),
       major: body.major.trim(),
       csat_score: body.csatScore,

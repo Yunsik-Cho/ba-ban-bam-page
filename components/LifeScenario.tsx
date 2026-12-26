@@ -6,7 +6,7 @@ type Area = '양천구' | '구로구' | '강서구';
 type Stats = { cash: number; money: number; health: number; friends: number; nerve: number; wisdom: number; luck: number; leadership: number; intelligence: number };
 type Choice = { title: string; line: string; delta: Partial<Stats>; occupation?: string; university?: string; major?: string; retake?: boolean; chain?: string; militaryBranch?: '육군' | '공군' | '해군' | '해병대'; katusa?: boolean };
 type Chapter = { age: number; title: string; tag: string; story: string; choices: Choice[] };
-type SavedRun = { id: string; user_id?: string; player_name: string; birth_year: number; area: Area; occupation: string; university?: string; major?: string; csat_score?: number; ending: string; stats: Stats; scenes: string[]; choices: string[]; created_at: string };
+type SavedRun = { id: string; user_id?: string; player_name: string; birth_year: number; area: Area; occupation: string; middleSchool?: string; highSchool?: string; university?: string; major?: string; csat_score?: number; ending: string; stats: Stats; scenes: string[]; choices: string[]; created_at: string };
 
 const schools = {
   양천구: { elementary: ['목동초등학교', '신목초등학교', '양화초등학교'], middle: ['목운중학교', '신목중학교', '목일중학교'], high: ['양정고등학교', '목동고등학교', '강서고등학교'] },
@@ -386,6 +386,7 @@ const militaryChoices = (toeicScore: number): Choice[] => [
 const csatGrade = (score: number) => score >= 96 ? 1 : score >= 89 ? 2 : score >= 77 ? 3 : score >= 60 ? 4 : score >= 40 ? 5 : score >= 23 ? 6 : score >= 11 ? 7 : score >= 4 ? 8 : 9;
 const formatKrw = (amount: number) => `${new Intl.NumberFormat('ko-KR').format(Math.max(0, Math.round(amount || 0)))}원`;
 const fitnessAge = (actualAge: number, health: number) => Math.max(18, Math.min(80, actualAge + (5 - health) * 2));
+const overallScore = (stats: Stats) => Math.max(0, Math.min(100, stats.cash + stats.health + stats.friends + stats.nerve + stats.wisdom + stats.luck + stats.leadership + Math.round(stats.intelligence * 0.3)));
 const fitnessDescription = (actualAge: number, health: number) => {
   const difference = fitnessAge(actualAge, health) - actualAge;
   return difference < 0 ? `실제 나이보다 ${Math.abs(difference)}살 젊은 체력으로 느껴진다.` : difference > 0 ? `실제 나이보다 ${difference}살 더 피곤한 체력 상태다.` : '실제 나이와 비슷한 체력 상태다.';
@@ -448,6 +449,7 @@ export default function LifeScenario({ onBack, memberName, avatarUrl, token, onL
   const [schoolIndex, setSchoolIndex] = useState(0);
   const currentAge = 2026 - birthYear;
   const chapter = activeChapters[step];
+  const topRuns = [...otherRuns].sort((left, right) => overallScore(right.stats) - overallScore(left.stats)).slice(0, 3);
   const schoolForStep = chapter?.tag.startsWith('초') ? schoolSet.elementary[schoolIndex] : chapter?.tag.startsWith('중') ? schoolSet.middle[schoolIndex] : chapter?.tag.startsWith('고') ? schoolSet.high[schoolIndex] : '';
   const isSchoolYear = Boolean(chapter && /^(초[1-6]|중[1-3]|고[1-3])$/.test(chapter.tag));
   const universityStep = chapter?.tag === '대학 진학 결정' || chapter?.tag === '재수 후 대학 진학';
@@ -497,7 +499,7 @@ export default function LifeScenario({ onBack, memberName, avatarUrl, token, onL
     void fetch('/api/life', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-      body: JSON.stringify({ runId: id, birthYear, area, occupation, university, major, csatScore, ending: ending[0], stats, scenes: activeChapters.map(item => item.title), choices: history }),
+      body: JSON.stringify({ runId: id, birthYear, area, occupation, middleSchool: schoolSet.middle[schoolIndex], highSchool: schoolSet.high[schoolIndex], university, major, csatScore, ending: ending[0], stats, scenes: activeChapters.map(item => item.title), choices: history }),
     }).then(async response => {
       const result = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(result.error || '결과를 저장하지 못했습니다.');
@@ -508,7 +510,7 @@ export default function LifeScenario({ onBack, memberName, avatarUrl, token, onL
       setSaveError(error instanceof Error ? error.message : '결과를 저장하지 못했습니다.');
       setSaveStatus('error');
     });
-  }, [token, memberName, started, step, birthYear, area, occupation, university, major, csatScore, ending, stats, history, activeChapters]);
+  }, [token, memberName, started, step, birthYear, area, schoolIndex, occupation, university, major, csatScore, ending, stats, history, activeChapters]);
 
   const choose = (choice: Choice) => {
     const previous = stats;
@@ -614,10 +616,11 @@ export default function LifeScenario({ onBack, memberName, avatarUrl, token, onL
         {lastRun && <div className="mt-5 rounded-2xl border border-white/10 bg-white/[0.035] p-4 text-left"><p className="text-[10px] font-black uppercase tracking-[0.2em] text-brand">지난 인생</p><div className="mt-2 flex flex-wrap items-baseline justify-between gap-2"><strong className="text-lg">{lastRun.ending}</strong><span className="text-xs text-gray-500">{lastRun.birth_year}년생 · {lastRun.area}</span></div><p className="mt-1 text-xs text-gray-400">{lastRun.university || '대학 정보 없음'} {lastRun.major || ''} · {lastRun.occupation || '직업 없이 지냄'}</p><div className="mt-2 text-xs text-gray-500">수능 평균 백분위 {lastRun.csat_score ?? '기록 없음'}</div><div className="mt-3 flex flex-wrap gap-x-3 gap-y-1 text-[11px] text-gray-500"><span>통장 {formatKrw(lastRun.stats.money ?? 0)}</span><span>체력 나이 {fitnessAge(2026 - lastRun.birth_year, lastRun.stats.health)}세</span><span>인연 {lastRun.stats.friends}</span><span>지능 {lastRun.stats.intelligence ?? 0}/100</span><span>리더십 {lastRun.stats.leadership ?? 0}</span></div></div>}
         <div className="mt-6 rounded-2xl border border-white/10 bg-white/[0.025] p-4 text-left">
           <h3 className="mb-3 text-sm font-black">전체 회원의 지난 인생</h3>
+          {topRuns.length > 0 && <div className="mb-4 rounded-xl border border-amber-300/20 bg-amber-300/[0.06] p-3"><h4 className="mb-2 text-xs font-black text-amber-200">종합 점수 TOP 3</h4><ol className="grid gap-2 sm:grid-cols-3">{topRuns.map((run, index) => <li key={`top-${run.id}`} className="rounded-lg bg-black/20 p-3"><div className="flex items-center justify-between"><strong className="text-sm">{index + 1}위 · {run.player_name}</strong><span className="font-mono text-xs text-amber-200">{overallScore(run.stats)}점</span></div><p className="mt-1 text-[11px] text-gray-500">{run.occupation || '직업 없이 지냄'}</p></li>)}</ol></div>}
           {otherRuns.length ? <div className="max-h-96 space-y-2 overflow-y-auto">{otherRuns.map(run => <details key={run.id} className="rounded-xl border border-white/10 bg-black/20">
-            <summary className="flex cursor-pointer list-none flex-wrap items-center gap-2 px-3 py-3"><strong>{run.player_name}</strong><span className="ml-auto text-xs font-bold text-brand">{run.ending}</span></summary>
+            <summary className="cursor-pointer list-none px-3 py-3"><strong>{run.player_name}</strong><div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-gray-300"><span>직업 {run.occupation || '직업 없이 지냄'}</span><span>돈 {formatKrw(run.stats.money ?? 0)}</span><span>지능 {run.stats.intelligence ?? 0}/100</span></div><p className="mt-2 text-[11px] leading-5 text-gray-500">중 {run.middleSchool || '기록 없음'} · 고 {run.highSchool || '기록 없음'} · 대 {run.university || '기록 없음'}</p></summary>
             <div className="border-t border-white/10 px-3 py-3 text-xs text-gray-400">
-              <p>{run.birth_year}년생 · {run.area} · {run.university || '대학 정보 없음'} {run.major || ''} · {run.occupation || '직업 없이 지냄'}</p>
+              <p className="font-bold text-gray-200">{run.ending} · 종합 점수 {overallScore(run.stats)}점</p><p className="mt-1">{run.birth_year}년생 · {run.area} · 전공 {run.major || '기록 없음'} · 수능 평균 백분위 {run.csat_score ?? '기록 없음'}</p>
               <SavedScoreBreakdown stats={run.stats} csatScore={run.csat_score} age={2026 - run.birth_year} />
               <p className="mb-2 mt-4 text-[10px] font-black text-gray-500">인생 경로와 선택</p>
               <ol className="grid gap-2 sm:grid-cols-2">{run.scenes.map((scene, index) => <li key={`${run.id}-path-${index}`} className="rounded-lg bg-black/20 p-2 text-[11px]"><strong className="text-gray-300">{String(index + 1).padStart(2, '0')} · {scene}</strong><p className="mt-1 leading-4 text-gray-500">선택 · {run.choices[index] || '기록 없음'}</p></li>)}</ol>
