@@ -8,8 +8,9 @@ type StoredRun = {
   birth_year: number;
   area: '양천구' | '구로구' | '강서구';
   occupation: string;
+  university: string;
   ending: string;
-  stats: { cash: number; health: number; friends: number; nerve: number };
+  stats: { cash: number; health: number; friends: number; nerve: number; wisdom: number; luck: number; leadership: number };
   scenes: string[];
   choices: string[];
   created_at: string;
@@ -21,7 +22,7 @@ const isUuid = (value: unknown): value is string => typeof value === 'string' &&
 const isStatRecord = (value: unknown): value is StoredRun['stats'] => {
   if (!value || typeof value !== 'object') return false;
   const stats = value as Record<string, unknown>;
-  return ['cash', 'health', 'friends', 'nerve'].every(key => Number.isInteger(stats[key]) && (stats[key] as number) >= 0 && (stats[key] as number) <= 10);
+  return ['cash', 'health', 'friends', 'nerve', 'wisdom', 'luck', 'leadership'].every(key => Number.isInteger(stats[key]) && (stats[key] as number) >= 0 && (stats[key] as number) <= 10);
 };
 
 async function readAllRuns(): Promise<StoredRun[]> {
@@ -73,9 +74,10 @@ export async function POST(request: Request) {
     const body = await request.json();
     if (!isUuid(body.runId) || ![1996, 1997].includes(body.birthYear) ||
       !['양천구', '구로구', '강서구'].includes(body.area) || typeof body.occupation !== 'string' || !body.occupation.trim() || body.occupation.length > 80 ||
+      typeof body.university !== 'string' || !body.university.trim() || body.university.length > 100 ||
       typeof body.ending !== 'string' || !body.ending.trim() || body.ending.length > 80 || !isStatRecord(body.stats) ||
-      !Array.isArray(body.scenes) || body.scenes.length !== 8 || body.scenes.some((value: unknown) => typeof value !== 'string' || value.length > 120) ||
-      !Array.isArray(body.choices) || body.choices.length !== 8 || body.choices.some((value: unknown) => typeof value !== 'string' || value.length > 120)) {
+      !Array.isArray(body.scenes) || body.scenes.length < 8 || body.scenes.length > 11 || body.scenes.some((value: unknown) => typeof value !== 'string' || value.length > 120) ||
+      !Array.isArray(body.choices) || body.choices.length !== body.scenes.length || body.choices.some((value: unknown) => typeof value !== 'string' || value.length > 120)) {
       return Response.json({ error: '게임 결과를 확인해 주세요.' }, { status: 400 });
     }
     const db = galleryClient();
@@ -89,6 +91,7 @@ export async function POST(request: Request) {
       birth_year: body.birthYear,
       area: body.area,
       occupation: body.occupation.trim(),
+      university: body.university.trim(),
       ending: body.ending.trim(),
       stats: body.stats,
       scenes: body.scenes,
