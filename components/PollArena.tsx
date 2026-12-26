@@ -80,9 +80,9 @@ export default function PollArena({ poll, me, onlineMemberIds, locked, onChoice 
     const r = event.currentTarget.getBoundingClientRect();
     move({ x: (event.clientX - r.left) / r.width, y: (event.clientY - r.top) / r.height });
   };
-  const counts = { agree: 0, disagree: 0 };
-  poll.votes.forEach(v => { counts[v.choice]++; });
   const onlineVoters = poll.votes.filter(v => v.member.id === me?.id || onlineMemberIds.includes(v.member.id));
+  const counts = { agree: 0, disagree: 0 };
+  onlineVoters.forEach(v => { counts[v.choice]++; });
   return <div ref={board} tabIndex={locked || !me ? -1 : 0} role="group" aria-label="투표판. 클릭하거나 터치하여 이동하세요."
     onPointerDown={e => { if (locked || e.button !== 0) return; e.currentTarget.setPointerCapture(e.pointerId); pointAt(e); }}
     onPointerMove={e => { if (e.currentTarget.hasPointerCapture(e.pointerId)) pointAt(e); }}
@@ -97,6 +97,7 @@ export default function PollArena({ poll, me, onlineMemberIds, locked, onChoice 
         className={side === 'agree' ? 'bg-emerald-500/15' : 'bg-rose-500/15'}>
         <div className={`pt-4 text-center ${side === 'agree' ? 'text-emerald-300' : 'text-rose-300'}`}>
           <div className="text-sm font-bold">{side === 'agree' ? '찬성' : '반대'}</div>
+          <div className="mt-1 text-[10px] font-medium text-white/45">현재 접속 기준</div>
           <div className="text-3xl font-black tabular-nums">{counts[side]}명</div>
         </div>
       </div>)}
