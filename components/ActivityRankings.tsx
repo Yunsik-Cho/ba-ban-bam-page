@@ -25,7 +25,7 @@ export default function ActivityRankings({ token }: { token: string }) {
     return () => { active = false; };
   }, [token, retry]);
   const ranked: RankedMember[] = [...(members || [])]
-    .map(member => ({ ...member, total: member.upload + member.like + member.comment + member.visit }))
+    .map(member => ({ ...member, total: member.upload + member.like + member.comment + member.visit * 0.1 }))
     .sort((a, b) => b.total - a.total || a.name.localeCompare(b.name) || a.id.localeCompare(b.id));
   const columns: Kind[] = ['upload', 'like', 'comment', 'visit'];
   const medals = [
@@ -35,7 +35,7 @@ export default function ActivityRankings({ token }: { token: string }) {
   ];
   return <section className="mt-12 border-t border-white/10 pt-8">
     <h2 className="text-2xl font-black">활동 명예의 전당</h2>
-    <p className="mt-2 text-sm text-gray-400">승인된 회원의 활동 수치와 종합 점수입니다. 종합 점수는 이미지, 좋아요, 댓글, 접속 수의 합입니다.</p>
+    <p className="mt-2 text-sm text-gray-400">승인된 회원의 활동 수치와 종합 점수입니다. 이미지·좋아요·댓글은 건당 1점, 접속은 건당 0.1점으로 계산합니다.</p>
     {error && <p role="alert" className="mt-4 text-rose-300">{error} <button className="font-bold underline" onClick={() => setRetry(n => n + 1)}>다시 시도</button></p>}
     {!members && !error && <p role="status" className="mt-4">활동 통계를 불러오는 중…</p>}
     {members && !members.length && <p className="mt-4 text-gray-400">표시할 회원이 없습니다.</p>}
@@ -56,7 +56,7 @@ export default function ActivityRankings({ token }: { token: string }) {
               : <span className="pl-2 font-bold tabular-nums text-gray-400">{index + 1}</span>}
           </td>
           <th scope="row" className="px-4 py-3 font-bold text-white">{member.name}</th>
-          <td className="px-4 py-3 font-black tabular-nums text-brand">{member.total}점</td>
+          <td className="px-4 py-3 font-black tabular-nums text-brand">{member.total.toFixed(1)}점</td>
           {columns.map(column => <td key={column} className="px-4 py-3 tabular-nums text-gray-300">{member[column]}회</td>)}
         </tr>)}</tbody>
       </table>
