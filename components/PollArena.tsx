@@ -12,7 +12,7 @@ function Token({ member, mine = false }: { member: PollMember; mine?: boolean })
 }
 
 export default function PollArena({ poll, me, locked, onChoice }: {
-  poll: LivePoll; me: PollMember | null; locked: boolean; onChoice: (choice: PollChoice, position: PollPosition) => void;
+  poll: LivePoll; me: PollMember | null; onlineMemberIds: string[]; locked: boolean; onChoice: (choice: PollChoice, position: PollPosition) => void;
 }) {
   const myVote = poll.votes.find(vote => vote.member.id === me?.id);
   const choice = myVote?.choice || null;
@@ -82,6 +82,7 @@ export default function PollArena({ poll, me, locked, onChoice }: {
   };
   const counts = { agree: 0, disagree: 0 };
   poll.votes.forEach(v => { counts[v.choice]++; });
+  const onlineVoters = poll.votes.filter(v => v.member.id === me?.id || onlineMemberIds.includes(v.member.id));
   return <div ref={board} tabIndex={locked || !me ? -1 : 0} role="group" aria-label="투표판. 클릭하거나 터치하여 이동하세요."
     onPointerDown={e => { if (locked || e.button !== 0) return; e.currentTarget.setPointerCapture(e.pointerId); pointAt(e); }}
     onPointerMove={e => { if (e.currentTarget.hasPointerCapture(e.pointerId)) pointAt(e); }}
@@ -102,13 +103,13 @@ export default function PollArena({ poll, me, locked, onChoice }: {
     </div>
     <div className="pointer-events-none absolute inset-y-0 left-1/2 border-l border-dashed border-white/35" />
     {(['agree', 'disagree'] as const).map(side => {
-      const others = poll.votes.filter(v => v.choice === side && v.member.id !== me?.id && !v.position);
+      const others = onlineVoters.filter(v => v.choice === side && v.member.id !== me?.id && !v.position);
       const slots = side === 'agree' ? { left: '1%' } : { left: '51%' };
       return <div key={side} className="pointer-events-none absolute top-[20%] grid w-[48%] grid-cols-4 justify-items-center gap-y-2 sm:gap-y-3" style={slots}>
         {others.map(v => <span key={v.member.id}><Token member={v.member} /></span>)}
       </div>;
     })}
-    {poll.votes.filter(v => v.member.id !== me?.id && v.position).map(v =>
+    {onlineVoters.filter(v => v.member.id !== me?.id && v.position).map(v =>
       <div key={v.member.id} className="pointer-events-none absolute -translate-x-1/2 -translate-y-1/2"
         style={{ left: v.position!.x * 100 + '%', top: v.position!.y * 100 + '%' }}><Token member={v.member} /></div>)}
     {target && <span className="pointer-events-none absolute h-5 w-5 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white/70"

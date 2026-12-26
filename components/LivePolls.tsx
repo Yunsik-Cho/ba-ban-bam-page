@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import type { Session } from '@supabase/supabase-js';
+import type { RealtimeChannel, Session } from '@supabase/supabase-js';
 import { supabase } from '../lib/supabase';
 import PollArena from './PollArena';
 import DiamondLogo from './DiamondLogo';
@@ -25,8 +25,10 @@ export default function LivePolls({ session, onBack }: { session: Session; onBac
   const [now, setNow] = useState(Date.now);
   const [editingDelegates, setEditingDelegates] = useState(false);
   const [realtimeConnected, setRealtimeConnected] = useState(false);
+  const [onlineMemberIds, setOnlineMemberIds] = useState<string[]>([]);
   const [selectedDelegates, setSelectedDelegates] = useState<string[]>([]);
   const voteJobs = useRef(new Map<string, { choice: PollChoice | null; position?: PollPosition; version: number }>());
+  const presenceChannel = useRef<RealtimeChannel | null>(null);
   const token = session.access_token;
 
   const load = useCallback(async () => {
@@ -46,18 +48,30 @@ export default function LivePolls({ session, onBack }: { session: Session; onBac
     void load();
     const client = supabase;
     let active = true;
-    let channel: ReturnType<NonNullable<typeof client>['channel']> | null = null;
+    let channel: RealtimeChannel | null = null;
     const connect = () => {
       if (!client || !active || channel) return;
-      channel = client.channel('live-polls')
+      channel = client.channel('live-polls', { config: { presence: { key: session.user.id } } })
         .on('broadcast', { event: 'changed' }, () => { void load(); })
+        .on('presence', { event: 'sync' }, () => {
+          if (!channel) return;
+          const current = channel.presenceState<{ memberId?: string }>();
+          const ids = new Set<string>();
+          Object.values(current).flat().forEach(presence => {
+            if (presence.memberId) ids.add(presence.memberId);
+          });
+          setOnlineMemberIds([...ids]);
+        })
         .subscribe(status => {
           if (!active) return;
+          if (status === 'SUBSCRIBED') presenceChannel.current = channel;
           setRealtimeConnected(status === 'SUBSCRIBED');
           if (status === 'SUBSCRIBED') void load();
           if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT' || status === 'CLOSED') {
             const failedChannel = channel;
             channel = null;
+            presenceChannel.current = null;
+            setOnlineMemberIds([]);
             if (failedChannel) void client.removeChannel(failedChannel);
             window.setTimeout(connect, 1000);
           }
@@ -69,6 +83,8 @@ export default function LivePolls({ session, onBack }: { session: Session; onBac
       if (document.hidden) {
         if (channel) void client.removeChannel(channel);
         channel = null;
+        presenceChannel.current = null;
+        setOnlineMemberIds([]);
         setRealtimeConnected(false);
         return;
       }
@@ -81,8 +97,17 @@ export default function LivePolls({ session, onBack }: { session: Session; onBac
       document.removeEventListener('visibilitychange', onVisibility);
       setRealtimeConnected(false);
       if (client && channel) void client.removeChannel(channel);
+      presenceChannel.current = null;
+      setOnlineMemberIds([]);
     };
-  }, [load]);
+  }, [load, session.user.id]);
+
+  useEffect(() => {
+    const channel = presenceChannel.current;
+    const memberId = data?.me?.id;
+    if (!realtimeConnected || !channel || !memberId || document.hidden) return;
+    void channel.track({ memberId, onlineAt: new Date().toISOString() });
+  }, [realtimeConnected, data?.me?.id]);
 
   const closingKey = (data?.polls || []).filter(p => p.status === 'closing')
     .map(p => p.id + ':' + p.closesAt).join('|');
@@ -190,7 +215,7 @@ export default function LivePolls({ session, onBack }: { session: Session; onBac
         <span className="font-bold">투표 종료까지</span><strong className="text-4xl font-black tabular-nums">{remaining}초</strong>
       </div>}
       <p className="mt-5 text-sm text-gray-300">{locked ? '투표가 종료되어 캐릭터를 이동할 수 없습니다.' : '판을 클릭하거나 터치해 캐릭터를 이동하세요.'}</p>
-      <PollArena poll={poll} me={data?.me || null} locked={locked} onChoice={(choice, position) => vote(poll.id, choice, position)} />
+      <PollArena poll={poll} me={data?.me || null} onlineMemberIds={onlineMemberIds} locked={locked} onChoice={(choice, position) => vote(poll.id, choice, position)} />
       {locked && <div className="mt-4 rounded-2xl border border-white/10 bg-white/5 p-4" aria-live="polite">
         <p className="text-xs font-bold text-gray-400">결과 저장 중</p>
         <p className="mt-2 text-xl font-black"><span className="text-emerald-300">찬성 {agree}명</span> <span className="text-gray-500">·</span> <span className="text-rose-300">반대 {disagree}명</span></p>
@@ -209,7 +234,7 @@ export default function LivePolls({ session, onBack }: { session: Session; onBac
       </header>
       {error && <div role="alert" className="mt-4 text-sm text-red-300">{error} <button onClick={() => void load()} className="ml-2 font-bold underline">다시 불러오기</button></div>}
       <p role="status" className={`mt-4 text-xs ${realtimeConnected ? 'text-emerald-300' : 'text-amber-300'}`}>
-        {realtimeConnected ? '실시간 연결됨' : '실시간 연결 중 · 자동 새로고침으로 동기화 중'}
+        {realtimeConnected ? `실시간 연결됨 · 현재 접속 ${onlineMemberIds.length}명` : '실시간 연결 중'}
       </p>
       {data && !data.canCreate && <p className="mt-4 text-sm text-gray-400">안건 등록은 관리자와 지정된 회원이 할 수 있습니다. 모든 승인 회원은 투표할 수 있습니다.</p>}
       {data?.canCreate && <form className="mt-6 space-y-3 rounded-2xl border border-white/10 p-5" onSubmit={async event => {
