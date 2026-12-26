@@ -132,7 +132,6 @@ const universityTier: Record<string, number> = Object.fromEntries([
 function universityChoices(study: number): Choice[] {
   const target = Math.min(5, 1 + Math.floor(study / 2));
   const lanes = [Math.min(5, target + 1), target, Math.max(1, target - 1)];
-  const labels = ['상향', '적정', '안정'];
   const picked = new Set<string>();
   return lanes.map((tier, index) => {
     const pool = universities.filter(name => (universityTier[name] || 1) === tier && !picked.has(name));
@@ -141,7 +140,7 @@ function universityChoices(study: number): Choice[] {
     const name = choices[Math.floor(Math.random() * choices.length)];
     picked.add(name);
     return {
-      title: `[${labels[index]} 지원] ${name}`,
+      title: `${name}에 지원한다`,
       university: name,
       line: `${name}을(를) 선택했다. 지금까지 쌓은 공부 습관과 지원 전략을 바탕으로 새 캠퍼스 생활을 시작한다.`,
       delta: index === 0 ? { study: 1, nerve: 1, luck: 1 } : index === 1 ? { study: 1, wisdom: 1 } : { health: 1, wisdom: 1 },
@@ -315,15 +314,12 @@ export default function LifeScenario({ onBack, memberName, avatarUrl, token, onL
             <span className="rounded-full bg-brand/15 px-3 py-1.5 text-xs font-black text-brand">{chapter.tag}</span>
             <h2 className="mt-5 text-3xl font-black leading-tight sm:text-4xl">{chapter.title}</h2>
             {schoolForStep && <p className="mt-3 flex items-center gap-2 text-sm font-bold text-orange-200"><GraduationCap size={17} />{schoolForStep} 입학</p>}
-            {chapter.tag === '국내 대학 입학' && <p className="mt-3 flex items-center gap-2 text-sm font-bold text-orange-200"><GraduationCap size={17} />서울·경기·인천 70여 개 대학 중 이번 인생의 선택지</p>}
+            {chapter.tag === '국내 대학 입학' && <p className="mt-3 flex items-center gap-2 text-sm font-bold text-orange-200"><GraduationCap size={17} />어떤 캠퍼스에서 다음 이야기를 시작할까?</p>}
             {chapter.tag === '군 복무' && <p className="mt-3 flex items-center gap-2 text-sm font-bold text-orange-200"><Shield size={17} />입대부터 전역까지 약 18개월의 시간 점프</p>}
-            {chapter.tag === '첫 직장' && <p className="mt-3 text-xs font-bold text-amber-200">50개 직업 후보 중 이번 인생의 선택지 3개를 무작위로 골랐어.</p>}
             <p className="mt-6 max-w-2xl text-base leading-8 text-gray-300">{chapter.story}</p>
             <div className="mt-8 grid gap-3">
-              {chapter.tag === '국내 대학 입학' && <p className="mb-4 text-xs leading-5 text-gray-400">현재 학업 수준 <strong className="text-violet-200">{stats.study}/10</strong>을 기준으로 게임 내 지원 난이도를 나눴어. 학과와 전형별 실제 입결과는 다를 수 있어.</p>}
               {shownChoices.map((choice, index) => <button key={choice.title} onClick={() => choose(choice)} className="group rounded-2xl border border-white/10 bg-white/[0.035] p-4 text-left transition hover:border-brand/50 hover:bg-brand/[0.06] sm:p-5">
                 <span className="flex items-center gap-3"><span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-white/10 font-mono text-xs font-black text-brand">0{index + 1}</span><strong className="text-base sm:text-lg">{choice.title}</strong><ArrowRight className="ml-auto shrink-0 text-gray-600 transition group-hover:translate-x-1 group-hover:text-brand" size={18} /></span>
-                <span className="mt-2 block pl-11 text-xs leading-5 text-gray-500">선택하면 인생 스탯이 달라집니다.</span>
               </button>)}
             </div>
           </article>
