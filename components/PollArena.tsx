@@ -11,7 +11,7 @@ function Token({ member, mine = false }: { member: PollMember; mine?: boolean })
       : 'border-white/25 bg-neutral-800 text-white'}`}>{Array.from(member.name).slice(0, 3).join('')}</span>;
 }
 
-export default function PollArena({ poll, me, locked, onChoice }: {
+export default function PollArena({ poll, me, onlineMemberIds, locked, onChoice }: {
   poll: LivePoll; me: PollMember | null; onlineMemberIds: string[]; locked: boolean; onChoice: (choice: PollChoice, position: PollPosition) => void;
 }) {
   const myVote = poll.votes.find(vote => vote.member.id === me?.id);
