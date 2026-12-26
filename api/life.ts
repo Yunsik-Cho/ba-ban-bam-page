@@ -10,7 +10,7 @@ type StoredRun = {
   occupation: string;
   university: string;
   ending: string;
-  stats: { cash: number; health: number; friends: number; nerve: number; wisdom: number; luck: number; leadership: number };
+  stats: { cash: number; health: number; friends: number; nerve: number; wisdom: number; luck: number; leadership: number; study: number };
   scenes: string[];
   choices: string[];
   created_at: string;
@@ -22,7 +22,7 @@ const isUuid = (value: unknown): value is string => typeof value === 'string' &&
 const isStatRecord = (value: unknown): value is StoredRun['stats'] => {
   if (!value || typeof value !== 'object') return false;
   const stats = value as Record<string, unknown>;
-  return ['cash', 'health', 'friends', 'nerve', 'wisdom', 'luck', 'leadership'].every(key => Number.isInteger(stats[key]) && (stats[key] as number) >= 0 && (stats[key] as number) <= 10);
+  return ['cash', 'health', 'friends', 'nerve', 'wisdom', 'luck', 'leadership', 'study'].every(key => Number.isInteger(stats[key]) && (stats[key] as number) >= 0 && (stats[key] as number) <= 10);
 };
 
 async function readAllRuns(): Promise<StoredRun[]> {

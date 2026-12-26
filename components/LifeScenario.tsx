@@ -3,7 +3,7 @@ import { ArrowRight, Brain, GraduationCap, Heart, RotateCcw, Shield, Sparkles, W
 import DiamondLogo from './DiamondLogo';
 
 type Area = '양천구' | '구로구' | '강서구';
-type Stats = { cash: number; health: number; friends: number; nerve: number; wisdom: number; luck: number; leadership: number };
+type Stats = { cash: number; health: number; friends: number; nerve: number; wisdom: number; luck: number; leadership: number; study: number };
 type Choice = { title: string; line: string; delta: Partial<Stats>; occupation?: string; university?: string };
 type Chapter = { age: number; title: string; tag: string; story: string; choices: Choice[] };
 type SavedRun = { id: string; player_name: string; birth_year: number; area: Area; occupation: string; university?: string; ending: string; stats: Stats; scenes: string[]; choices: string[]; created_at: string };
@@ -18,17 +18,17 @@ const chapters: Chapter[] = [
   { age: 8, title: '첫 등교, 첫 눈치', tag: '초등학교 입학', story: '새 책가방은 빳빳하고, 급식 줄은 생각보다 길다. 쉬는 시간 10분 안에 친구도 사귀고 운동장도 한 바퀴 돌 수 있을까?', choices: [
     { title: '먼저 인사하고 공 차기', line: '“너 축구 잘해?” 그 말 한마디로 반 친구 셋이 생겼다.', delta: { friends: 2, health: 1 } },
     { title: '준비물을 빌려주고 친해지기', line: '풀을 빌려줬더니 다음 날 색종이 한 뭉치가 돌아왔다.', delta: { friends: 1, nerve: 1 } },
-    { title: '급식 메뉴를 외워 인기 얻기', line: '오늘의 돈가스 정보를 가장 먼저 전하는 급식 레이더가 됐다.', delta: { nerve: 2, friends: 1 } },
+    { title: '급식 메뉴를 외워 인기 얻기', line: '오늘의 돈가스 정보를 가장 먼저 전하는 급식 레이더가 됐다.', delta: { nerve: 2, friends: 1, study: 1 } },
   ] },
   { age: 14, title: '중학생의 자존심', tag: '중학교 졸업', story: '키는 크는 것 같은데 교복 바지는 그대로다. 시험 기간에 친구가 PC방 단체전을 제안했다. 우정과 내일의 나, 둘 다 챙길 방법은?', choices: [
     { title: '한 판만 하고 같이 귀가', line: '한 판이 세 판이 됐지만, 집에 가는 길에 수학 공식을 서로 물었다.', delta: { friends: 2, health: -1 } },
-    { title: '도서관에서 공부하고 간식 쏘기', line: '성적표는 무난했고, 친구들은 네 간식 취향을 완벽히 알게 됐다.', delta: { cash: -1, nerve: 2, friends: 1 } },
+    { title: '도서관에서 공부하고 간식 쏘기', line: '성적표는 무난했고, 친구들은 네 간식 취향을 완벽히 알게 됐다.', delta: { cash: -1, nerve: 2, friends: 1, study: 3 } },
     { title: '동아리 공연에 올인', line: '실수로 박자를 놓쳤지만 박수는 제일 크게 받았다.', delta: { health: 1, nerve: 2, friends: 1 } },
   ] },
   { age: 17, title: '고3, 시간은 상대평가', tag: '고등학교 졸업', story: '모의고사 성적표가 나왔다. 담임은 현실적인 선택을 권하고, 친구는 “일단 원서는 질러보자”고 한다.', choices: [
-    { title: '정시까지 정공법으로 간다', line: '계획표를 세웠다. 첫날부터 색깔 펜을 고르는 데 한 시간이 들었다.', delta: { nerve: 2, health: -1 } },
-    { title: '내가 좋아하는 분야를 찾아본다', line: '관심 학과를 찾았고, 진로 설명회에서 질문을 세 개나 했다.', delta: { nerve: 2, friends: 1 } },
-    { title: '친구들과 서로 면접 연습', line: '“자기소개 해보세요”를 백 번 들은 뒤, 친구 이름을 자기소개에 넣을 뻔했다.', delta: { friends: 2, nerve: 1 } },
+    { title: '정시까지 정공법으로 간다', line: '계획표를 세웠다. 첫날부터 색깔 펜을 고르는 데 한 시간이 들었다.', delta: { nerve: 2, health: -1, study: 3 } },
+    { title: '내가 좋아하는 분야를 찾아본다', line: '관심 학과를 찾았고, 진로 설명회에서 질문을 세 개나 했다.', delta: { nerve: 2, friends: 1, study: 2 } },
+    { title: '친구들과 서로 면접 연습', line: '“자기소개 해보세요”를 백 번 들은 뒤, 친구 이름을 자기소개에 넣을 뻔했다.', delta: { friends: 2, nerve: 1, study: 1 } },
   ] },
   { age: 20, title: '대학 새내기, 자유의 무게', tag: '국내 대학 입학', story: '합격 알림이 도착했다. 통학 시간, 전공, 동아리와 축제까지 전부 처음이다. 첫 학기 계획을 골라보자.', choices: [
     { title: '중앙대에서 전공과 동아리 둘 다', line: '수업 끝나면 동아리방. 집에 가는 막차 시간도 외웠다.', delta: { friends: 2, health: -1, nerve: 1 } },
@@ -109,7 +109,7 @@ const occupations = [
 ];
 
 const universities = [
-  '서울대학교', '연세대학교', '고려대학교', '한양대학교', '성균관대학교 서울캠퍼스', '중앙대학교', '경희대학교 서울캠퍼스', '한국외국어대학교 서울캠퍼스',
+  '서울대학교', '연세대학교', '고려대학교', '서강대학교', '한양대학교', '성균관대학교 서울캠퍼스', '중앙대학교', '경희대학교 서울캠퍼스', '한국외국어대학교 서울캠퍼스',
   '서울시립대학교', '건국대학교', '동국대학교', '홍익대학교', '국민대학교', '숭실대학교', '세종대학교', '광운대학교', '명지대학교 인문캠퍼스',
   '상명대학교 서울캠퍼스', '서울과학기술대학교', '숙명여자대학교', '이화여자대학교', '성신여자대학교', '서울여자대학교', '동덕여자대학교',
   '덕성여자대학교', '삼육대학교', '서경대학교', '한성대학교', '서울교육대학교', '한국체육대학교', '추계예술대학교', '성공회대학교',
@@ -120,6 +120,34 @@ const universities = [
   '가톨릭대학교', '서울신학대학교', '안양대학교', '성결대학교', '한세대학교', '루터대학교', '동양대학교 북서울캠퍼스', '경동대학교 메트로폴캠퍼스',
   '인천대학교', '인하대학교', '인천가톨릭대학교', '경인교육대학교 인천캠퍼스', '청운대학교 인천캠퍼스', '인천재능대학교',
 ];
+
+// 게임 안에서만 쓰는 대략적인 지원 난이도 구간입니다. 실제 입결은 전공과 전형에 따라 달라집니다.
+const universityTier: Record<string, number> = Object.fromEntries([
+  ...['서울대학교', '연세대학교', '고려대학교', '서강대학교', '성균관대학교 서울캠퍼스', '한양대학교', '이화여자대학교'].map(name => [name, 5]),
+  ...['중앙대학교', '경희대학교 서울캠퍼스', '한국외국어대학교 서울캠퍼스', '서울시립대학교', '건국대학교', '동국대학교', '홍익대학교', '숙명여자대학교', '서울과학기술대학교', '아주대학교', '인하대학교', '성균관대학교 자연과학캠퍼스', '한양대학교 ERICA', '경희대학교 국제캠퍼스'].map(name => [name, 4]),
+  ...['국민대학교', '숭실대학교', '세종대학교', '광운대학교', '명지대학교 인문캠퍼스', '상명대학교 서울캠퍼스', '성신여자대학교', '서울여자대학교', '서울교육대학교', '한국체육대학교', '단국대학교 죽전캠퍼스', '한국외국어대학교 글로벌캠퍼스', '가천대학교', '한국항공대학교', '한국공학대학교', '인천대학교', '경기대학교 수원캠퍼스'].map(name => [name, 3]),
+  ...['동덕여자대학교', '덕성여자대학교', '삼육대학교', '서경대학교', '한성대학교', '수원대학교', '용인대학교', '강남대학교', '을지대학교', '한경국립대학교', '가톨릭대학교', '안양대학교', '성결대학교', '한세대학교', '서울신학대학교', '추계예술대학교'].map(name => [name, 2]),
+].map(([name, tier]) => [String(name), Number(tier)]));
+
+function universityChoices(study: number): Choice[] {
+  const target = Math.min(5, 1 + Math.floor(study / 2));
+  const lanes = [Math.min(5, target + 1), target, Math.max(1, target - 1)];
+  const labels = ['상향', '적정', '안정'];
+  const picked = new Set<string>();
+  return lanes.map((tier, index) => {
+    const pool = universities.filter(name => (universityTier[name] || 1) === tier && !picked.has(name));
+    const fallback = universities.filter(name => !picked.has(name));
+    const choices = pool.length ? pool : fallback;
+    const name = choices[Math.floor(Math.random() * choices.length)];
+    picked.add(name);
+    return {
+      title: `[${labels[index]} 지원] ${name}`,
+      university: name,
+      line: `${name}을(를) 선택했다. 지금까지 쌓은 공부 습관과 지원 전략을 바탕으로 새 캠퍼스 생활을 시작한다.`,
+      delta: index === 0 ? { study: 1, nerve: 1, luck: 1 } : index === 1 ? { study: 1, wisdom: 1 } : { health: 1, wisdom: 1 },
+    };
+  });
+}
 
 const events: Chapter[] = [
   { age: 12, title: '비 오는 날의 우산 동맹', tag: '돌발 이벤트', story: '하교 직전 비가 쏟아졌다. 우산은 하나뿐이고 집 방향은 셋으로 갈린다.', choices: [{ title: '우산을 양보하고 같이 뛰기', line: '운동화는 젖었지만 친구와 웃으며 집에 도착했다.', delta: { friends: 2, health: -1, leadership: 1 } }, { title: '비 피할 곳과 귀가 순서를 정하기', line: '편의점 처마 밑에서 작전을 짰다. 이런 날엔 판단력이 빛난다.', delta: { wisdom: 2, nerve: 1 } }, { title: '근처에서 우산을 더 사 오기', line: '용돈은 줄었지만 우산 대여 시스템의 창시자로 불렸다.', delta: { cash: -1, friends: 1, leadership: 1 } }] },
@@ -136,14 +164,7 @@ function makeChapters(): Chapter[] {
     const variants = storyVariants[index];
     const variant = variants[Math.floor(Math.random() * variants.length)];
     const next = { ...chapter, ...variant };
-    if (index === 3) {
-      const choices = [...universities].sort(() => Math.random() - 0.5).slice(0, 3).map((university, choiceIndex) => ({
-        title: `${university}에 합격`, university,
-        line: [`전공 수업과 동아리를 오가며 나만의 캠퍼스 루트를 만들었다.`, `통학길에 익숙해지기도 전에 축제 일정부터 외웠다.`, `새로운 사람과 분야를 만나 진로의 폭이 넓어졌다.`][choiceIndex],
-        delta: [{ wisdom: 2, friends: 1 }, { nerve: 2, luck: 1 }, { friends: 2, leadership: 1 }][choiceIndex],
-      }));
-      return { ...next, choices };
-    }
+    if (index === 3) return { ...next, choices: [] };
     if (index === 5) {
       const shuffledJobs = [...occupations].sort(() => Math.random() - 0.5).slice(0, 3);
       return { ...next, choices: shuffledJobs.map((job, jobIndex) => ({
@@ -165,7 +186,7 @@ function makeChapters(): Chapter[] {
 }
 
 const clampStat = (value: number) => Math.max(0, Math.min(10, value));
-const initialStats: Stats = { cash: 4, health: 6, friends: 3, nerve: 3, wisdom: 2, luck: 3, leadership: 2 };
+const initialStats: Stats = { cash: 4, health: 6, friends: 3, nerve: 3, wisdom: 2, luck: 3, leadership: 2, study: 2 };
 
 export default function LifeScenario({ onBack, memberName, avatarUrl, token, onLogin }: { onBack: () => void; memberName: string | null; avatarUrl: string | null; token: string | null; onLogin: () => void }) {
   const [started, setStarted] = useState(false);
@@ -189,6 +210,7 @@ export default function LifeScenario({ onBack, memberName, avatarUrl, token, onL
   const currentAge = 2026 - birthYear;
   const schoolForStep = step === 0 ? schoolSet.elementary[schoolIndex] : step === 1 ? schoolSet.middle[schoolIndex] : step === 2 ? schoolSet.high[schoolIndex] : '';
   const chapter = activeChapters[step];
+  const shownChoices = chapter?.tag === '국내 대학 입학' ? universityChoices(stats.study) : chapter?.choices || [];
   const displayAge = step === activeChapters.length - 1 ? currentAge : chapter?.age;
   const ending = useMemo(() => {
     const entries = Object.entries(stats) as [keyof Stats, number][];
@@ -204,6 +226,7 @@ export default function LifeScenario({ onBack, memberName, avatarUrl, token, onL
       wisdom: ['인생 전략가', '급할수록 한 번 더 생각했다. 친구들이 중요한 선택 앞에서 네게 먼저 연락한다.'],
       luck: ['타이밍의 달인', '뜻밖의 기회를 놓치지 않았다. 우연히 만난 행운도 네가 움직여서 찾아왔다.'],
       leadership: ['든든한 총대 담당', '필요한 순간 먼저 나서서 사람들을 모았다. 어느새 모두가 네 판단을 믿는다.'],
+      study: ['꾸준히 쌓은 공부 실력', '계속 배우고 준비한 힘으로 자기 길을 만들었다. 계획표는 가끔 밀렸지만 결국 해냈다.'],
     };
     return titles[highest];
   }, [stats]);
@@ -250,6 +273,7 @@ export default function LifeScenario({ onBack, memberName, avatarUrl, token, onL
       wisdom: clampStat(previous.wisdom + (choice.delta.wisdom || 0)),
       luck: clampStat(previous.luck + (choice.delta.luck || 0)),
       leadership: clampStat(previous.leadership + (choice.delta.leadership || 0)),
+      study: clampStat(previous.study + (choice.delta.study || 0)),
     }));
     setHistory(previous => [...previous, choice.title]);
     setLastLine(choice.line);
@@ -296,7 +320,8 @@ export default function LifeScenario({ onBack, memberName, avatarUrl, token, onL
             {chapter.tag === '첫 직장' && <p className="mt-3 text-xs font-bold text-amber-200">50개 직업 후보 중 이번 인생의 선택지 3개를 무작위로 골랐어.</p>}
             <p className="mt-6 max-w-2xl text-base leading-8 text-gray-300">{chapter.story}</p>
             <div className="mt-8 grid gap-3">
-              {chapter.choices.map((choice, index) => <button key={choice.title} onClick={() => choose(choice)} className="group rounded-2xl border border-white/10 bg-white/[0.035] p-4 text-left transition hover:border-brand/50 hover:bg-brand/[0.06] sm:p-5">
+              {chapter.tag === '국내 대학 입학' && <p className="mb-4 text-xs leading-5 text-gray-400">현재 학업 수준 <strong className="text-violet-200">{stats.study}/10</strong>을 기준으로 게임 내 지원 난이도를 나눴어. 학과와 전형별 실제 입결과는 다를 수 있어.</p>}
+              {shownChoices.map((choice, index) => <button key={choice.title} onClick={() => choose(choice)} className="group rounded-2xl border border-white/10 bg-white/[0.035] p-4 text-left transition hover:border-brand/50 hover:bg-brand/[0.06] sm:p-5">
                 <span className="flex items-center gap-3"><span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-white/10 font-mono text-xs font-black text-brand">0{index + 1}</span><strong className="text-base sm:text-lg">{choice.title}</strong><ArrowRight className="ml-auto shrink-0 text-gray-600 transition group-hover:translate-x-1 group-hover:text-brand" size={18} /></span>
                 <span className="mt-2 block pl-11 text-xs leading-5 text-gray-500">선택하면 인생 스탯이 달라집니다.</span>
               </button>)}
@@ -304,7 +329,7 @@ export default function LifeScenario({ onBack, memberName, avatarUrl, token, onL
           </article>
           <aside className="h-fit rounded-[1.5rem] border border-white/10 bg-neutral-900/80 p-5">
             <div className="flex items-center justify-between"><h3 className="font-black">인생 현황</h3><span className="text-xs text-gray-500">{currentAge}세 예정</span></div>
-            <div className="mt-5 space-y-4">{[[Wallet, '통장', 'cash', 'text-amber-300'], [Heart, '체력', 'health', 'text-rose-300'], [Users, '인연', 'friends', 'text-sky-300'], [Shield, '배짱', 'nerve', 'text-emerald-300'], [Brain, '지혜', 'wisdom', 'text-violet-300'], [Sparkles, '운', 'luck', 'text-cyan-300'], [Crown, '리더십', 'leadership', 'text-orange-300']].map(([Icon, label, key, color]) => <div key={String(key)}><div className="mb-1.5 flex items-center justify-between text-xs"><span className={`flex items-center gap-2 font-bold ${String(color)}`}><Icon size={15} />{String(label)}</span><span className="font-mono text-gray-400">{stats[key as keyof Stats]}/10</span></div><div className="h-1.5 overflow-hidden rounded-full bg-white/10"><div className={`h-full rounded-full bg-current ${String(color)} transition-all`} style={{ width: `${stats[key as keyof Stats] * 10}%` }} /></div></div>)}</div>
+            <div className="mt-5 space-y-4">{[[Wallet, '통장', 'cash', 'text-amber-300'], [Heart, '체력', 'health', 'text-rose-300'], [Users, '인연', 'friends', 'text-sky-300'], [Shield, '배짱', 'nerve', 'text-emerald-300'], [Brain, '학업', 'study', 'text-violet-300'], [Brain, '지혜', 'wisdom', 'text-indigo-300'], [Sparkles, '운', 'luck', 'text-cyan-300'], [Crown, '리더십', 'leadership', 'text-orange-300']].map(([Icon, label, key, color]) => <div key={String(key)}><div className="mb-1.5 flex items-center justify-between text-xs"><span className={`flex items-center gap-2 font-bold ${String(color)}`}><Icon size={15} />{String(label)}</span><span className="font-mono text-gray-400">{stats[key as keyof Stats]}/10</span></div><div className="h-1.5 overflow-hidden rounded-full bg-white/10"><div className={`h-full rounded-full bg-current ${String(color)} transition-all`} style={{ width: `${stats[key as keyof Stats] * 10}%` }} /></div></div>)}</div>
             {lastLine && <p className="mt-5 rounded-xl border border-brand/15 bg-brand/5 p-3 text-xs leading-5 text-gray-300">{lastLine}</p>}
           </aside>
         </div>
@@ -314,7 +339,7 @@ export default function LifeScenario({ onBack, memberName, avatarUrl, token, onL
         <h2 className="mt-3 text-3xl font-black sm:text-5xl">{ending[0]}</h2>
         <p className="mt-3 text-sm font-bold text-amber-200">{university} · {occupation}</p>
         <p className="mx-auto mt-4 max-w-xl text-sm leading-7 text-gray-300">{ending[1]}</p>
-        <div className="mx-auto mt-7 grid max-w-3xl grid-cols-2 gap-3 sm:grid-cols-4">{[[Wallet, '통장', stats.cash], [Heart, '체력', stats.health], [Users, '인연', stats.friends], [Shield, '배짱', stats.nerve], [Brain, '지혜', stats.wisdom], [Sparkles, '운', stats.luck], [Crown, '리더십', stats.leadership]].map(([Icon, label, value]) => <div key={String(label)} className="rounded-xl border border-white/10 bg-black/20 p-4"><Icon className="mx-auto mb-2 text-brand" size={18} /><strong className="block text-xl">{String(value)}<small className="ml-1 text-xs text-gray-500">/10</small></strong><span className="text-xs text-gray-500">{String(label)}</span></div>)}</div>
+        <div className="mx-auto mt-7 grid max-w-3xl grid-cols-2 gap-3 sm:grid-cols-4">{[[Wallet, '통장', stats.cash], [Heart, '체력', stats.health], [Users, '인연', stats.friends], [Shield, '배짱', stats.nerve], [Brain, '학업', stats.study], [Brain, '지혜', stats.wisdom], [Sparkles, '운', stats.luck], [Crown, '리더십', stats.leadership]].map(([Icon, label, value]) => <div key={String(label)} className="rounded-xl border border-white/10 bg-black/20 p-4"><Icon className="mx-auto mb-2 text-brand" size={18} /><strong className="block text-xl">{String(value)}<small className="ml-1 text-xs text-gray-500">/10</small></strong><span className="text-xs text-gray-500">{String(label)}</span></div>)}</div>
         <div className="mt-7 rounded-xl border border-white/10 bg-black/20 p-4 text-left"><p className="mb-3 text-xs font-black text-gray-400">인생 하이라이트</p><ol className="space-y-2">{history.map((item, index) => <li key={`${index}-${item}`} className="flex gap-3 text-xs text-gray-300"><span className="font-mono text-brand">{String(index + 1).padStart(2, '0')}</span>{item}</li>)}</ol></div>
         <p role="status" className={`mt-4 text-sm ${saveStatus === 'error' ? 'text-rose-300' : 'text-emerald-300'}`}>{saveStatus === 'saving' ? '결과를 기록하고 있습니다…' : saveStatus === 'saved' ? '결과를 기록했습니다.' : saveStatus === 'error' ? saveError || '결과를 저장하지 못했습니다.' : ''}</p>
         <button onClick={restart} className="mt-7 inline-flex items-center gap-2 rounded-xl bg-brand px-6 py-3 font-black"><RotateCcw size={17} /> 다시 살아보기</button>
@@ -322,7 +347,7 @@ export default function LifeScenario({ onBack, memberName, avatarUrl, token, onL
           <div className="mb-3 flex items-end justify-between"><div><p className="text-[10px] font-black uppercase tracking-[0.25em] text-brand">Babanbam Records</p><h3 className="mt-1 text-xl font-black">회원별 인생 결과</h3></div><span className="text-xs text-gray-500">전체 {runs.length}회</span></div>
           <div className="space-y-2">{runs.map(run => <details key={run.id} className="group rounded-xl border border-white/10 bg-black/20">
             <summary className="flex cursor-pointer list-none flex-wrap items-center gap-2 px-4 py-3 sm:gap-4"><strong className="min-w-20">{run.player_name}</strong><span className="text-xs text-gray-400">{run.birth_year}년생 · {2026 - run.birth_year}세 · {run.area}</span><span className="ml-auto text-sm font-bold text-brand">{run.ending}</span><time className="w-full text-right text-[10px] text-gray-600 sm:w-auto">{new Date(run.created_at).toLocaleDateString('ko-KR')}</time></summary>
-            <div className="border-t border-white/10 px-4 py-3"><p className="mb-2 text-xs font-bold text-amber-200">{run.university || '대학 정보 없음'} · {run.occupation}</p><div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-gray-300"><span>통장 {run.stats.cash}/10</span><span>체력 {run.stats.health}/10</span><span>인연 {run.stats.friends}/10</span><span>배짱 {run.stats.nerve}/10</span><span>지혜 {run.stats.wisdom ?? 0}/10</span><span>운 {run.stats.luck ?? 0}/10</span><span>리더십 {run.stats.leadership ?? 0}/10</span></div><p className="mb-2 mt-3 text-[10px] font-black text-gray-600">이번에 펼쳐진 이야기</p><ol className="grid gap-1 sm:grid-cols-2">{run.scenes.map((scene, index) => <li key={`${run.id}-scene-${index}`} className="text-xs text-gray-500"><span className="mr-2 font-mono text-brand">{String(index + 1).padStart(2, '0')}</span>{scene}</li>)}</ol><p className="mb-2 mt-3 text-[10px] font-black text-gray-600">선택 기록</p><ol className="grid gap-1 sm:grid-cols-2">{run.choices.map((choice, index) => <li key={`${run.id}-${index}`} className="text-xs text-gray-500"><span className="mr-2 font-mono text-brand">{String(index + 1).padStart(2, '0')}</span>{choice}</li>)}</ol></div>
+            <div className="border-t border-white/10 px-4 py-3"><p className="mb-2 text-xs font-bold text-amber-200">{run.university || '대학 정보 없음'} · {run.occupation}</p><div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-gray-300"><span>통장 {run.stats.cash}/10</span><span>체력 {run.stats.health}/10</span><span>인연 {run.stats.friends}/10</span><span>배짱 {run.stats.nerve}/10</span><span>학업 {run.stats.study ?? 0}/10</span><span>지혜 {run.stats.wisdom ?? 0}/10</span><span>운 {run.stats.luck ?? 0}/10</span><span>리더십 {run.stats.leadership ?? 0}/10</span></div><p className="mb-2 mt-3 text-[10px] font-black text-gray-600">이번에 펼쳐진 이야기</p><ol className="grid gap-1 sm:grid-cols-2">{run.scenes.map((scene, index) => <li key={`${run.id}-scene-${index}`} className="text-xs text-gray-500"><span className="mr-2 font-mono text-brand">{String(index + 1).padStart(2, '0')}</span>{scene}</li>)}</ol><p className="mb-2 mt-3 text-[10px] font-black text-gray-600">선택 기록</p><ol className="grid gap-1 sm:grid-cols-2">{run.choices.map((choice, index) => <li key={`${run.id}-${index}`} className="text-xs text-gray-500"><span className="mr-2 font-mono text-brand">{String(index + 1).padStart(2, '0')}</span>{choice}</li>)}</ol></div>
           </details>)}{!runs.length && saveStatus !== 'error' && <p className="rounded-xl border border-dashed border-white/10 p-4 text-sm text-gray-500">아직 기록이 없습니다. 첫 플레이를 완료하면 여기에 결과가 쌓입니다.</p>}</div>
         </section>
       </section>}
