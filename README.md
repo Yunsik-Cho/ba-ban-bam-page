@@ -46,7 +46,6 @@ Supabase SQL Editor에서 필요한 스크립트를 실행합니다.
 2. `supabase/activity.sql`: 활동 수치와 종합 명예의 전당 데이터
 3. `supabase/auto_approve_members.sql`: 현재 설정대로 신규/대기 회원 자동 승인
 4. `supabase/dodge_game.sql`, `supabase/youth_games.sql`: 게임 기록 기능을 사용할 때
-5. `supabase/life_scenario.sql`: 인생 시나리오 결과를 회원별로 저장할 때
 
 기존 DB에서 활동 통계 접근 오류가 나면 `supabase/fix_activity_access.sql`을 추가 실행합니다. `live_polls.sql`의 1초 간격 자동 종료에는 Supabase에서 `pg_cron` 확장을 사용할 수 있어야 합니다. 이를 지원하지 않는 환경에서는 API 요청 시 종료 상태가 정리됩니다.
 
@@ -58,6 +57,7 @@ Supabase SQL Editor에서 필요한 스크립트를 실행합니다.
 - 활동 명예의 전당은 승인 회원만 포함합니다. 각 회원의 이미지, 좋아요, 댓글, 접속 수치는 그대로 표시하며 이미지·좋아요·댓글은 건당 1점, 접속은 건당 0.1점으로 합산한 종합 점수 순위를 표시합니다. 동점이면 이름과 회원 ID 순으로 정렬합니다.
 - 이미지 수는 활동 기록만 믿지 않고 Supabase 사진 저장소와 설정된 경우 기존 Vercel Blob의 실제 `pulitzer/<회원 ID>/` 사진도 확인해 누락을 보정합니다. 이전에 올린 사진도 통계에 포함됩니다.
 - 관리자 회원 삭제는 Auth 계정, 프로필, 활동 수치, 게임 순위 기록을 삭제합니다. 공개 갤러리 사진은 보존됩니다.
+- 인생 시나리오 결과는 기존 `gallery-data` Storage 버킷에 회원·플레이별 JSON으로 저장합니다. 챕터 이야기와 직업 선택은 매 플레이 무작위로 구성합니다.
 - 접속 수는 회원별 브라우저 탭 세션을 한 번 기록합니다. `sessionStorage` 기준이라 탭을 닫고 새로 열면 새 접속으로 집계됩니다.
 
 ## 배포

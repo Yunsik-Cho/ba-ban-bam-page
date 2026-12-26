@@ -1,31 +1,68 @@
 import { requireUser } from './_auth.js';
-import { galleryClient } from './_galleryStorage.js';
+import { ensureGalleryBucket, galleryClient } from './_galleryStorage.js';
 
-const isStatRecord = (value: unknown): value is { cash: number; health: number; friends: number; nerve: number } => {
+type StoredRun = {
+  id: string;
+  user_id: string;
+  player_name: string;
+  birth_year: number;
+  area: '양천구' | '구로구' | '강서구';
+  occupation: string;
+  ending: string;
+  stats: { cash: number; health: number; friends: number; nerve: number };
+  scenes: string[];
+  choices: string[];
+  created_at: string;
+};
+
+const isUuid = (value: unknown): value is string => typeof value === 'string' &&
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value);
+
+const isStatRecord = (value: unknown): value is StoredRun['stats'] => {
   if (!value || typeof value !== 'object') return false;
   const stats = value as Record<string, unknown>;
   return ['cash', 'health', 'friends', 'nerve'].every(key => Number.isInteger(stats[key]) && (stats[key] as number) >= 0 && (stats[key] as number) <= 10);
 };
 
-function databaseErrorMessage(error: unknown) {
-  const code = error && typeof error === 'object' && 'code' in error ? String(error.code) : '';
-  if (code === '42P01' || code === 'PGRST205') return 'life_scenario_runs 테이블이 없습니다. Supabase SQL Editor에서 supabase/life_scenario.sql을 실행해 주세요.';
-  if (code === '42501') return '결과 테이블 권한이 없습니다. life_scenario.sql의 service_role 권한 설정을 적용해 주세요.';
-  return '결과 기록을 저장하거나 불러오지 못했습니다. Supabase 서버 환경과 데이터베이스 상태를 확인해 주세요.';
+async function readAllRuns(): Promise<StoredRun[]> {
+  await ensureGalleryBucket('gallery-data', false);
+  const bucket = galleryClient().storage.from('gallery-data');
+  const runs: StoredRun[] = [];
+  for (let offset = 0; ; offset += 100) {
+    const { data: members, error } = await bucket.list('life-scenario-runs', { limit: 100, offset });
+    if (error) throw error;
+    for (const memberFolder of members || []) {
+      if (memberFolder.id) continue;
+      const folder = `life-scenario-runs/${memberFolder.name}`;
+      for (let fileOffset = 0; ; fileOffset += 100) {
+        const { data: files, error: listError } = await bucket.list(folder, { limit: 100, offset: fileOffset });
+        if (listError) throw listError;
+        for (const file of files || []) {
+          if (!file.id || !file.name.endsWith('.json')) continue;
+          const { data, error: downloadError } = await bucket.download(`${folder}/${file.name}`);
+          if (downloadError) throw downloadError;
+          try {
+            const run = JSON.parse(await data.text()) as StoredRun;
+            if (run?.id && run?.player_name && run?.ending) runs.push(run);
+          } catch (error) { console.warn('[life] 기록 파일을 읽지 못했습니다.', error); }
+        }
+        if (!files || files.length < 100) break;
+      }
+    }
+    if (!members || members.length < 100) break;
+  }
+  return runs.sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at));
 }
 
 export async function GET(request: Request) {
   const auth = await requireUser(request);
   if (auth.response) return auth.response;
   try {
-    const { data, error } = await galleryClient().from('life_scenario_runs')
-      .select('id,player_name,birth_year,area,ending,stats,choices,created_at')
-      .order('created_at', { ascending: false });
-    if (error) throw error;
-    return Response.json({ runs: data || [] }, { headers: { 'Cache-Control': 'no-store' } });
+    const runs = await readAllRuns();
+    return Response.json({ runs }, { headers: { 'Cache-Control': 'no-store' } });
   } catch (error) {
     console.error('[life GET]', error instanceof Error ? error.message : error);
-    return Response.json({ error: databaseErrorMessage(error) }, { status: 500 });
+    return Response.json({ error: '결과 저장소를 읽지 못했습니다. Supabase의 gallery-data 저장소를 확인해 주세요.' }, { status: 500 });
   }
 }
 
@@ -34,29 +71,40 @@ export async function POST(request: Request) {
   if (auth.response) return auth.response;
   try {
     const body = await request.json();
-    if (![1996, 1997].includes(body.birthYear) || !['양천구', '구로구', '강서구'].includes(body.area) ||
-      typeof body.ending !== 'string' || !body.ending.trim() || body.ending.length > 80 ||
-      !isStatRecord(body.stats) || !Array.isArray(body.choices) || body.choices.length !== 8 ||
-      body.choices.some((choice: unknown) => typeof choice !== 'string' || choice.length > 120)) {
+    if (!isUuid(body.runId) || ![1996, 1997].includes(body.birthYear) ||
+      !['양천구', '구로구', '강서구'].includes(body.area) || typeof body.occupation !== 'string' || !body.occupation.trim() || body.occupation.length > 80 ||
+      typeof body.ending !== 'string' || !body.ending.trim() || body.ending.length > 80 || !isStatRecord(body.stats) ||
+      !Array.isArray(body.scenes) || body.scenes.length !== 8 || body.scenes.some((value: unknown) => typeof value !== 'string' || value.length > 120) ||
+      !Array.isArray(body.choices) || body.choices.length !== 8 || body.choices.some((value: unknown) => typeof value !== 'string' || value.length > 120)) {
       return Response.json({ error: '게임 결과를 확인해 주세요.' }, { status: 400 });
     }
     const db = galleryClient();
     const { data: profile, error: profileError } = await db.from('profiles')
       .select('display_name').eq('id', auth.userId).maybeSingle();
     if (profileError || !profile) throw profileError || new Error('회원 프로필이 없습니다.');
-    const { data, error } = await db.from('life_scenario_runs').insert({
-      user_id: auth.userId,
+    const run: StoredRun = {
+      id: body.runId,
+      user_id: auth.userId!,
       player_name: profile.display_name,
       birth_year: body.birthYear,
       area: body.area,
+      occupation: body.occupation.trim(),
       ending: body.ending.trim(),
       stats: body.stats,
+      scenes: body.scenes,
       choices: body.choices,
-    }).select('id,player_name,birth_year,area,ending,stats,choices,created_at').single();
+      created_at: new Date().toISOString(),
+    };
+    await ensureGalleryBucket('gallery-data', false);
+    const { error } = await db.storage.from('gallery-data').upload(
+      `life-scenario-runs/${auth.userId}/${run.id}.json`,
+      JSON.stringify(run),
+      { contentType: 'application/json', upsert: true },
+    );
     if (error) throw error;
-    return Response.json({ run: data });
+    return Response.json({ run });
   } catch (error) {
     console.error('[life POST]', error instanceof Error ? error.message : error);
-    return Response.json({ error: databaseErrorMessage(error) }, { status: 500 });
+    return Response.json({ error: '결과를 저장하지 못했습니다. Supabase의 gallery-data 저장소 권한과 서버 키를 확인해 주세요.' }, { status: 500 });
   }
 }
