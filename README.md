@@ -15,6 +15,8 @@ npm run dev
 
 개발 서버는 `http://localhost:3000`에서 실행됩니다. 배포 빌드와 로컬 미리보기는 다음 명령으로 실행합니다.
 
+로그인하려면 `.env.local`의 `VITE_SUPABASE_URL`과 `VITE_SUPABASE_PUBLISHABLE_KEY`가 실제 프로젝트 값이어야 합니다. API와 결과 저장 기능에는 서버용 `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SECRET_KEY`, `SUPABASE_JWKS_URL`도 필요합니다. 환경 변수를 바꾼 뒤에는 개발 서버를 재시작하세요. Supabase Dashboard의 Auth URL 설정에서 Site URL에 `http://localhost:3000`을 넣고 Redirect URLs에도 `http://localhost:3000/**`를 허용해야 이메일 인증 후 로컬로 돌아올 수 있습니다.
+
 ```powershell
 npm run build
 npm run preview
@@ -44,6 +46,7 @@ Supabase SQL Editor에서 필요한 스크립트를 실행합니다.
 2. `supabase/activity.sql`: 활동 수치와 종합 명예의 전당 데이터
 3. `supabase/auto_approve_members.sql`: 현재 설정대로 신규/대기 회원 자동 승인
 4. `supabase/dodge_game.sql`, `supabase/youth_games.sql`: 게임 기록 기능을 사용할 때
+5. `supabase/life_scenario.sql`: 인생 시나리오 결과를 회원별로 저장할 때
 
 기존 DB에서 활동 통계 접근 오류가 나면 `supabase/fix_activity_access.sql`을 추가 실행합니다. `live_polls.sql`의 1초 간격 자동 종료에는 Supabase에서 `pg_cron` 확장을 사용할 수 있어야 합니다. 이를 지원하지 않는 환경에서는 API 요청 시 종료 상태가 정리됩니다.
 
