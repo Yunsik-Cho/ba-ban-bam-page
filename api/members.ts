@@ -79,3 +79,42 @@ export async function POST(request: Request) {
     return Response.json({ error: '계정을 만들지 못했습니다. 서버 설정을 확인해 주세요.' }, { status: 500 });
   }
 }
+
+export async function DELETE(request: Request) {
+  const { data: context, error: authError } = await createSupabaseContext(request, { auth: 'user' });
+  const userId = context?.userClaims?.id;
+  if (authError || !userId) return Response.json({ error: '로그인이 필요합니다.' }, { status: 401 });
+  try {
+    const db = adminClient();
+    const { data: admin, error: adminError } = await db.from('profiles')
+      .select('role,status').eq('id', userId).maybeSingle();
+    if (adminError || admin?.role !== 'admin' || admin.status !== 'approved') {
+      return Response.json({ error: '승인된 관리자만 회원을 삭제할 수 있습니다.' }, { status: 403 });
+    }
+    const body = await request.json();
+    const id = typeof body.id === 'string' ? body.id : '';
+    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)) {
+      return Response.json({ error: '회원 계정을 확인해 주세요.' }, { status: 400 });
+    }
+    if (id === userId) return Response.json({ error: '현재 로그인한 관리자 계정은 삭제할 수 없습니다.' }, { status: 400 });
+    const { data: target, error: targetError } = await db.from('profiles')
+      .select('id,role').eq('id', id).maybeSingle();
+    if (targetError || !target) return Response.json({ error: '회원 계정을 찾지 못했습니다.' }, { status: 404 });
+    if (target.role === 'admin') {
+      const { count, error: countError } = await db.from('profiles').select('id', { count: 'exact', head: true })
+        .eq('role', 'admin').eq('status', 'approved');
+      if (countError) throw countError;
+      if ((count || 0) <= 1) return Response.json({ error: '마지막 관리자는 삭제할 수 없습니다.' }, { status: 409 });
+    }
+    for (const tableName of ['dodge_game_records', 'reaction_records', 'dodge_records']) {
+      const { error: recordError } = await db.from(tableName).delete().eq('user_id', id);
+      if (recordError && recordError.code !== '42P01') throw recordError;
+    }
+    const { error } = await db.auth.admin.deleteUser(id);
+    if (error) throw error;
+    return Response.json({ ok: true });
+  } catch (error) {
+    console.error('[members DELETE]', error instanceof Error ? error.message : error);
+    return Response.json({ error: '회원을 삭제하지 못했습니다.' }, { status: 500 });
+  }
+}

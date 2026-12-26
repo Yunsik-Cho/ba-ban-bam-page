@@ -1,5 +1,45 @@
 import { requireUser } from './_auth.js';
 import { galleryClient } from './_galleryStorage.js';
+import { list as listBlobs } from '@vercel/blob';
+
+async function storedUploadCounts(db: ReturnType<typeof galleryClient>) {
+  const paths = new Map<string, Set<string>>();
+  const add = (path: string) => {
+    const match = path.match(/^pulitzer\/([0-9a-f-]{36})\/.+\.(?:jpe?g|png|webp|heic)$/i);
+    if (!match) return;
+    const userPaths = paths.get(match[1]) || new Set<string>();
+    userPaths.add(path);
+    paths.set(match[1], userPaths);
+  };
+
+  const bucket = db.storage.from('photos');
+  const walk = async (folder: string): Promise<void> => {
+    for (let offset = 0; ; offset += 100) {
+      const { data, error } = await bucket.list(folder, { limit: 100, offset });
+      if (error) throw error;
+      for (const item of data || []) {
+        const path = `${folder}/${item.name}`;
+        if (!item.id) await walk(path);
+        else add(path);
+      }
+      if (!data || data.length < 100) break;
+    }
+  };
+  try { await walk('pulitzer'); }
+  catch (error) { console.warn('[activity] Supabase 사진 목록 조회 실패', error); }
+
+  if (process.env.BLOB_READ_WRITE_TOKEN) {
+    try {
+      let cursor: string | undefined;
+      do {
+        const page = await listBlobs({ prefix: 'pulitzer/', cursor });
+        for (const blob of page.blobs) add(blob.pathname);
+        cursor = page.hasMore ? page.cursor : undefined;
+      } while (cursor);
+    } catch (error) { console.warn('[activity] 기존 Blob 사진 목록 조회 실패', error); }
+  }
+  return new Map([...paths].map(([id, items]) => [id, items.size]));
+}
 
 export async function POST(request: Request) {
   const auth = await requireUser(request);
@@ -26,6 +66,7 @@ export async function GET(request: Request) {
   if (auth.response) return auth.response;
   try {
     const db = galleryClient();
+    const uploadsByUser = await storedUploadCounts(db);
     const profiles = await db.from('profiles').select('id,display_name').eq('status', 'approved').order('display_name');
     if (profiles.error) throw profiles.error;
     const counts: Record<string, { id: string; name: string; upload: number; like: number; comment: number; visit: number }> = {};
@@ -45,6 +86,9 @@ export async function GET(request: Request) {
         }
       }
       if (!data || data.length < 1000) break;
+    }
+    for (const [id, count] of uploadsByUser) {
+      if (counts[id]) counts[id].upload = Math.max(counts[id].upload, count);
     }
     return Response.json({ members: Object.values(counts), self: auth.userId }, { headers: { 'Cache-Control': 'no-store' } });
   } catch (reason) {

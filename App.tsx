@@ -212,6 +212,7 @@ const MemberAdminPage: React.FC<{ onBack: () => void; session: Session }> = ({ o
   const [editingName, setEditingName] = useState('');
   const [newPassword, setNewPassword] = useState('');
   const [savingEdit, setSavingEdit] = useState(false);
+  const [deletingId, setDeletingId] = useState('');
 
   const loadMembers = useCallback(async () => {
     if (!supabase) return;
@@ -270,6 +271,25 @@ const MemberAdminPage: React.FC<{ onBack: () => void; session: Session }> = ({ o
     } finally { setSavingEdit(false); }
   };
 
+  const deleteMember = async (member: MemberProfile) => {
+    if (!window.confirm(`${member.display_name} (${member.email}) 계정을 삭제할까요?\n프로필과 활동 기록도 함께 삭제됩니다. 업로드한 사진 파일은 갤러리에 남습니다.`)) return;
+    setDeletingId(member.id); setError(''); setNotice('');
+    try {
+      const response = await fetch('/api/members', {
+        method: 'DELETE',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session.access_token}` },
+        body: JSON.stringify({ id: member.id }),
+      });
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(result.error || '회원을 삭제하지 못했습니다.');
+      if (editingId === member.id) setEditingId('');
+      setNotice(`${member.display_name} 회원 계정을 삭제했습니다.`);
+      await loadMembers();
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : '회원을 삭제하지 못했습니다.');
+    } finally { setDeletingId(''); }
+  };
+
   return <div className="min-h-screen bg-neutral-950 text-white p-6 md:p-12">
     <button onClick={onBack} className="mb-8 rounded-xl border border-white/10 px-4 py-2">허브로</button>
     <h1 className="mb-2 text-4xl font-black">회원 관리</h1>
@@ -286,12 +306,12 @@ const MemberAdminPage: React.FC<{ onBack: () => void; session: Session }> = ({ o
     </form>
     <div className="overflow-x-auto rounded-2xl border border-white/10">
       <table className="w-full min-w-[680px] text-left text-sm">
-        <thead className="bg-white/5 text-gray-300"><tr><th className="p-4">이름</th><th className="p-4">이메일</th><th className="p-4">가입일</th><th className="p-4">상태</th><th className="p-4">역할</th><th className="p-4">계정</th></tr></thead>
+        <thead className="bg-white/5 text-gray-300"><tr><th className="p-4">이름</th><th className="p-4">이메일</th><th className="p-4">가입일</th><th className="p-4">상태</th><th className="p-4">역할</th><th className="p-4">계정 관리</th></tr></thead>
         <tbody>{members.map(member => <React.Fragment key={member.id}><tr className="border-t border-white/10">
           <td className="p-4">{member.display_name}</td><td className="p-4">{member.email}</td><td className="p-4">{new Date(member.created_at).toLocaleDateString('ko-KR')}</td>
           <td className="p-4"><select aria-label={`${member.email} 상태`} value={member.status} onChange={e => void updateMember(member.id, { status: e.target.value as MemberProfile['status'] })} className="rounded-lg bg-neutral-800 p-2"><option value="pending">승인 대기</option><option value="approved">승인</option><option value="suspended">정지</option></select></td>
           <td className="p-4"><select aria-label={`${member.email} 역할`} value={member.role} onChange={e => void updateMember(member.id, { role: e.target.value as MemberProfile['role'] })} className="rounded-lg bg-neutral-800 p-2"><option value="member">회원</option><option value="admin">관리자</option></select></td>
-          <td className="p-4"><button onClick={() => { setError(''); setEditingId(editingId === member.id ? '' : member.id); setEditingName(member.display_name); setNewPassword(''); }} className="whitespace-nowrap rounded-lg border border-white/15 px-3 py-2 text-xs font-bold">이름 / 비밀번호</button></td>
+          <td className="p-4"><div className="flex items-center gap-2"><button onClick={() => { setError(''); setEditingId(editingId === member.id ? '' : member.id); setEditingName(member.display_name); setNewPassword(''); }} className="whitespace-nowrap rounded-lg border border-white/15 px-3 py-2 text-xs font-bold">이름 / 비밀번호</button><button disabled={deletingId === member.id} onClick={() => void deleteMember(member)} className="whitespace-nowrap rounded-lg border border-rose-400/30 px-3 py-2 text-xs font-bold text-rose-300 disabled:opacity-50">{deletingId === member.id ? '삭제 중…' : '삭제'}</button></div></td>
         </tr>{editingId === member.id && <tr><td colSpan={6} className="px-4 pb-4">
             <form onSubmit={saveMember} className="grid gap-3 rounded-xl bg-white/5 p-4 md:grid-cols-[1fr_1fr_auto_auto]">
               <input required maxLength={40} aria-label="새 표시 이름" value={editingName} onChange={e => setEditingName(e.target.value)} placeholder="새 표시 이름" className="rounded-lg bg-neutral-900 px-3 py-2" />
