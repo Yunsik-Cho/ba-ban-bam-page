@@ -74,7 +74,8 @@ export async function GET(request: Request) {
     }
     const runs = [...latestByUser.values()].sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at));
     const lastRun = runs.find(run => run.user_id === auth.userId) || null;
-    return Response.json({ runs, lastRun }, { headers: { 'Cache-Control': 'no-store' } });
+    const otherRuns = runs.filter(run => run.user_id !== auth.userId);
+    return Response.json({ runs, lastRun, otherRuns }, { headers: { 'Cache-Control': 'no-store' } });
   } catch (error) {
     console.error('[life GET]', error instanceof Error ? error.message : error);
     return Response.json({ error: '결과 저장소를 읽지 못했습니다. Supabase의 gallery-data 저장소를 확인해 주세요.' }, { status: 500 });
@@ -87,10 +88,10 @@ export async function POST(request: Request) {
   try {
     const body = await request.json();
     if (!isUuid(body.runId) || ![1996, 1997].includes(body.birthYear) ||
-      !['양천구', '구로구', '강서구'].includes(body.area) || typeof body.occupation !== 'string' || !body.occupation.trim() || body.occupation.length > 80 ||
+      !['양천구', '구로구', '강서구'].includes(body.area) || typeof body.occupation !== 'string' || body.occupation.length > 80 ||
       typeof body.university !== 'string' || !body.university.trim() || body.university.length > 100 ||
       typeof body.ending !== 'string' || !body.ending.trim() || body.ending.length > 80 || !isStatRecord(body.stats) ||
-      !Array.isArray(body.scenes) || body.scenes.length < 8 || body.scenes.length > 12 || body.scenes.some((value: unknown) => typeof value !== 'string' || value.length > 120) ||
+      !Array.isArray(body.scenes) || body.scenes.length < 8 || body.scenes.length > 13 || body.scenes.some((value: unknown) => typeof value !== 'string' || value.length > 120) ||
       !Array.isArray(body.choices) || body.choices.length !== body.scenes.length || body.choices.some((value: unknown) => typeof value !== 'string' || value.length > 120)) {
       return Response.json({ error: '게임 결과를 확인해 주세요.' }, { status: 400 });
     }
@@ -104,7 +105,7 @@ export async function POST(request: Request) {
       player_name: profile.display_name,
       birth_year: body.birthYear,
       area: body.area,
-      occupation: body.occupation.trim(),
+      occupation: body.occupation.trim() || '직업 없이 지냄',
       university: body.university.trim(),
       ending: body.ending.trim(),
       stats: body.stats,
