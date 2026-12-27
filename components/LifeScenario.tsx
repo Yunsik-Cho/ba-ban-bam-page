@@ -4,7 +4,7 @@ import DiamondLogo from './DiamondLogo';
 
 type Area = '양천구' | '구로구' | '강서구';
 type Stats = { cash: number; money: number; health: number; friends: number; nerve: number; wisdom: number; luck: number; leadership: number; intelligence: number };
-type Choice = { title: string; line: string; delta: Partial<Stats>; occupation?: string; university?: string; major?: string; retake?: boolean; chain?: string; militaryBranch?: '육군' | '공군' | '해군' | '해병대'; katusa?: boolean };
+type Choice = { title: string; line: string; delta: Partial<Stats>; occupation?: string; university?: string; major?: string; retake?: boolean; chain?: string; yangjeong?: boolean; militaryBranch?: '육군' | '공군' | '해군' | '해병대'; katusa?: boolean };
 type Chapter = { age: number; title: string; tag: string; story: string; choices: Choice[] };
 type SavedRun = { id: string; user_id?: string; player_name: string; birth_year: number; area: Area; occupation: string; middleSchool?: string; highSchool?: string; university?: string; major?: string; csat_score?: number; ending: string; stats: Stats; scenes: string[]; choices: string[]; created_at: string };
 
@@ -35,7 +35,7 @@ const chapters: Chapter[] = [
     { title: '숭실대에서 실속 있게 학점 관리', line: '공강을 잘 쓰는 법을 익혔다. 카페 사장님도 이제 너를 안다.', delta: { cash: 1, nerve: 2 } },
     { title: '홍익대에서 하고 싶은 것에 몰입', line: '과제와 전시, 공연을 오가다 보니 새벽이 낮처럼 익숙해졌다.', delta: { friends: 1, health: -1, nerve: 2 } },
   ] },
-  { age: 22, title: '입영 통지서가 도착했다', tag: '군 복무', story: '입영을 앞두고 복무할 군을 선택한다. 각 군의 생활과 임무가 다르고, 카투사는 TOEIC 점수와 선발 운까지 걸려 있다.', choices: [] },
+  { age: 22, title: '입영을 앞둔 선택', tag: '군 복무', story: '입영을 앞두고 복무할 군을 선택한다.', choices: [] },
   { age: 25, title: '첫 월급, 첫 회식', tag: '첫 직장', story: '통장에 첫 월급이 찍혔다. 기쁨도 잠시, 월세와 교통비가 빠져나가며 숫자가 빠르게 작아진다.', choices: [
     { title: '월급날 자동 저축부터', line: '저축은 성공. 월말엔 냉장고 속 소스 조합의 달인이 됐다.', delta: { cash: 3, health: -1, nerve: 1 } },
     { title: '동료들 밥 한 번 크게 사기', line: '“다음엔 우리가 살게.” 그 말이 예상보다 오래 기억에 남았다.', delta: { cash: -2, friends: 3 } },
@@ -422,7 +422,7 @@ const militaryChoices = (toeicScore: number): Choice[] => [
   { title: '공군 복무', militaryBranch: '공군', line: '기지 방호와 항공 작전 지원 임무를 맡았다. 절차를 지키는 습관과 전문성이 생겼다.', delta: { wisdom: 2, intelligence: 1, health: -1 } },
   { title: '해군 복무', militaryBranch: '해군', line: '함정과 바다에서 생활하며 좁은 공간의 협업과 규칙적인 당직에 익숙해졌다.', delta: { friends: 2, wisdom: 1, health: -1 } },
   { title: '해병대 복무', militaryBranch: '해병대', line: '강도 높은 훈련과 팀 임무를 버텨냈다. 동료와 함께 끝까지 해내는 자신감이 생겼다.', delta: { health: 2, nerve: 2, friends: 1 } },
-  { title: `카투사 지원 · 자동 TOEIC ${toeicScore}점`, militaryBranch: '육군', katusa: true, line: 'TOEIC 성적과 추첨 결과를 확인했다.', delta: { health: 1, nerve: 1, intelligence: 1, wisdom: 1 } },
+  { title: '카투사 지원', militaryBranch: '육군', katusa: true, line: 'TOEIC 성적과 추첨 결과를 확인했다.', delta: { health: 1, nerve: 1, intelligence: 1, wisdom: 1 } },
 ];
 const csatGrade = (score: number) => score >= 96 ? 1 : score >= 89 ? 2 : score >= 77 ? 3 : score >= 60 ? 4 : score >= 40 ? 5 : score >= 23 ? 6 : score >= 11 ? 7 : score >= 4 ? 8 : 9;
 const formatKrw = (amount: number) => `${new Intl.NumberFormat('ko-KR').format(Math.max(0, Math.round(amount || 0)))}원`;
@@ -489,11 +489,13 @@ export default function LifeScenario({ onBack, memberName, avatarUrl, token, onL
   const savedRunId = useRef('');
   const schoolSet = schools[area];
   const [schoolIndex, setSchoolIndex] = useState(0);
+  const [highSchoolOverride, setHighSchoolOverride] = useState('');
+  const [schoolPercentile, setSchoolPercentile] = useState(100);
   const currentAge = 2026 - birthYear;
   const chapter = activeChapters[step];
   const topRuns = [...otherRuns].sort((left, right) => overallScore(right.stats) - overallScore(left.stats)).slice(0, 3);
-  const schoolForStep = chapter?.tag.startsWith('초') ? schoolSet.elementary[schoolIndex] : chapter?.tag.startsWith('중') ? schoolSet.middle[schoolIndex] : chapter?.tag.startsWith('고') ? schoolSet.high[schoolIndex] : '';
-  const isSchoolYear = Boolean(chapter && /^(초[1-6]|중[1-3]|고[1-3])$/.test(chapter.tag));
+  const defaultHighSchool = schoolSet.high[schoolIndex] === '양정고등학교' ? schoolSet.high[1] : schoolSet.high[schoolIndex];
+  const schoolForStep = chapter?.tag.startsWith('초') ? schoolSet.elementary[schoolIndex] : chapter?.tag.startsWith('중') ? schoolSet.middle[schoolIndex] : chapter?.tag.startsWith('고') ? highSchoolOverride || defaultHighSchool : '';
   const universityStep = chapter?.tag === '대학 진학 결정' || chapter?.tag === '재수 후 대학 진학';
   useEffect(() => {
     if (chapter?.tag === '군 복무' && toeicScore === null) setToeicScore(estimateToeicScore(stats));
@@ -505,7 +507,9 @@ export default function LifeScenario({ onBack, memberName, avatarUrl, token, onL
     : chapter?.tag === '바보이반' && stats.leadership >= 7
       ? { title: '그동안의 경험으로 모임 진행 맡기', line: '여러 번 쌓은 진행 경험 덕분에 모임을 매끄럽게 이끌었다.', delta: { leadership: 2, friends: 1 } }
       : null;
-  const shownChoices = contextualChoice ? [...baseChoices.slice(0, 4), contextualChoice] : baseChoices;
+  const shownChoices = chapter?.tag === '중3' && schoolPercentile <= 50
+    ? [...baseChoices.slice(0, 4), { title: '양정고등학교 지원하기', yangjeong: true, line: '', delta: { nerve: 1 } }]
+    : contextualChoice ? [...baseChoices.slice(0, 4), contextualChoice] : baseChoices;
   const displayAge = step === activeChapters.length - 1 ? currentAge : chapter?.age;
   const ending = useMemo(() => {
     const entries = Object.entries(stats).filter(([key]) => key !== 'money') as [Exclude<keyof Stats, 'money'>, number][];
@@ -547,7 +551,7 @@ export default function LifeScenario({ onBack, memberName, avatarUrl, token, onL
     void fetch('/api/life', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-      body: JSON.stringify({ runId: id, birthYear, area, occupation, middleSchool: schoolSet.middle[schoolIndex], highSchool: schoolSet.high[schoolIndex], university, major, csatScore, ending: ending[0], stats, scenes: activeChapters.map(item => item.title), choices: history }),
+      body: JSON.stringify({ runId: id, birthYear, area, occupation, middleSchool: schoolSet.middle[schoolIndex], highSchool: highSchoolOverride || defaultHighSchool, university, major, csatScore, ending: ending[0], stats, scenes: activeChapters.map(item => item.title), choices: history }),
     }).then(async response => {
       const result = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(result.error || '결과를 저장하지 못했습니다.');
@@ -558,13 +562,21 @@ export default function LifeScenario({ onBack, memberName, avatarUrl, token, onL
       setSaveError(error instanceof Error ? error.message : '결과를 저장하지 못했습니다.');
       setSaveStatus('error');
     });
-  }, [token, memberName, started, step, birthYear, area, schoolIndex, occupation, university, major, csatScore, ending, stats, history, activeChapters]);
+  }, [token, memberName, started, step, birthYear, area, schoolIndex, highSchoolOverride, occupation, university, major, csatScore, ending, stats, history, activeChapters]);
 
   const choose = (choice: Choice) => {
     const previous = stats;
     let resolvedTitle = choice.title;
     let resolvedLine = choice.line;
     let serviceAgeOffset = 0;
+    if (choice.yangjeong) {
+      const accepted = schoolPercentile <= 50 && Math.random() < 0.5;
+      const fallback = schoolSet.high.filter(name => name !== '양정고등학교');
+      const school = accepted ? '양정고등학교' : fallback[randomInt(0, fallback.length - 1)];
+      setHighSchoolOverride(school);
+      resolvedTitle = `양정고 지원 · ${accepted ? '합격' : '불합격'} · ${school} 입학`;
+      resolvedLine = accepted ? '양정고등학교에 합격했다.' : `양정고등학교에 합격하지 못해 ${school}에 입학했다.`;
+    }
     if (choice.katusa) {
       const currentToeicScore = toeicScore ?? estimateToeicScore(stats);
       if (toeicScore === null) setToeicScore(currentToeicScore);
@@ -592,7 +604,30 @@ export default function LifeScenario({ onBack, memberName, avatarUrl, token, onL
       const months = branch === '공군' ? 24 : 21;
       serviceAgeOffset = branch === '공군' ? 2 : 0;
       resolvedTitle = `${resolvedTitle} · ${posting} · ${months}개월`;
-      resolvedLine = `${posting}에 배치되어 ${months}개월 복무하고 전역했다. ${resolvedLine}`;
+      resolvedLine = `${choice.katusa ? `TOEIC ${toeicScore}점. ${resolvedLine} ` : ''}${posting}에 배치됐다. ${months}개월의 군 생활이 시작된다.`;
+      const serviceChapter: Chapter = {
+        age: (chapter?.age ?? 22) + 1, tag: '군 생활', title: `${posting}에서 보내는 군 생활`,
+        story: `자대에 적응한 뒤 ${branch} 생활을 이어간다. 남은 복무 기간에 무엇을 해볼까?`,
+        choices: [
+          { title: '동기들과 운동하며 체력 기르기', line: '꾸준히 운동하고 전역 날을 맞았다.', delta: { health: 2, friends: 1 } },
+          { title: '개인 정비 시간에 공부하기', line: '전역 후 복학할 준비를 마쳤다.', delta: { intelligence: 2, wisdom: 1 } },
+          { title: '동료들과 맡은 일 챙기기', line: '동료의 신뢰를 얻고 복무를 마쳤다.', delta: { leadership: 2, friends: 1 } },
+        ],
+      };
+      const returnChapter: Chapter = {
+        age: (chapter?.age ?? 22) + Math.ceil(months / 12), tag: '복학', title: '전역 후 대학 복학',
+        story: `${months}개월의 복무를 마치고 학교로 돌아왔다. 남은 학업과 진로를 준비한다.`,
+        choices: [
+          { title: '전공 수업과 복학 준비에 집중하기', line: '수업에 적응하고 졸업 준비를 마쳤다.', delta: { intelligence: 2, wisdom: 1 } },
+          { title: '동기들과 스터디 만들기', line: '새 동기들과 공부하며 졸업을 준비했다.', delta: { friends: 2, intelligence: 1 } },
+          { title: '취업 준비를 병행하기', line: '진로를 준비하며 마지막 학기를 마쳤다.', delta: { nerve: 2, wisdom: 1 } },
+        ],
+      };
+      setActiveChapters(route => {
+        const updated = route.map((item, index) => index > step ? { ...item, age: item.age + Math.max(0, Math.ceil(months / 12) - 2) } : item);
+        updated.splice(step + 1, 0, serviceChapter, returnChapter);
+        return updated;
+      });
     }
     const nextStats: Stats = {
       cash: clampStat(previous.cash + (choice.delta.cash || 0)),
@@ -607,6 +642,7 @@ export default function LifeScenario({ onBack, memberName, avatarUrl, token, onL
     };
     if (choice.occupation) nextStats.money += randomInt(5, 20) * 1_000_000;
     setStats(nextStats);
+    if (activeChapters[step + 1]?.tag === '중3') setSchoolPercentile(Math.max(1, Math.min(100, 85 - nextStats.intelligence * 0.65 + randomInt(-15, 15))));
     const nextAptitude = choice.retake ? Math.min(10, aptitudeRoll + randomInt(1, 4)) : aptitudeRoll;
     const nextCsatScore = estimateCsatScore(nextStats.intelligence, nextAptitude);
     setAptitudeRoll(nextAptitude);
@@ -662,6 +698,8 @@ export default function LifeScenario({ onBack, memberName, avatarUrl, token, onL
     const bornAptitude = randomInt(-4, 4);
     setActiveChapters(makeChapters());
     setToeicScore(null);
+    setHighSchoolOverride('');
+    setSchoolPercentile(Math.max(1, Math.min(100, 85 - bornStats.intelligence * 0.65 + randomInt(-15, 15))));
     setBirthYear(Math.random() < 0.5 ? 1996 : 1997);
     setArea((['양천구', '구로구', '강서구'] as const)[Math.floor(Math.random() * 3)]);
     setSchoolIndex(Math.floor(Math.random() * 3));
@@ -695,6 +733,7 @@ export default function LifeScenario({ onBack, memberName, avatarUrl, token, onL
           <div className="absolute inset-x-0 bottom-7 z-10"><div className="text-2xl font-black drop-shadow sm:text-3xl">{memberName}</div></div>
         </div>
         {lastRun && <div className="mt-5 rounded-2xl border border-white/10 bg-white/[0.035] p-4 text-left"><p className="text-[10px] font-black uppercase tracking-[0.2em] text-brand">지난 인생</p><div className="mt-2 flex flex-wrap items-baseline justify-between gap-2"><strong className="text-lg">{lastRun.ending}</strong><span className="text-xs text-gray-500">{lastRun.birth_year}년생 · {lastRun.area}</span></div><p className="mt-1 text-xs text-gray-400">{lastRun.university || '대학 정보 없음'} {lastRun.major || ''} · {lastRun.occupation || '직업 없이 지냄'}</p><div className="mt-2 text-xs text-gray-500">수능 평균 백분위 {lastRun.csat_score ?? '기록 없음'}</div><div className="mt-3 flex flex-wrap gap-x-3 gap-y-1 text-[11px] text-gray-500"><span>통장 {formatKrw(lastRun.stats.money ?? 0)}</span><span>체력 나이 {fitnessAge(2026 - lastRun.birth_year, lastRun.stats.health)}세</span><span>인연 {lastRun.stats.friends}</span><span>지능 {lastRun.stats.intelligence ?? 0}/100</span><span>리더십 {lastRun.stats.leadership ?? 0}</span></div></div>}
+        <button onClick={begin} className="mt-5 flex w-full items-center justify-center gap-2 rounded-xl bg-brand px-5 py-4 font-black">새 인생 시작 <ArrowRight size={18} /></button>
         <div className="mt-6 rounded-2xl border border-white/10 bg-white/[0.025] p-4 text-left">
           <h3 className="mb-3 text-sm font-black">전체 회원의 지난 인생</h3>
           {topRuns.length > 0 && <div className="mb-4 rounded-xl border border-amber-300/20 bg-amber-300/[0.06] p-3"><h4 className="mb-2 text-xs font-black text-amber-200">종합 점수 TOP 3</h4><ol className="grid gap-2 sm:grid-cols-3">{topRuns.map((run, index) => <li key={`top-${run.id}`} className="rounded-lg bg-black/20 p-3"><div className="flex items-center justify-between"><strong className="text-sm">{index + 1}위 · {run.player_name}</strong><span className="font-mono text-xs text-amber-200">{overallScore(run.stats)}점</span></div><p className="mt-1 text-[11px] text-gray-500">{run.occupation || '직업 없이 지냄'}</p></li>)}</ol></div>}
@@ -708,7 +747,6 @@ export default function LifeScenario({ onBack, memberName, avatarUrl, token, onL
             </div>
           </details>)}</div> : <p className="text-xs text-gray-500">아직 저장된 회원 기록이 없습니다.</p>}
         </div>
-        <button onClick={begin} disabled={!recordsLoaded} className="mt-5 flex w-full items-center justify-center gap-2 rounded-xl bg-brand px-5 py-4 font-black disabled:cursor-wait disabled:opacity-60">{recordsLoaded ? '새 인생 시작' : '지난 기록 불러오는 중…'} {recordsLoaded && <ArrowRight size={18} />}</button>
       </section> : step < activeChapters.length ? <section className="mx-auto max-w-4xl">
         <div className="mb-4 flex items-center justify-between text-xs font-bold text-gray-500"><span>{String(step + 1).padStart(2, '0')} / {activeChapters.length} 챕터</span><span>{birthYear + displayAge!}년 · {displayAge}세</span></div>
         <div className="mb-5 h-2 overflow-hidden rounded-full bg-white/10"><div className="h-full rounded-full bg-brand transition-all duration-500" style={{ width: `${(step / activeChapters.length) * 100}%` }} /></div>
@@ -718,7 +756,6 @@ export default function LifeScenario({ onBack, memberName, avatarUrl, token, onL
             <span className="rounded-full bg-brand/15 px-3 py-1.5 text-xs font-black text-brand">{chapter.tag}</span>
             <h2 className="mt-5 text-3xl font-black leading-tight sm:text-4xl">{chapter.title}</h2>
             {schoolForStep && <p className="mt-3 flex items-center gap-2 text-sm font-bold text-orange-200"><GraduationCap size={17} />{schoolForStep} 입학</p>}
-            {isSchoolYear && <p className="mt-3 rounded-xl border border-sky-400/15 bg-sky-400/5 p-3 text-sm font-bold text-sky-200">현재 예상 성적 {Math.min(100, Math.round(40 + stats.intelligence * 0.6))}점 <span className="ml-2 text-xs text-gray-400">지능 {stats.intelligence}/100</span></p>}
             {universityStep && <div className="mt-3 rounded-xl border border-violet-400/15 bg-violet-400/5 p-3"><p className="flex items-center gap-2 text-sm font-bold text-violet-200"><GraduationCap size={17} />예상 수능 평균 백분위 {csatScore} · {csatGrade(csatScore)}등급</p><p className="mt-1 text-xs text-gray-500">이번 성적표를 확인하고 다음 길을 골라보자.</p></div>}
             {chapter.tag === '군 복무' && <p className="mt-3 flex items-center gap-2 text-sm font-bold text-orange-200"><Shield size={17} />복무할 군을 선택하세요.</p>}
             <p className="mt-6 max-w-2xl text-base leading-8 text-gray-300">{chapter.story}</p>
