@@ -481,6 +481,8 @@ export default function LifeScenario({ onBack, memberName, avatarUrl, token, onL
   const [university, setUniversity] = useState('');
   const [major, setMajor] = useState('');
   const [csatScore, setCsatScore] = useState(0);
+  const [previousCsat, setPreviousCsat] = useState<number | null>(null);
+  const [csatComparison, setCsatComparison] = useState('');
   const [toeicScore, setToeicScore] = useState<number | null>(null);
   const [aptitudeRoll, setAptitudeRoll] = useState(0);
   const [step, setStep] = useState(0);
@@ -519,11 +521,10 @@ export default function LifeScenario({ onBack, memberName, avatarUrl, token, onL
       : null;
   const shownChoices = chapter?.tag === '중3'
     ? [
-      { title: '일반고 지원하기', highSchool: '일반고', line: '', delta: { wisdom: 1 } },
-      ...(schoolPercentile <= 50 ? [{ title: '양정고등학교 지원하기', highSchool: '양정고등학교', line: '', delta: { nerve: 1 } }] : []),
-      ...(schoolPercentile <= 35 ? [{ title: '외국어고등학교 지원하기', highSchool: '외고', line: '', delta: { intelligence: 1 } }] : []),
-      ...(schoolPercentile <= 20 ? [{ title: '과학고등학교 지원하기', highSchool: '과고', line: '', delta: { intelligence: 1 } }] : []),
-      ...baseChoices.slice(0, 1),
+      ...schoolSet.high.filter(name => name !== '양정고등학교').slice(0, 2).map(name => ({ title: `${name} 지원하기`, highSchool: name, line: '', delta: { wisdom: 1 } })),
+      { title: '양정고등학교 지원하기', highSchool: '양정고등학교', line: '', delta: { nerve: 1 } },
+      { title: '외국어고등학교 지원하기', highSchool: '외고', line: '', delta: { intelligence: 1 } },
+      { title: '과학고등학교 지원하기', highSchool: '과고', line: '', delta: { intelligence: 1 } },
     ]
     : contextualChoice ? [...baseChoices.slice(0, 4), contextualChoice] : baseChoices;
   const displayAge = step === activeChapters.length - 1 ? currentAge : chapter?.age;
@@ -588,7 +589,9 @@ export default function LifeScenario({ onBack, memberName, avatarUrl, token, onL
     if (choice.highSchool) {
       const fallback = schoolSet.high.filter(name => name !== '양정고등학교');
       const target = choice.highSchool === '외고' ? '대일외국어고등학교' : choice.highSchool === '과고' ? '한성과학고등학교' : choice.highSchool;
-      const accepted = target === '일반고' || Math.random() < 0.5;
+      const limit = choice.highSchool === '과고' ? 20 : choice.highSchool === '외고' ? 35 : 50;
+      const isGeneral = schoolSet.high.includes(target) && target !== '양정고등학교';
+      const accepted = isGeneral || (schoolPercentile <= limit && Math.random() < 0.5);
       const school = accepted && target !== '일반고' ? target : fallback[randomInt(0, fallback.length - 1)];
       setHighSchoolOverride(school);
       resolvedTitle = `${target} 지원 · ${accepted ? '합격' : '불합격'} · ${school} 입학`;
@@ -663,7 +666,16 @@ export default function LifeScenario({ onBack, memberName, avatarUrl, token, onL
     const nextAptitude = choice.retake ? Math.min(10, aptitudeRoll + randomInt(1, 4)) : aptitudeRoll;
     const nextCsatScore = estimateCsatScore(nextStats.intelligence, nextAptitude);
     setAptitudeRoll(nextAptitude);
-    if (chapter?.tag === '고3' || choice.retake) setCsatScore(nextCsatScore);
+    if (chapter?.tag === '고2') setPreviousCsat(nextCsatScore);
+    if (chapter?.tag === '고3' || choice.retake) {
+      const before = choice.retake ? csatScore : previousCsat;
+      const difference = before === null ? null : nextCsatScore - before;
+      setCsatComparison(difference === null ? `수능 평균 백분위 ${nextCsatScore}점입니다.` : difference > 0
+        ? `이전 ${before}점에서 ${difference}점 올랐습니다. 이번 수능은 ${nextCsatScore}점입니다.`
+        : difference < 0 ? `이전 ${before}점보다 ${-difference}점 낮은 ${nextCsatScore}점입니다.`
+        : `이전과 같은 ${nextCsatScore}점입니다.`);
+      setCsatScore(nextCsatScore);
+    }
     setHistory(previous => [...previous, resolvedTitle]);
     setLastLine(choice.highSchool || choice.katusa || choice.militaryBranch
       ? resolvedLine
@@ -717,6 +729,8 @@ export default function LifeScenario({ onBack, memberName, avatarUrl, token, onL
     const bornAptitude = randomInt(-4, 4);
     setActiveChapters(makeChapters());
     setToeicScore(null);
+    setPreviousCsat(null);
+    setCsatComparison('');
     setHighSchoolOverride('');
     setSchoolPercentile(Math.max(1, Math.min(100, 85 - bornStats.intelligence * 0.65 + randomInt(-15, 15))));
     setBirthYear(Math.random() < 0.5 ? 1996 : 1997);
@@ -776,7 +790,7 @@ export default function LifeScenario({ onBack, memberName, avatarUrl, token, onL
             <h2 className="mt-5 text-3xl font-black leading-tight sm:text-4xl">{chapter.title}</h2>
             {lastLine && <p role="status" className="mt-4 rounded-xl border border-brand/25 bg-brand/10 p-4 text-sm leading-6 text-gray-200">{lastLine}</p>}
             {schoolForStep && <p className="mt-3 flex items-center gap-2 text-sm font-bold text-orange-200"><GraduationCap size={17} />{schoolForStep} 입학</p>}
-            {universityStep && <div className="mt-3 rounded-xl border border-violet-400/15 bg-violet-400/5 p-3"><p className="flex items-center gap-2 text-sm font-bold text-violet-200"><GraduationCap size={17} />예상 수능 평균 백분위 {csatScore} · {csatGrade(csatScore)}등급</p><p className="mt-1 text-xs text-gray-500">이번 성적표를 확인하고 다음 길을 골라보자.</p></div>}
+            {universityStep && <div className="mt-3 rounded-xl border border-violet-400/15 bg-violet-400/5 p-3"><p className="flex items-center gap-2 text-sm font-bold text-violet-200"><GraduationCap size={17} />수능 평균 백분위 {csatScore} · {csatGrade(csatScore)}등급</p><p className="mt-1 text-sm text-gray-300">{csatComparison}</p></div>}
             {chapter.tag === '군 복무' && <p className="mt-3 flex items-center gap-2 text-sm font-bold text-orange-200"><Shield size={17} />복무할 군을 선택하세요.</p>}
             <p className="mt-6 max-w-2xl text-base leading-8 text-gray-300">{chapter.story}</p>
             <div className="mt-8 grid gap-3">
