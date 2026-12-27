@@ -292,6 +292,47 @@ function withFiveChoices(chapter: Chapter): Chapter {
   return { ...chapter, choices: [...chapter.choices, ...extras].slice(0, 5) };
 }
 
+function consequenceChapter(choice: Choice, age: number, stats: Stats): Chapter | null {
+  const d = choice.delta;
+  if ((d.intelligence || 0) >= 2 && age < 20) return {
+    age: age + 1, tag: '연쇄 이벤트', title: '지난번 공부가 빛을 발할 때',
+    story: '전에 익혀 둔 내용이 이번 과제에 다시 나왔다. 친구도 풀이를 궁금해한다.',
+    choices: [
+      { title: '친구에게 풀이를 설명하기', line: '설명하면서 이해도 깊어졌다.', delta: { friends: 1, intelligence: 1 } },
+      { title: '응용 문제까지 풀어보기', line: '지난 공부를 응용해 어려운 문제도 풀었다.', delta: { intelligence: 2, wisdom: 1 } },
+      { title: '과제를 마치고 쉬기', line: '여유가 생겨 충분히 쉬었다.', delta: { health: 2 } },
+    ],
+  };
+  if ((d.leadership || 0) >= 1 && stats.friends >= 4) return {
+    age: age + 1, tag: '연쇄 이벤트', title: '다시 찾아온 팀원의 부탁',
+    story: '지난번 함께했던 사람이 이번에도 진행을 맡아달라고 연락했다.',
+    choices: [
+      { title: '팀을 꾸리고 역할을 나누기', line: '지난 경험 덕분에 준비가 순조로웠다.', delta: { leadership: 2, friends: 1 } },
+      { title: '이번에는 팀원을 돕기', line: '다른 사람의 진행을 도우며 신뢰를 쌓았다.', delta: { wisdom: 2, friends: 1 } },
+      { title: '일정이 어려워 정중히 거절하기', line: '일정을 지키고 다음 기회를 약속했다.', delta: { health: 1, nerve: 1 } },
+    ],
+  };
+  if ((d.cash || 0) < 0 && age >= 20) return {
+    age: age + 1, tag: '연쇄 이벤트', title: '지출 뒤에 남은 고민',
+    story: '지난번 지출 이후 예상 못 한 생활비가 생겼다. 남은 돈을 살펴봐야 한다.',
+    choices: [
+      { title: '지출을 줄이고 예산 다시 짜기', line: '생활비를 조절해 여유를 되찾았다.', delta: { cash: 1, wisdom: 2 } },
+      { title: '추가 일감을 구하기', line: '수입은 늘었지만 피로도 쌓였다.', delta: { cash: 2, health: -1 } },
+      { title: '큰 지출을 미루기', line: '당장 필요한 돈을 지켰다.', delta: { wisdom: 1, health: 1 } },
+    ],
+  };
+  if ((d.friends || 0) >= 2) return {
+    age: age + 1, tag: '연쇄 이벤트', title: '친구가 다시 보낸 연락',
+    story: '지난번 함께 시간을 보낸 친구가 새 모임을 제안했다.',
+    choices: [
+      { title: '직접 모임을 준비하기', line: '친구들이 준비를 도와 모임이 열렸다.', delta: { leadership: 1, friends: 2 } },
+      { title: '가까운 친구와만 만나기', line: '편안한 대화로 관계가 깊어졌다.', delta: { friends: 2, health: 1 } },
+      { title: '다음 기회로 약속 미루기', line: '일정을 조율하고 다음 약속을 잡았다.', delta: { wisdom: 1, nerve: 1 } },
+    ],
+  };
+  return null;
+}
+
 const fantasyJourneyChoices: Choice[] = [
   { title: '길드에 등록하고 의뢰를 받기', line: '길드원증은 나무판자였지만 의뢰 수당은 진짜 동전이었다.', delta: { leadership: 1, friends: 1, cash: 2 } },
   { title: '마법 도서관에서 주문을 익히기', line: '주문은 외웠고 도서관 연체료는 아직 모른 척하고 있다.', delta: { intelligence: 2, wisdom: 1 } },
@@ -435,6 +476,7 @@ export default function LifeScenario({ onBack, memberName, avatarUrl, token, onL
   const [step, setStep] = useState(0);
   const [stats, setStats] = useState<Stats>(makeInitialStats);
   const [history, setHistory] = useState<string[]>([]);
+  const consequenceCount = useRef(0);
   const [lastLine, setLastLine] = useState('');
   const [avatarFailed, setAvatarFailed] = useState(false);
   const [saveError, setSaveError] = useState('');
@@ -457,7 +499,13 @@ export default function LifeScenario({ onBack, memberName, avatarUrl, token, onL
     if (chapter?.tag === '군 복무' && toeicScore === null) setToeicScore(estimateToeicScore(stats));
   }, [chapter?.tag, stats, toeicScore]);
   const universityShownChoices = useMemo(() => universityStep ? universityChoices(csatScore, (chapter?.age ?? 0) < 29) : [], [activeChapters, step, csatScore, universityStep, chapter?.tag, chapter?.age]);
-  const shownChoices = chapter?.tag === '군 복무' ? toeicScore === null ? [] : militaryChoices(toeicScore) : universityStep ? universityShownChoices : chapter?.choices || [];
+  const baseChoices = chapter?.tag === '군 복무' ? toeicScore === null ? [] : militaryChoices(toeicScore) : universityStep ? universityShownChoices : chapter?.choices || [];
+  const contextualChoice: Choice | null = chapter?.tag === '첫 직장' && stats.intelligence >= 65
+    ? { title: '쌓아 온 공부를 살려 전문 업무 맡기', line: '공부해 온 내용을 업무에 적용해 실력을 인정받았다.', delta: { intelligence: 1, cash: 2, wisdom: 1 } }
+    : chapter?.tag === '바보이반' && stats.leadership >= 7
+      ? { title: '그동안의 경험으로 모임 진행 맡기', line: '여러 번 쌓은 진행 경험 덕분에 모임을 매끄럽게 이끌었다.', delta: { leadership: 2, friends: 1 } }
+      : null;
+  const shownChoices = contextualChoice ? [...baseChoices.slice(0, 4), contextualChoice] : baseChoices;
   const displayAge = step === activeChapters.length - 1 ? currentAge : chapter?.age;
   const ending = useMemo(() => {
     const entries = Object.entries(stats).filter(([key]) => key !== 'money') as [Exclude<keyof Stats, 'money'>, number][];
@@ -565,11 +613,24 @@ export default function LifeScenario({ onBack, memberName, avatarUrl, token, onL
     if (chapter?.tag === '고3' || choice.retake) setCsatScore(nextCsatScore);
     setHistory(previous => [...previous, resolvedTitle]);
     setLastLine(resolvedLine);
+    if (chapter && !choice.chain && !choice.retake && !choice.militaryBranch && chapter.tag !== '연쇄 이벤트' && chapter.tag !== '바보이반' && consequenceCount.current < 2) {
+      const followUp = consequenceChapter(choice, chapter.age, nextStats);
+      if (followUp && Math.random() < 0.45) {
+        consequenceCount.current += 1;
+        setActiveChapters(route => {
+          const updated = [...route];
+          const insertion = route.findIndex((item, index) => index > step && item.age >= followUp.age);
+          updated.splice(insertion < 0 ? updated.length - 1 : insertion, 0, followUp);
+          return updated;
+        });
+      }
+    }
     if (choice.militaryBranch && serviceAgeOffset) {
       setActiveChapters(route => route.map((item, index) => index > step ? { ...item, age: item.age + serviceAgeOffset } : item));
     }
     if (choice.chain && chainChapters[choice.chain]) {
-      const followUp = chainChapters[choice.chain];
+      const original = chainChapters[choice.chain];
+      const followUp = { ...original, age: Math.max((chapter?.age ?? 0) + 1, original.age) };
       setActiveChapters(route => {
         const insertion = route.findIndex((item, index) => index > step && item.age >= followUp.age);
         const updated = [...route];
@@ -579,7 +640,7 @@ export default function LifeScenario({ onBack, memberName, avatarUrl, token, onL
     }
     if (choice.occupation) setOccupation(choice.occupation);
     if (choice.university) { setUniversity(choice.university); setMajor(choice.major || ''); }
-    if (chapter?.tag === '이세계 이벤트' || chapter?.tag === '황당 이벤트') {
+    if (chapter?.tag === '이세계 이벤트') {
       setActiveChapters(route => route.map((item, index) => index > step ? fantasyChapter(item, index === route.length - 1) : item));
     }
     if (choice.retake) {
@@ -596,6 +657,7 @@ export default function LifeScenario({ onBack, memberName, avatarUrl, token, onL
     setStep(previous => previous + 1);
   };
   const begin = () => {
+    consequenceCount.current = 0;
     const bornStats = makeInitialStats();
     const bornAptitude = randomInt(-4, 4);
     setActiveChapters(makeChapters());
