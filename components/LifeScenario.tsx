@@ -282,13 +282,13 @@ const extraChoicesByTag: Record<string, Choice[]> = {
     { title: '슬라임에게 한국어 받아쓰기 시키기', line: '슬라임은 완벽히 따라 썼고 공책을 젤리처럼 먹었다.', delta: { intelligence: 1, wisdom: 1 } },
   ],
   '황당 이벤트': [
-    { title: '일단 주민센터에 문의하기', line: '담당자는 당황했지만 민원 접수 번호는 발급됐다.', delta: { wisdom: 1, nerve: 1 } },
+    { title: '주변 사람과 해결 방법 의논하기', line: '서로 아이디어를 보태 예상 밖의 해법을 찾았다.', delta: { wisdom: 1, friends: 1 } },
     { title: '단체방 투표로 해결책 정하기', line: '투표 결과는 나왔고 모두가 왜 투표했는지는 잊었다.', delta: { leadership: 1, friends: 1 } },
   ],
 };
 
 function withFiveChoices(chapter: Chapter): Chapter {
-  const extras = extraChoicesByTag[chapter.tag] || extraChoicesByTag['황당 이벤트'];
+  const extras = extraChoicesByTag[chapter.tag] || [];
   return { ...chapter, choices: [...chapter.choices, ...extras].slice(0, 5) };
 }
 
@@ -516,6 +516,7 @@ export default function LifeScenario({ onBack, memberName, avatarUrl, token, onL
     const previous = stats;
     let resolvedTitle = choice.title;
     let resolvedLine = choice.line;
+    let serviceAgeOffset = 0;
     if (choice.katusa) {
       const currentToeicScore = toeicScore ?? estimateToeicScore(stats);
       if (toeicScore === null) setToeicScore(currentToeicScore);
@@ -529,6 +530,21 @@ export default function LifeScenario({ onBack, memberName, avatarUrl, token, onL
         resolvedTitle = `카투사 추첨 탈락 · TOEIC ${currentToeicScore}점 · 육군 복무`;
         resolvedLine = '지원 기준은 넘겼지만 제한된 선발 인원에 들지 못했다. 육군에서 복무하며 동료들과 임무를 마쳤다.';
       }
+    }
+    if (choice.militaryBranch) {
+      const branch = choice.katusa && resolvedTitle.startsWith('카투사 선발') ? '카투사' : choice.militaryBranch;
+      const postings: Record<string, string[]> = {
+        육군: ['경기도 전방 보병부대', '강원도 산악부대', '충청도 지원부대'],
+        공군: ['충청도 공군기지', '경기도 방공부대', '경상도 비행단'],
+        해군: ['진해 해군기지', '부산 함대 소속 부대', '동해 해군기지'],
+        해병대: ['포항 해병부대', '김포 해병부대', '서해 도서부대'],
+        카투사: ['평택 미군기지', '대구 미군기지', '동두천 지역 부대'],
+      };
+      const posting = postings[branch][randomInt(0, postings[branch].length - 1)];
+      const months = branch === '공군' ? 24 : 21;
+      serviceAgeOffset = branch === '공군' ? 2 : 0;
+      resolvedTitle = `${resolvedTitle} · ${posting} · ${months}개월`;
+      resolvedLine = `${posting}에 배치되어 ${months}개월 복무하고 전역했다. ${resolvedLine}`;
     }
     const nextStats: Stats = {
       cash: clampStat(previous.cash + (choice.delta.cash || 0)),
@@ -549,6 +565,9 @@ export default function LifeScenario({ onBack, memberName, avatarUrl, token, onL
     if (chapter?.tag === '고3' || choice.retake) setCsatScore(nextCsatScore);
     setHistory(previous => [...previous, resolvedTitle]);
     setLastLine(resolvedLine);
+    if (choice.militaryBranch && serviceAgeOffset) {
+      setActiveChapters(route => route.map((item, index) => index > step ? { ...item, age: item.age + serviceAgeOffset } : item));
+    }
     if (choice.chain && chainChapters[choice.chain]) {
       const followUp = chainChapters[choice.chain];
       setActiveChapters(route => {
@@ -639,7 +658,7 @@ export default function LifeScenario({ onBack, memberName, avatarUrl, token, onL
             {schoolForStep && <p className="mt-3 flex items-center gap-2 text-sm font-bold text-orange-200"><GraduationCap size={17} />{schoolForStep} 입학</p>}
             {isSchoolYear && <p className="mt-3 rounded-xl border border-sky-400/15 bg-sky-400/5 p-3 text-sm font-bold text-sky-200">현재 예상 성적 {Math.min(100, Math.round(40 + stats.intelligence * 0.6))}점 <span className="ml-2 text-xs text-gray-400">지능 {stats.intelligence}/100</span></p>}
             {universityStep && <div className="mt-3 rounded-xl border border-violet-400/15 bg-violet-400/5 p-3"><p className="flex items-center gap-2 text-sm font-bold text-violet-200"><GraduationCap size={17} />예상 수능 평균 백분위 {csatScore} · {csatGrade(csatScore)}등급</p><p className="mt-1 text-xs text-gray-500">이번 성적표를 확인하고 다음 길을 골라보자.</p></div>}
-            {chapter.tag === '군 복무' && <p className="mt-3 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm font-bold text-orange-200"><Shield size={17} />육군·공군·해군·해병대 중 복무 군을 선택할 수 있습니다. {toeicScore === null ? '카투사 지원 TOEIC을 계산하고 있습니다…' : `카투사 지원 TOEIC ${toeicScore}점 · 750점 이상이면 15% 확률로 선발`}</p>}
+            {chapter.tag === '군 복무' && <p className="mt-3 flex items-center gap-2 text-sm font-bold text-orange-200"><Shield size={17} />복무할 군을 선택하세요.</p>}
             <p className="mt-6 max-w-2xl text-base leading-8 text-gray-300">{chapter.story}</p>
             <div className="mt-8 grid gap-3">
               {shownChoices.map((choice, index) => <button key={choice.title} onClick={() => choose(choice)} className="group min-h-16 rounded-2xl border border-white/10 bg-white/[0.035] p-4 text-left transition hover:border-brand/50 hover:bg-brand/[0.06] sm:p-5">
