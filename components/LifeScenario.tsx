@@ -1,10 +1,11 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowRight, Brain, GraduationCap, Heart, RotateCcw, Shield, Sparkles, Wallet, Users, Crown } from 'lucide-react';
 import DiamondLogo from './DiamondLogo';
+import { adultChapters, adultChoices, adultStory, emptyProfile, type LifeProfile, type LifeDecision } from './lifeAdult';
 
 type Area = '양천구' | '구로구' | '강서구';
 type Stats = { cash: number; money: number; health: number; friends: number; nerve: number; wisdom: number; luck: number; leadership: number; intelligence: number };
-type Choice = { title: string; line: string; delta: Partial<Stats>; occupation?: string; university?: string; major?: string; retake?: boolean; chain?: string; highSchool?: string; militaryBranch?: '육군' | '공군' | '해군' | '해병대'; katusa?: boolean };
+type Choice = { alternative?: string; update?: LifeDecision['update']; milestone?: string; title: string; line: string; delta: Partial<Stats>; occupation?: string; university?: string; major?: string; retake?: boolean; chain?: string; highSchool?: string; militaryBranch?: '육군' | '공군' | '해군' | '해병대'; katusa?: boolean };
 type Chapter = { age: number; title: string; tag: string; story: string; choices: Choice[] };
 type SavedRun = { id: string; user_id?: string; player_name: string; birth_year: number; area: Area; occupation: string; middleSchool?: string; highSchool?: string; university?: string; major?: string; csat_score?: number; ending: string; stats: Stats; scenes: string[]; choices: string[]; created_at: string };
 
@@ -155,6 +156,7 @@ function universityChoices(csatScore: number, includeRetake = true): Choice[] {
   const susiMajor = susiMajorPool[Math.floor(Math.random() * susiMajorPool.length)];
   choices.push({ title: `학생부 전형 합격 · ${susiSchool} ${susiMajor}`, university: susiSchool, major: susiMajor, line: '수시 합격 소식이 먼저 도착했다. 정시 원서는 저장만 해 두고 축하 약속부터 잡았다.', delta: { friends: 1, nerve: 1, luck: 1 } });
   choices.push({ title: '한 번 더 준비해서 재수하기', line: '올해 결과를 바탕으로 계획을 다시 세웠다. 내년 수능을 목표로 한 번 더 도전한다.', retake: true, delta: { intelligence: 2, health: -1, nerve: 1 } });
+  choices.push({ title: '대학 대신 직업교육과 취업 준비', alternative: '직업교육', line: '현장 중심 교육을 선택해 실무 기술을 익히기 시작했다.', delta: { intelligence: 1, wisdom: 2, cash: 1 } });
   return choices;
 }
 
@@ -377,7 +379,7 @@ function fantasyChapter(chapter: Chapter, returnToReality = false): Chapter {
   };
 }
 
-function makeChapters(): Chapter[] {
+function makeChapters(endAge = 30): Chapter[] {
   const baseRoute = chapters.map((chapter, index) => {
     const variants = storyVariants[index];
     const variant = variants[Math.floor(Math.random() * variants.length)];
@@ -401,7 +403,29 @@ function makeChapters(): Chapter[] {
     { age: 18, title: '고2, 모의고사와 진로 고민', tag: '고2', story: '모의고사 점수와 내신이 동시에 신경 쓰인다. 지금의 공부법을 유지할지, 목표를 다시 정할지 고른다.', choices: [{ title: '오답을 모아 약점부터 메우기', line: '틀린 문제를 다시 보니 실수가 반복되는 이유가 보였다.', delta: { intelligence: 3, wisdom: 1 } }, { title: '관심 학과 기준으로 과목을 챙기기', line: '목표가 생기자 공부할 이유도 조금 선명해졌다.', delta: { intelligence: 2, nerve: 1 } }, { title: '친구와 모의 면접 연습하기', line: '답변은 다듬어졌고 친구의 별명도 하나 생겼다.', delta: { friends: 2, nerve: 1, intelligence: 1 } }, { title: '모의고사 끝나고 푹 쉬기', line: '하루 쉬고 돌아오니 다시 책을 펼칠 힘이 생겼다.', delta: { health: 2, intelligence: 1 } }, { title: '성적표 숫자와 협상 시도하기', line: '숫자는 협상에 응하지 않았지만 다음 계획은 세웠다.', delta: { wisdom: 1, intelligence: -1 } }] },
     { age: 19, title: '고3, 마지막 내신과 수능 준비', tag: '고3', story: '마지막 내신과 수능이 다가온다. 성적표는 지금까지의 선택을 보여주고, 남은 기간의 계획도 바꿀 수 있다.', choices: [{ title: '기출을 풀고 오답을 반복하기', line: '틀린 문제는 다시 만났고 이번엔 반갑지 않게 맞혔다.', delta: { intelligence: 3, health: -1 } }, { title: '수면을 지키며 매일 정해진 양 공부하기', line: '밤샘 대신 꾸준함을 골랐고 시험 당일 덜 졸았다.', delta: { intelligence: 2, health: 1 } }, { title: '친구와 서로 설명하며 공부하기', line: '모르는 걸 설명하는 동안 기억에 더 오래 남았다.', delta: { intelligence: 2, friends: 1 } }, { title: '수시 자기소개와 면접 준비하기', line: '내가 해온 활동을 정리하니 진로도 구체적으로 보였다.', delta: { intelligence: 1, nerve: 2, wisdom: 1 } }, { title: '시험장에 가져갈 간식부터 고르기', line: '간식 선택은 완벽했고 공부도 조금은 했다.', delta: { luck: 1, intelligence: 1 } }] },
   ];
-  const route = [...elementaryGrades, ...baseRoute.flatMap(chapter => chapter.tag === '초등학교 입학' || chapter.tag === '고등학교 졸업' ? [] : chapter.tag === '중학교 졸업' ? middleHighGrades : [chapter])];
+  // Job events are rolled once per run. Their choices depend on the current employment state.
+  const jobEvents = [
+    ['채용 공고가 올라왔다', '관심 있던 분야의 채용 소식이 왔다. 지금의 상황에 맞춰 다음 행동을 고르자.'],
+    ['다음 경력을 고민하는 날', '주변에서 일 이야기가 오간다. 준비와 일자리 중 지금 필요한 것을 선택한다.'],
+    ['뜻밖의 면접 연락', '지원하거나 알아봤던 곳에서 연락이 왔다. 조건을 확인하고 진로를 정할 때다.'],
+    ['새로운 일의 기회', '지금까지 쌓은 경험을 살릴 수 있는 선택지가 생겼다.'],
+  ];
+  const jobCount = randomInt(1, 3);
+  const slots = new Set<number>();
+  while (slots.size < jobCount) slots.add(randomInt(1, adultChapters.length - 2));
+  const adultRoute: Chapter[] = adultChapters.flatMap((item, index) => {
+    const chaptersForSlot: Chapter[] = [{ ...item, tag: index === 0 ? (Math.random() < 0.5 ? '취업 준비 사건' : '취업 사건') : item.tag }];
+    if (slots.has(index)) {
+      const [title, story] = jobEvents[randomInt(0, jobEvents.length - 1)];
+      const tag = ['취업 준비 사건', '취업 사건', '이직 사건'][randomInt(0, 2)];
+      chaptersForSlot.push({ age: item.age, tag, title, story, choices: [] });
+    }
+    return chaptersForSlot;
+  }).map((item, index, items) => ({
+    ...item,
+    age: index === items.length - 1 ? endAge : Math.min(endAge - 1, 25 + Math.floor(index * Math.max(1, endAge - 25) / (items.length - 1))),
+  }));
+  const route = [...elementaryGrades, ...baseRoute.slice(0, 5).flatMap(chapter => chapter.tag === '초등학교 입학' || chapter.tag === '고등학교 졸업' ? [] : chapter.tag === '중학교 졸업' ? middleHighGrades : [chapter]), ...adultRoute];
   const randomOrder = <T,>(items: T[]) => {
     const result = [...items];
     for (let index = result.length - 1; index > 0; index -= 1) {
@@ -410,7 +434,7 @@ function makeChapters(): Chapter[] {
     }
     return result;
   };
-  const shuffledEvents = randomOrder([...events, ...generatedEvents]).slice(0, randomInt(0, 6));
+  const shuffledEvents = randomOrder([...events, ...generatedEvents].filter(event => event.age < 25)).slice(0, randomInt(0, 4));
   for (const event of shuffledEvents) {
     const ageIndex = route.findIndex(item => item.age >= event.age);
     const min = Math.max(0, ageIndex);
@@ -488,6 +512,8 @@ export default function LifeScenario({ onBack, memberName, avatarUrl, token, onL
   const [step, setStep] = useState(0);
   const [stats, setStats] = useState<Stats>(makeInitialStats);
   const [history, setHistory] = useState<string[]>([]);
+  const [profile, setProfile] = useState<LifeProfile>(emptyProfile);
+  const [educationPath, setEducationPath] = useState('');
   const consequenceCount = useRef(0);
   const [lastLine, setLastLine] = useState('');
   const [avatarFailed, setAvatarFailed] = useState(false);
@@ -513,7 +539,7 @@ export default function LifeScenario({ onBack, memberName, avatarUrl, token, onL
     if (chapter?.tag === '군 복무' && toeicScore === null) setToeicScore(estimateToeicScore(stats));
   }, [chapter?.tag, stats, toeicScore]);
   const universityShownChoices = useMemo(() => universityStep ? universityChoices(csatScore, (chapter?.age ?? 0) < 29) : [], [activeChapters, step, csatScore, universityStep, chapter?.tag, chapter?.age]);
-  const baseChoices = chapter?.tag === '군 복무' ? toeicScore === null ? [] : militaryChoices(toeicScore) : universityStep ? universityShownChoices : chapter?.choices || [];
+  const baseChoices: Choice[] = adultChoices(chapter?.tag || '', profile, major) ?? (chapter?.tag === '군 복무' ? toeicScore === null ? [] : militaryChoices(toeicScore) : universityStep ? universityShownChoices : chapter?.choices || []);
   const contextualChoice: Choice | null = chapter?.tag === '첫 직장' && stats.intelligence >= 65
     ? { title: '쌓아 온 공부를 살려 전문 업무 맡기', line: '공부해 온 내용을 업무에 적용해 실력을 인정받았다.', delta: { intelligence: 1, cash: 2, wisdom: 1 } }
     : chapter?.tag === '바보이반' && stats.leadership >= 7
@@ -534,6 +560,11 @@ export default function LifeScenario({ onBack, memberName, avatarUrl, token, onL
     if (stats.leadership >= 9 && stats.friends >= 8 && stats.wisdom >= 8 && stats.nerve >= 7) {
       return ['바보이반 호카게', '친구들의 신뢰와 판단력, 끝까지 나서는 용기를 모두 인정받았다. 바보이반의 최고 자리에서 다음 모임도 투표로 정한다.'];
     }
+    if (profile.direction === '사업 확장') return ['내 일을 키운 창업가', '고객과 동료를 만나며 나만의 일을 키웠다. 다음 모임의 사업 아이디어도 벌써 떠올랐다.'];
+    if (profile.family === '자녀 돌봄') return ['일과 육아의 공동 작전가', '돌봄과 일을 함께 꾸리며 작은 일상의 힘을 배웠다.'];
+    if (profile.direction === '재정 안정') return ['차곡차곡 자산 설계자', '주거와 저축 계획을 세우며 긴 호흡으로 삶을 설계했다.'];
+    if (profile.direction === '일과 생활 균형') return ['시간을 지키는 생활인', '일과 휴식의 경계를 조정하며 내게 맞는 생활을 찾았다.'];
+    if (profile.direction === '재교육') return ['다시 배우는 개척자', '새 분야에 시간을 투자하며 다음 기회를 준비했다.'];
     const titles: Record<Exclude<keyof Stats, 'money'>, [string, string]> = {
       friends: ['바보이반 인간 비타민', '통장 잔고보다 모임 단톡방이 든든한 인생. 네가 오면 다들 한 명씩 더 웃는다.'],
       cash: ['야무진 인생 설계자', '큰 한 방보다 작은 선택을 쌓았다. 모임 장소 예약 때도 예산부터 보는 타입.'],
@@ -545,7 +576,7 @@ export default function LifeScenario({ onBack, memberName, avatarUrl, token, onL
       intelligence: ['꾸준히 쌓은 공부 실력', '계속 배우고 준비한 힘으로 자기 길을 만들었다. 계획표는 가끔 밀렸지만 결국 해냈다.'],
     };
     return titles[highest];
-  }, [stats]);
+  }, [stats, profile]);
 
   useEffect(() => {
     if (!token) return;
@@ -621,8 +652,8 @@ export default function LifeScenario({ onBack, memberName, avatarUrl, token, onL
         카투사: ['평택 미군기지', '대구 미군기지', '동두천 지역 부대'],
       };
       const posting = postings[branch][randomInt(0, postings[branch].length - 1)];
-      const months = branch === '공군' ? 24 : 21;
-      serviceAgeOffset = branch === '공군' ? 2 : 0;
+      const months = branch === '공군' ? 21 : branch === '해군' ? 20 : 18;
+      serviceAgeOffset = 0;
       resolvedTitle = `${resolvedTitle} · ${posting} · ${months}개월`;
       resolvedLine = `${choice.katusa ? `TOEIC ${toeicScore}점. ${resolvedLine} ` : ''}${posting}에 배치됐다. ${months}개월의 군 생활이 시작된다.`;
       const serviceChapter: Chapter = {
@@ -643,6 +674,16 @@ export default function LifeScenario({ onBack, memberName, avatarUrl, token, onL
           { title: '취업 준비를 병행하기', line: '진로를 준비하며 마지막 학기를 마쳤다.', delta: { nerve: 2, wisdom: 1 } },
         ],
       };
+      if (educationPath === '직업교육') {
+        returnChapter.title = '복무 후 현장으로 복귀';
+        returnChapter.tag = '현장 복귀';
+        returnChapter.story = '전역 후 직업교육에서 익힌 기술을 살려 일자리와 실습 기회를 알아본다.';
+        returnChapter.choices = [
+          { title: '현장 실습에 지원하기', line: '실무를 배우며 첫 경력을 준비했다.', delta: { intelligence: 2, health: -1 } },
+          { title: '기술 자격을 준비하기', line: '자격 준비로 진로 선택의 폭이 넓어졌다.', delta: { wisdom: 2, cash: -1 } },
+          { title: '일하며 기술을 익히기', line: '현장에서 동료와 함께 기술을 익혔다.', delta: { friends: 1, nerve: 1 } },
+        ];
+      }
       setActiveChapters(route => {
         const updated = route.map((item, index) => index > step ? { ...item, age: item.age + Math.max(0, Math.ceil(months / 12) - 2) } : item);
         updated.splice(step + 1, 0, serviceChapter, returnChapter);
@@ -660,7 +701,13 @@ export default function LifeScenario({ onBack, memberName, avatarUrl, token, onL
       leadership: clampStat(previous.leadership + (choice.delta.leadership || 0)),
       intelligence: Math.max(0, Math.min(100, previous.intelligence + (choice.retake ? randomInt(-6, 2) : (choice.delta.intelligence || 0)))),
     };
-    if (choice.occupation) nextStats.money += randomInt(5, 20) * 1_000_000;
+    if (choice.occupation && !choice.update) nextStats.money += randomInt(5, 20) * 1_000_000;
+    if (choice.update || choice.milestone) {
+      setProfile(previous => ({
+        ...previous, ...choice.update,
+        milestones: choice.milestone ? [...previous.milestones, choice.milestone] : previous.milestones,
+      }));
+    }
     setStats(nextStats);
     if (activeChapters[step + 1]?.tag === '중3') setSchoolPercentile(Math.max(1, Math.min(100, 85 - nextStats.intelligence * 0.65 + randomInt(-15, 15))));
     const nextAptitude = choice.retake ? Math.min(10, aptitudeRoll + randomInt(1, 4)) : aptitudeRoll;
@@ -680,7 +727,7 @@ export default function LifeScenario({ onBack, memberName, avatarUrl, token, onL
     setLastLine(choice.highSchool || choice.katusa || choice.militaryBranch
       ? resolvedLine
       : `${choice.title}을 선택했습니다. ${resolvedLine}`);
-    if (chapter && !choice.chain && !choice.retake && !choice.militaryBranch && chapter.tag !== '연쇄 이벤트' && chapter.tag !== '바보이반' && consequenceCount.current < 2) {
+    if (chapter && !choice.chain && !choice.retake && !choice.militaryBranch && chapter.tag !== '연쇄 이벤트' && chapter.tag !== '바보이반' && !choice.update && consequenceCount.current < 2) {
       const followUp = consequenceChapter(choice, chapter.age, nextStats);
       if (followUp && Math.random() < 0.45) {
         consequenceCount.current += 1;
@@ -705,8 +752,9 @@ export default function LifeScenario({ onBack, memberName, avatarUrl, token, onL
         return updated;
       });
     }
+    if (choice.alternative) { setEducationPath(choice.alternative); setUniversity(''); setMajor(choice.alternative); }
     if (choice.occupation) setOccupation(choice.occupation);
-    if (choice.university) { setUniversity(choice.university); setMajor(choice.major || ''); }
+    if (choice.university) { setUniversity(choice.university); setMajor(choice.major || ''); setEducationPath('대학'); }
     if (chapter?.tag === '이세계 이벤트') {
       setActiveChapters(route => route.map((item, index) => index > step ? fantasyChapter(item, index === route.length - 1) : item));
     }
@@ -727,13 +775,16 @@ export default function LifeScenario({ onBack, memberName, avatarUrl, token, onL
     consequenceCount.current = 0;
     const bornStats = makeInitialStats();
     const bornAptitude = randomInt(-4, 4);
-    setActiveChapters(makeChapters());
+    const nextBirthYear = Math.random() < 0.5 ? 1996 : 1997;
+    setActiveChapters(makeChapters(2026 - nextBirthYear));
+    setProfile(emptyProfile());
+    setEducationPath('');
     setToeicScore(null);
     setPreviousCsat(null);
     setCsatComparison('');
     setHighSchoolOverride('');
     setSchoolPercentile(Math.max(1, Math.min(100, 85 - bornStats.intelligence * 0.65 + randomInt(-15, 15))));
-    setBirthYear(Math.random() < 0.5 ? 1996 : 1997);
+    setBirthYear(nextBirthYear);
     setArea((['양천구', '구로구', '강서구'] as const)[Math.floor(Math.random() * 3)]);
     setSchoolIndex(Math.floor(Math.random() * 3));
     setStarted(true); setStep(0); setStats(bornStats); setAptitudeRoll(bornAptitude); setCsatScore(estimateCsatScore(bornStats.intelligence, bornAptitude)); setHistory([]); setLastLine(''); setOccupation(''); setUniversity(''); setMajor(''); setSaveStatus('idle'); setSaveError('');
@@ -792,7 +843,7 @@ export default function LifeScenario({ onBack, memberName, avatarUrl, token, onL
             {schoolForStep && <p className="mt-3 flex items-center gap-2 text-sm font-bold text-orange-200"><GraduationCap size={17} />{schoolForStep} 입학</p>}
             {universityStep && <div className="mt-3 rounded-xl border border-violet-400/15 bg-violet-400/5 p-3"><p className="flex items-center gap-2 text-sm font-bold text-violet-200"><GraduationCap size={17} />수능 평균 백분위 {csatScore} · {csatGrade(csatScore)}등급</p><p className="mt-1 text-sm text-gray-300">{csatComparison}</p></div>}
             {chapter.tag === '군 복무' && <p className="mt-3 flex items-center gap-2 text-sm font-bold text-orange-200"><Shield size={17} />복무할 군을 선택하세요.</p>}
-            <p className="mt-6 max-w-2xl text-base leading-8 text-gray-300">{chapter.story}</p>
+            <p className="mt-6 max-w-2xl text-base leading-8 text-gray-300">{adultStory(chapter.tag, profile) || chapter.story}</p>
             <div className="mt-8 grid gap-3">
               {shownChoices.map((choice, index) => <button key={choice.title} onClick={() => choose(choice)} className="group min-h-16 rounded-2xl border border-white/10 bg-white/[0.035] p-4 text-left transition hover:border-brand/50 hover:bg-brand/[0.06] sm:p-5">
                 <span className="flex min-w-0 items-center gap-3"><span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-white/10 font-mono text-xs font-black text-brand">0{index + 1}</span><strong className="min-w-0 flex-1 break-keep text-base leading-snug sm:text-lg">{choice.title}</strong><ArrowRight className="shrink-0 text-gray-600 transition group-hover:translate-x-1 group-hover:text-brand" size={18} /></span>
@@ -801,6 +852,11 @@ export default function LifeScenario({ onBack, memberName, avatarUrl, token, onL
           </article>
           <aside className="h-fit rounded-[1.5rem] border border-white/10 bg-neutral-900/80 p-5">
             <div className="flex items-center justify-between"><h3 className="font-black">인생 현황</h3><span className="text-xs text-gray-500">{currentAge}세 예정</span></div>
+            {profile.career && <div className="mt-4 rounded-xl border border-brand/20 bg-brand/5 p-3 text-xs leading-6 text-gray-300">
+              <p className="font-black text-brand">지금까지의 삶</p>
+              <p>{[profile.career, profile.housing, profile.relationship, profile.family, profile.direction].filter(Boolean).join(' · ')}</p>
+              <p className="mt-1 text-gray-400">{profile.milestones.slice(-2).join(' / ')}</p>
+            </div>}
             <div className="mt-5 space-y-4">{[[Wallet, '통장', 'cash', 'text-amber-300'], [Heart, '체력', 'health', 'text-rose-300'], [Users, '인연', 'friends', 'text-sky-300'], [Shield, '배짱', 'nerve', 'text-emerald-300'], [Brain, '지능', 'intelligence', 'text-violet-300'], [Brain, '지혜', 'wisdom', 'text-indigo-300'], [Sparkles, '운', 'luck', 'text-cyan-300'], [Crown, '리더십', 'leadership', 'text-orange-300']].map(([Icon, label, key, color]) => <div key={String(key)}><div className="mb-1.5 flex items-center justify-between text-xs"><span className={`flex items-center gap-2 font-bold ${String(color)}`}><Icon size={15} />{String(label)}</span><span className="font-mono text-gray-400">{key === 'cash' ? formatKrw(stats.money) : key === 'health' ? `${fitnessAge(currentAge, stats.health)}세` : `${stats[key as keyof Stats]}${key === 'intelligence' ? '/100' : '/10'}`}</span></div>{key !== 'cash' && key !== 'health' && <div className="h-1.5 overflow-hidden rounded-full bg-white/10"><div className={`h-full rounded-full bg-current ${String(color)} transition-all`} style={{ width: `${stats[key as keyof Stats] * (key === 'intelligence' ? 1 : 10)}%` }} /></div>}</div>)}</div>
           </aside>
         </div>
@@ -811,6 +867,11 @@ export default function LifeScenario({ onBack, memberName, avatarUrl, token, onL
         <p className="mt-3 text-sm font-bold text-amber-200">{university} {major} · {occupation || '직업 없이 지냄'}</p>
         <p className="mt-2 text-xs text-gray-400">수능 평균 백분위 {csatScore} · {csatGrade(csatScore)}등급</p>
         <p className="mx-auto mt-4 max-w-xl text-sm leading-7 text-gray-300">{ending[1]}</p>
+        {!!profile.milestones.length && <div className="mx-auto mt-6 max-w-xl rounded-2xl border border-brand/20 bg-black/20 p-4 text-left">
+          <h3 className="font-black text-brand">나의 인생 연표</h3>
+          <ol className="mt-3 space-y-2 text-sm text-gray-300">{profile.milestones.map((item, index) => <li key={index}>{String(index + 1).padStart(2, '0')} · {item}</li>)}</ol>
+          <p className="mt-3 text-xs text-gray-400">{[profile.career, profile.housing, profile.relationship, profile.family, profile.direction].filter(Boolean).join(' · ')}</p>
+        </div>}
         <div className="mx-auto mt-7 grid max-w-4xl gap-3 text-left sm:grid-cols-2">{resultBreakdown.map(({ Icon, label, value, detail }) => <div key={label} className="rounded-xl border border-white/10 bg-black/20 p-4"><div className="flex items-center gap-2 text-brand"><Icon size={18} /><span className="text-xs font-black">{label}</span></div><strong className="mt-2 block text-xl">{value}</strong><p className="mt-1 text-xs leading-5 text-gray-400">{detail}</p></div>)}</div>
         <p role="status" className={`mt-4 text-sm ${saveStatus === 'error' ? 'text-rose-300' : 'text-emerald-300'}`}>{saveStatus === 'saving' ? '결과를 기록하고 있습니다…' : saveStatus === 'saved' ? '결과를 기록했습니다.' : saveStatus === 'error' ? saveError || '결과를 저장하지 못했습니다.' : ''}</p>
         <button onClick={restart} className="mt-7 inline-flex items-center gap-2 rounded-xl bg-brand px-6 py-3 font-black"><RotateCcw size={17} /> 다시 살아보기</button>

@@ -1033,7 +1033,7 @@ const PulitzerAwardPage: React.FC<{ onBack: () => void; session: Session }> = ({
       { id: 'intro', label: '2026 바보이반 송년회', sub: '송년회 안내', icon: Info, color: 'brand' },
       { id: 'pulitzer', label: '바보이반 갤러리', sub: '사진 갤러리', icon: Camera, color: 'brand' },
       { id: 'year_archive', label: '올해의 바보이반', sub: '2026 YEARBOOK', icon: Calendar, color: 'brand' },
-      { id: 'life_scenario', label: '인생 시나리오', sub: 'Life Simulator', icon: Zap, color: 'brand' },
+      { id: 'life_scenario', label: '인생 시나리오', sub: 'Life Simulator · 취업과 이직의 다양한 경로', icon: Zap, color: 'brand' },
       { id: 'org_chart', label: '바보이반 조직도', sub: 'Architecture', icon: LayoutDashboard, color: 'white' },
       { id: 'live_polls', label: '실시간 투표', sub: 'Live Polls', icon: MessageSquare, color: 'brand' },
       { id: 'youth_hub', label: '바보이반 젊음 측정기', sub: 'Youth Arcade', icon: Zap, color: 'brand' },
@@ -1062,6 +1062,7 @@ const PulitzerAwardPage: React.FC<{ onBack: () => void; session: Session }> = ({
                   <span className="mb-2 text-[8px] font-black uppercase tracking-[0.3em] text-white/40 sm:text-[10px] sm:tracking-[0.4em]">{item.sub}</span>
                   <span className="min-w-0 break-keep text-lg font-black uppercase leading-tight tracking-tighter text-white transition-colors group-hover:text-brand sm:text-2xl md:text-4xl">{item.label}</span>
                 </div>
+                {item.id === 'life_scenario' && <span className="relative ml-4 hidden max-w-xs text-sm leading-6 text-gray-400 lg:block">취업 준비부터 이직까지, 매번 달라지는 기회와 선택으로 나만의 인생을 살아보세요.</span>}
                 <div className="ml-auto hidden md:block opacity-0 group-hover:opacity-100 transform translate-x-4 group-hover:translate-x-0 transition-all"><ArrowRight size={32} className="text-brand" /></div>
               </button>
             ))}
