@@ -175,6 +175,16 @@ function majorOptionsFor(university: string, tier: number): string[] {
 }
 
 const events: Chapter[] = [
+  { age: 12, title: '운동장에서 발목을 다쳤다', tag: '돌발 이벤트', story: '체육 시간에 발목을 접질렀다. 며칠 쉬며 수업과 회복을 챙겨야 한다.', choices: [
+    { title: '진료받고 충분히 쉬기', line: '회복에 집중하는 동안 공부 리듬이 잠시 느려졌다.', delta: { health: 1, intelligence: -1 } },
+    { title: '무리하지 않고 빠진 수업 따라잡기', line: '친구에게 필기를 받아 수업을 따라갔다.', delta: { intelligence: 1, friends: 1 } },
+    { title: '회복보다 활동을 서두르기', line: '통증이 오래가 집중하기 어려웠다.', delta: { health: -2, intelligence: -2 } },
+  ] },
+  { age: 18, title: '몸살로 며칠 쉬었다', tag: '돌발 이벤트', story: '시험을 앞두고 열이 나 수업을 쉬었다. 회복과 공부 일정을 다시 조정한다.', choices: [
+    { title: '진료받고 회복부터 챙기기', line: '몸은 회복됐지만 놓친 진도는 다시 익혀야 했다.', delta: { health: 1, intelligence: -1 } },
+    { title: '몸이 나아진 뒤 밀린 내용 복습하기', line: '천천히 진도를 따라잡았다.', delta: { intelligence: 1, health: 1 } },
+    { title: '아픈 채로 무리해서 공부하기', line: '피로가 쌓여 집중력이 떨어졌다.', delta: { health: -2, intelligence: -2 } },
+  ] },
   { age: 12, title: '비 오는 날의 우산 동맹', tag: '돌발 이벤트', story: '하교 직전 비가 쏟아졌다. 우산은 하나뿐이고 집 방향은 셋으로 갈린다.', choices: [{ title: '우산을 양보하고 같이 뛰기', line: '운동화는 젖었지만 친구와 웃으며 집에 도착했다.', delta: { friends: 2, health: -1, leadership: 1 } }, { title: '비 피할 곳과 귀가 순서를 정하기', line: '편의점 처마 밑에서 작전을 짰다. 이런 날엔 판단력이 빛난다.', delta: { wisdom: 2, nerve: 1 } }, { title: '근처에서 우산을 더 사 오기', line: '용돈은 줄었지만 우산 대여 시스템의 창시자로 불렸다.', delta: { cash: -1, friends: 1, leadership: 1 } }] },
   { age: 16, title: '축제 예산이 사라졌다', tag: '돌발 이벤트', story: '반 축제 준비비가 예상보다 빨리 바닥났다. 공연까지 사흘, 무대 장식은 아직 도화지 한 장이다.', choices: [{ title: '반 친구들과 재능을 모아 직접 만들기', line: '돈 대신 손이 많이 갔고, 무대는 오히려 더 기억에 남았다.', delta: { friends: 2, wisdom: 1, leadership: 1 } }, { title: '작은 후원과 중고 재료를 구하기', line: '발품을 팔아 필요한 걸 모았다. 협상력이 한 단계 올랐다.', delta: { nerve: 2, luck: 1 } }, { title: '규모를 줄이고 공연에 집중하기', line: '장식은 소박했지만 앙코르는 세 번 나왔다.', delta: { health: 1, nerve: 2, friends: 1 } }] },
   { age: 19, title: '버스에서 주운 지갑', tag: '뜻밖의 만남', story: '집에 가는 버스 좌석에서 지갑을 발견했다. 안에는 연락처와 공연 티켓이 함께 들어 있다.', choices: [{ title: '주인을 찾아 직접 돌려주기', line: '고맙다는 인사와 함께 공연 초대를 받았다.', delta: { friends: 2, luck: 1, leadership: 1 } }, { title: '기사님께 맡기고 연락처도 남기기', line: '깔끔하게 돌려줬고, 다음 날 주인의 감사 문자가 왔다.', delta: { wisdom: 2, friends: 1 } }, { title: '티켓을 보고 같은 공연을 예매하기', line: '우연히 같은 줄에 앉아 새로운 인연이 시작됐다.', delta: { cash: -1, luck: 2, nerve: 1 } }] },
@@ -638,7 +648,7 @@ export default function LifeScenario({ onBack, memberName, avatarUrl, token, onL
       wisdom: clampStat(previous.wisdom + (choice.delta.wisdom || 0)),
       luck: clampStat(previous.luck + (choice.delta.luck || 0)),
       leadership: clampStat(previous.leadership + (choice.delta.leadership || 0)),
-      intelligence: Math.max(0, Math.min(100, previous.intelligence + (choice.delta.intelligence || 0) * 5)),
+      intelligence: Math.max(0, Math.min(100, previous.intelligence + (choice.retake ? randomInt(-6, 2) : (choice.delta.intelligence || 0)))),
     };
     if (choice.occupation) nextStats.money += randomInt(5, 20) * 1_000_000;
     setStats(nextStats);
@@ -738,7 +748,7 @@ export default function LifeScenario({ onBack, memberName, avatarUrl, token, onL
           <h3 className="mb-3 text-sm font-black">전체 회원의 지난 인생</h3>
           {topRuns.length > 0 && <div className="mb-4 rounded-xl border border-amber-300/20 bg-amber-300/[0.06] p-3"><h4 className="mb-2 text-xs font-black text-amber-200">종합 점수 TOP 3</h4><ol className="grid gap-2 sm:grid-cols-3">{topRuns.map((run, index) => <li key={`top-${run.id}`} className="rounded-lg bg-black/20 p-3"><div className="flex items-center justify-between"><strong className="text-sm">{index + 1}위 · {run.player_name}</strong><span className="font-mono text-xs text-amber-200">{overallScore(run.stats)}점</span></div><p className="mt-1 text-[11px] text-gray-500">{run.occupation || '직업 없이 지냄'}</p></li>)}</ol></div>}
           {otherRuns.length ? <div className="space-y-2 sm:max-h-96 sm:overflow-y-auto">{otherRuns.map(run => <details key={run.id} className="rounded-xl border border-white/10 bg-black/20">
-            <summary className="cursor-pointer list-none px-3 py-3"><strong>{run.player_name}</strong><div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-gray-300"><span>직업 {run.occupation || '직업 없이 지냄'}</span><span>돈 {formatKrw(run.stats.money ?? 0)}</span><span>지능 {run.stats.intelligence ?? 0}/100</span></div><p className="mt-2 text-[11px] leading-5 text-gray-500">중 {run.middleSchool || '기록 없음'} · 고 {run.highSchool || '기록 없음'} · 대 {run.university || '기록 없음'}</p></summary>
+            <summary className="cursor-pointer list-none px-3 py-3"><strong>{run.player_name}</strong><div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-gray-300"><span>직업 {run.occupation || '직업 없이 지냄'}</span><span>돈 {formatKrw(run.stats.money ?? 0)}</span><span>지능 {run.stats.intelligence ?? 0}/100</span></div></summary>
             <div className="border-t border-white/10 px-3 py-3 text-xs text-gray-400">
               <p className="font-bold text-gray-200">{run.ending} · 종합 점수 {overallScore(run.stats)}점</p><p className="mt-1">{run.birth_year}년생 · {run.area} · 전공 {run.major || '기록 없음'} · 수능 평균 백분위 {run.csat_score ?? '기록 없음'}</p>
               <SavedScoreBreakdown stats={run.stats} csatScore={run.csat_score} age={2026 - run.birth_year} />
